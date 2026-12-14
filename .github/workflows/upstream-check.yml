@@ -1,0 +1,56 @@
+name: Check upstream updates
+
+# 本家 (O2eg/prompt-and-agent-engineering) の英語版が、日本語版の元にした版
+# (.github/upstream-base.txt) から変わっていないかを毎日確かめる。AIは使わない。
+on:
+  schedule:
+    - cron: "0 0 * * *"   # 毎日 9:00 JST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare with upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git fetch -q https://github.com/O2eg/prompt-and-agent-engineering main
+          BASE=$(cat .github/upstream-base.txt)
+          NEW=$(git rev-parse FETCH_HEAD)
+          CHANGED=$(git diff --name-only "$BASE" "$NEW" -- book/en book/quiz-sections.json book/reading-path.json build.py)
+          if [ -z "$CHANGED" ]; then
+            echo "本家の英語版に変更はありません（本家 ${NEW:0:7}）" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "本家の英語版が、日本語版の元にした版から変わりました。"
+            echo
+            echo "- 元にした版: ${BASE:0:7}"
+            echo "- 本家の最新: ${NEW:0:7}"
+            echo "- 差分: https://github.com/O2eg/prompt-and-agent-engineering/compare/${BASE}...${NEW}"
+            echo
+            echo "訳し直しが必要かもしれないファイル:"
+            echo "$CHANGED" | sed 's/^/- /'
+            echo
+            echo "訳し直して取り込んだら .github/upstream-base.txt を ${NEW} に更新してください。"
+          } > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          TITLE="本家の更新あり（${NEW:0:7}）"
+          if gh issue list --state open --search "in:title $TITLE" --json number --jq '.[0].number' > num.txt 2>/dev/null; then
+            if [ -s num.txt ] && [ "$(cat num.txt)" != "null" ]; then
+              echo "同じ更新のIssueが開いています: #$(cat num.txt)"
+              exit 0
+            fi
+            gh issue create --title "$TITLE" --body-file report.md && exit 0
+          fi
+          echo "::error::本家に更新があります（Issuesが無効なため、この失敗で知らせています）。概要はSummaryを見てください。"
+          exit 1
