@@ -1058,7 +1058,7 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
         </div>
         <h1 id="pageTitle" tabindex="-1">プロンプトエンジニアリングとエージェント開発</h1>
         <div class="header-metadata">
-          <p class="build-date">ビルド: <time id="buildDate" datetime="2026-12-14T08:02:52+00:00">2026-12-14T08:02:52+00:00</time></p>
+          <p class="build-date">ビルド: <time id="buildDate" datetime="2026-12-14T09:41:48+00:00">2026-12-14T09:41:48+00:00</time></p>
           <div class="trainer-controls" hidden>
             <div class="learning-progress" id="learningProgress" role="group" tabindex="0"
                  aria-labelledby="progressLabel" aria-describedby="progressHint" data-summary="完了したトピック: {completed} / {total} · 基本コース: {coreCompleted} / {coreTotal}">
@@ -6070,13 +6070,13 @@ Seal: UNKNOWN
 <p>自分のプロジェクトで使うなら、<a href="#agent-harness">エージェントの作業環境</a>と<a href="#agent-project-records">ディレクトリ構成</a>から始めてください。最初の変更のあとは、<a href="#agent-entropy-routine">次に進むかどうか</a>を判断します。今のやり方を見直すには<a href="#agent-practice-checklist">チェックリスト</a>を使います。</p>
 <h2 id="agent-loop">リポジトリでエージェントはどう動くか</h2>
 <p>修正を任せるには、演習用のフォルダを <a href="https://code.claude.com/docs/en/overview" rel="noopener noreferrer" target="_blank">Claude Code</a>、<a href="https://opencode.ai/docs/" rel="noopener noreferrer" target="_blank">OpenCode</a> などのエージェントクライアントで開きます。そのフォルダでの作業と、ローカルでの Python の実行を許可してください。3件の架空の注文に対する検索はオフラインで動き、店舗の認証情報も本番データベースも要りません。掲載したコードは Python 3.12 で確かめています。</p>
-<p>目標を決め、どんな結果なら受け入れるかを決めるのはあなたです。モデルは、検索関数の場所を探すといった次の一手を提案します。クライアントは権限を確かめ、許可されたコマンドを実行して、その出力をモデルに返します。モデルはその出力をもとに、別の確認を提案するか、あなたに質問するか、結果を報告します。<a href="#43-tool-use-function-calling">モデルがツールを呼び出す仕組み</a></p>
-<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="モデルが次の一手を選ぶ。クライアントは許可されたコマンドを実行し、出力をモデルに返す。質問と結果はあなたに届く。">     目標と受け入れ条件
+<p>目標を決め、どんな結果なら受け入れるかを決めるのは開発者です。モデルは、検索関数の場所を探すといった次の一手を提案します。クライアントは権限を確かめ、許可されたコマンドを実行して、その出力をモデルに返します。モデルはその出力をもとに、別の確認を提案するか、開発者に質問するか、結果を報告します。<a href="#43-tool-use-function-calling">モデルがツールを呼び出す仕組み</a></p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="モデルが次の一手を選ぶ。クライアントは許可されたコマンドを実行し、出力をモデルに返す。質問と結果は開発者に届く。">     目標と受け入れ条件
        |
        v
 +--&gt; モデルが次の一手を選ぶ
 |      |
-|      +--&gt; あなたへの質問、または報告
+|      +--&gt; 開発者への質問、または報告
 |      |
 |      v
 |    クライアントが権限を確かめる
@@ -6163,13 +6163,14 @@ if __name__ == &quot;__main__&quot;:
 <pre><code class="language-bash">python3 orders.py --store depot --number A-17
 python3 orders.py --store passage --number A-17
 </code></pre>
-<p>修正前は、どちらの問い合わせでも番号が1行目に一致します。2つのコマンドはどちらも「Ready for pickup」と表示し、終了コード 0 で終わります。修正では、同じ記録の中で店舗と番号の両方が一致する必要があります。変更を上の動く版と見比べてください。Depot は引き続き「Ready for pickup」、Passage は「Shipped」と表示されるはずです。両方のコマンドをもう一度実行し、エージェントの結果を表と照らし合わせます。Bash では <code>echo $?</code> で直前のコマンドの終了コードが見られます。</p>
+<p>修正前は、どちらの問い合わせでも番号が1行目に一致します。2つのコマンドはどちらも「Ready for pickup」と表示し、終了コード 0 で終わります。</p>
+<p>修正では、同じ記録の中で店舗と番号の両方が一致する必要があります。変更を上の動く版と見比べてください。Depot は引き続き「Ready for pickup」、Passage は「Shipped」と表示されるはずです。両方のコマンドをもう一度実行し、エージェントの結果を表と照らし合わせます。Bash では <code>echo $?</code> で直前のコマンドの終了コードが見られます。</p>
 <h2 id="agent-debug-hypotheses">エージェントが修正を重ねてもバグが残るとき</h2>
 <p>このサービスに Web のフォームができたとします。コマンドラインでは Passage の A-17 は「Shipped」と出るのに、オペレーターの画面にはまだ「Ready for pickup」と表示されます。エージェントは <code>find_status</code> をもう一度書き直そうと提案してきます。もっともらしい説明はすでに2つあります。フォームが間違った店舗コードを送っているのか、古い結果を表示しているのか。検索をもう一度直しても、どちらが起きたのかはわかりません。</p>
 <blockquote>
 <p>修正をいったん止めてください。テスト用のフォームで Passage を選び、A-17 を入力します。その同じリクエストについて、フォームが送った店舗コード、API が返したステータス、画面に表示されたステータスを、<code>md_protocols/</code> の Markdown の作業ログに記録してください。</p>
 </blockquote>
-<p>リクエストに <code>passage</code> が入っていて、レスポンスが「Shipped」だったとします。それでもフォームに「Ready for pickup」と出るなら、フォームがそのレスポンスをどう扱っているかをエージェントに追ってもらいます。リクエストの時点で <code>depot</code> が入っているなら、選んだ店舗がどうやってリクエストに入るのかを先に確かめます。エージェントがターミナルしか使えない場合は、テスト用のブラウザーでリクエストとレスポンスを自分で取得してもかまいません。それまでは原因はわかっていません。修正後は、オペレーターと同じ手順をフォームでもう一度たどります。</p>
+<p>リクエストに <code>passage</code> が入っていて、レスポンスが「Shipped」だったとします。それでもフォームに「Ready for pickup」と出るなら、フォームがそのレスポンスをどう扱っているかをエージェントに追ってもらいます。リクエストの時点で <code>depot</code> が入っているなら、選んだ店舗がどうやってリクエストに入るのかを先に確かめます。エージェントがターミナルしか使えない場合は、テスト用のブラウザーでリクエストとレスポンスを自分で取得してもかまいません。リクエストとレスポンスを確かめるまでは、原因はわかっていません。修正後は、オペレーターと同じ手順をフォームでもう一度たどります。</p>
 <p>今回は、オペレーターに何が表示されるべきかをサポートがすでに知っていました。では、選んだ店舗で注文が見つからず、画面に何を出すかを誰も決めていないときは、どこから始めればよいでしょうか？<a href="#agent-methods">進め方を選ぶ</a></p>
 <nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#appendix-a_1"><span>← 前へ</span>リファレンス: 分類がうまくいかないときに変えるもの</a><a class="chapter-next" href="#agent-methods"><span>次へ →</span>作業をどこから始めるか</a></nav>
 </article>
