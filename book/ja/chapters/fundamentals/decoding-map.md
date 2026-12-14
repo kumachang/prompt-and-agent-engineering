@@ -1,34 +1,34 @@
-# Decoding parameter map {#vi-params}
+# デコーディングのパラメーターのマップ {#vi-params}
 
-Use this map as a reference. On a first reading, start with the [decoding walkthrough](#llamacpp). Once you know the filters, return here to find a term or check the [execution order in llama.cpp](#12-sampler-chain).
+このマップはリファレンスとして使ってください。最初に読むときは、[デコーディングの解説](#llamacpp)から始めます。フィルターを一通り知ったら、ここに戻って用語を探したり、[llama.cpp での実行順](#12-sampler-chain)を確かめたりしてください。
 
-**Parameter groups.** The blocks below group settings by purpose. Their position on the map does not prescribe an execution order. Logit Bias (`logit_bias`) adds an offset to the logit of the specified token ID. The DRY penalty depends on the length of a repeated token sequence. A grammar rules out invalid continuations, so greedy decoding picks the highest-scoring allowed token.
+**パラメーターのグループ。** 下のブロックは、設定を目的ごとにまとめたものです。マップ上の位置は実行順を表しているわけではありません。ロジットバイアス（`logit_bias`）は、指定したトークン ID のロジットにオフセットを足します。DRY ペナルティは、繰り返されているトークン列の長さによって決まります。文法は無効な続きを除外するので、貪欲デコーディングは許された中で最もスコアの高いトークンを選びます。
 
 !!! map-legend ""
-    - **Logit transformations**{.logit-mod}
-    - **Structural constraint**{.struct}
-    - **Distribution**{.dist}
-    - **Candidate filtering**{.filter}
-    - **Repetition penalties**{.penalty}
-    - **Control**{.ctrl}
+    - **ロジットの変換**{.logit-mod}
+    - **構造の制約**{.struct}
+    - **分布**{.dist}
+    - **候補の絞り込み**{.filter}
+    - **繰り返しへのペナルティ**{.penalty}
+    - **制御**{.ctrl}
 
-!!! decoding-stage "Raw scores"
-    - [`logits` Logits (score vector)](#logits){.logit-mod}
+!!! decoding-stage "生のスコア"
+    - [`logits` ロジット（スコアのベクトル）](#logits){.logit-mod}
 
-!!! decoding-stage "Biases and penalties"
+!!! decoding-stage "バイアスとペナルティ"
     - [`mod` Logit Bias](#71-logit-bias){.logit-mod}
     - [`pen` Repeat Penalty](#51-repeat-penalty){.penalty}
     - [`pen` Presence Penalty](#53-presence-penalty){.penalty}
     - [`pen` Frequency Penalty](#54-frequency-penalty){.penalty}
 
-!!! decoding-stage "Validity check"
-    - [`gram` GBNF Grammar](#4-grammar-gbnf){.struct}
+!!! decoding-stage "有効性のチェック"
+    - [`gram` GBNF 文法](#4-grammar-gbnf){.struct}
     - [`gram` JSON Schema](#42-json-schema){.struct}
 
-!!! decoding-stage "Probabilities"
-    - [`prob` Softmax (logits → P)](#softmax){.dist}
+!!! decoding-stage "確率"
+    - [`prob` ソフトマックス（ロジット → P）](#softmax){.dist}
 
-!!! decoding-stage "Ordinary chain stages after penalties"
+!!! decoding-stage "ペナルティの後に続く通常のチェーンの段階"
     - [`pen` DRY](#73-dry-dont-repeat-yourself){.penalty}
     - [`filt` Top-N-Sigma](#top-n-sigma){.filter}
     - [`filt` Top-K](#22-top-k){.filter}
@@ -36,34 +36,34 @@ Use this map as a reference. On a first reading, start with the [decoding walkth
     - [`filt` Top-P](#23-top-p-nucleus-sampling){.filter}
     - [`filt` Min-P](#24-min-p){.filter}
     - [`filt` XTC](#27-xtc-exclude-top-choices){.filter}
-    - [`dist` Temperature](#21-temperature){.dist}
+    - [`dist` 温度](#21-temperature){.dist}
 
-!!! decoding-stage "Token selection"
-    - [`ctrl` Greedy (argmax)](#greedy){.ctrl}
-    - [`ctrl` Seed](#seed){.ctrl}
-    - [`alt` Mirostat (alternative branch)](#72-mirostat){.ctrl}
+!!! decoding-stage "トークンの選択"
+    - [`ctrl` 貪欲（argmax）](#greedy){.ctrl}
+    - [`ctrl` シード](#seed){.ctrl}
+    - [`alt` Mirostat（別の分岐）](#72-mirostat){.ctrl}
 
-!!! decoding-stage "Stopping"
-    - [`stop` EOS Token](#5-bos-eos-pad-tokens){.ctrl}
-    - [`stop` Stop sequences](#-_1){.ctrl}
+!!! decoding-stage "停止"
+    - [`stop` EOS トークン](#5-bos-eos-pad-tokens){.ctrl}
+    - [`stop` 停止シーケンス](#-_1){.ctrl}
     - [`stop` max_tokens / n_predict](#36-token-limit-rate-limit){.ctrl}
 
-The grammar checks whether the selected token is allowed and participates in resampling if necessary. Stages that need probabilities use softmax. [An example where order matters](#12-sampler-chain)
+文法は、選ばれたトークンが許されているかを確かめ、必要ならサンプリングのやり直しに加わります。確率を必要とする段階ではソフトマックスを使います。[順番が効いてくる例](#12-sampler-chain)
 
-### How the parameters interact {#decoding-interactions}
+### パラメーターどうしの関係 {#decoding-interactions}
 
-The table describes the ordinary common sampler and its separate Mirostat branch. Color highlights compatible structural constraints and combinations where order or cumulative filtering deserves attention. In a separate branch, [Mirostat v2](#mirostat-v1-vs-v2) runs after temperature. It filters tokens by a surprisal threshold and updates the threshold after each choice.
+この表は、通常の共通サンプラーと、それとは別の Mirostat の分岐を表しています。色は、組み合わせられる構造の制約と、順番や絞り込みの積み重なりに注意が要る組み合わせを示します。別の分岐である [Mirostat v2](#mirostat-v1-vs-v2) は温度の後に動きます。サプライザル（意外さ）のしきい値でトークンを絞り込み、選ぶたびにしきい値を更新します。
 
-|  | [Temp](#21-temperature){.term-link} | [Top-K](#22-top-k){.term-link} | [Top-P](#23-top-p-nucleus-sampling){.term-link} | [Min-P](#24-min-p){.term-link} | [Grammar](#4-grammar-gbnf){.term-link} | [Rep.Pen](#51-repeat-penalty){.term-link} | [Mirostat](#72-mirostat){.term-link} |
+|  | [温度](#21-temperature){.term-link} | [Top-K](#22-top-k){.term-link} | [Top-P](#23-top-p-nucleus-sampling){.term-link} | [Min-P](#24-min-p){.term-link} | [文法](#4-grammar-gbnf){.term-link} | [Rep.Pen](#51-repeat-penalty){.term-link} | [Mirostat](#72-mirostat){.term-link} |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **[Temperature](#21-temperature){.term-link}** | — {.rel-cell-neutral} | Rank preserved at T > 0 {.rel-cell-neutral} | Order matters {.rel-cell-conflict} | Order matters {.rel-cell-conflict} | T = 0 is valid {.rel-cell-synergy} | Penalty changes scores {.rel-cell-neutral} | T before Mirostat {.rel-cell-neutral} |
-| **[Top-K](#22-top-k){.term-link}** | Rank preserved at T > 0 {.rel-cell-neutral} | — {.rel-cell-neutral} | Two cutoffs {.rel-cell-conflict} | Two cutoffs {.rel-cell-conflict} | k = 1 is valid {.rel-cell-synergy} | Penalty can change the leader {.rel-cell-neutral} | Top-K bypassed {.rel-cell-neutral} |
-| **[Top-P](#23-top-p-nucleus-sampling){.term-link}** | Order matters {.rel-cell-conflict} | Two cutoffs {.rel-cell-conflict} | — {.rel-cell-neutral} | Two cutoffs {.rel-cell-conflict} | Compatible {.rel-cell-synergy} | Mass changes {.rel-cell-neutral} | Top-P bypassed {.rel-cell-neutral} |
-| **[Min-P](#24-min-p){.term-link}** | Order matters {.rel-cell-conflict} | Two cutoffs {.rel-cell-conflict} | Two cutoffs {.rel-cell-conflict} | — {.rel-cell-neutral} | Compatible {.rel-cell-synergy} | Cutoff changes {.rel-cell-neutral} | Min-P bypassed {.rel-cell-neutral} |
-| **[Grammar](#4-grammar-gbnf){.term-link}** | T = 0 is valid {.rel-cell-synergy} | k = 1 is valid {.rel-cell-synergy} | Compatible {.rel-cell-synergy} | Compatible {.rel-cell-synergy} | — {.rel-cell-neutral} | Select from valid candidates {.rel-cell-neutral} | Compatible {.rel-cell-synergy} |
-| **[Repeat Penalty](#51-repeat-penalty){.term-link}** | Penalty changes scores {.rel-cell-neutral} | Penalty can change the leader {.rel-cell-neutral} | Mass changes {.rel-cell-neutral} | Cutoff changes {.rel-cell-neutral} | Select from valid candidates {.rel-cell-neutral} | — {.rel-cell-neutral} | Penalties bypassed {.rel-cell-neutral} |
-| **[Mirostat](#72-mirostat){.term-link}** | T before Mirostat {.rel-cell-neutral} | Top-K bypassed {.rel-cell-neutral} | Top-P bypassed {.rel-cell-neutral} | Min-P bypassed {.rel-cell-neutral} | Compatible {.rel-cell-synergy} | Penalties bypassed {.rel-cell-neutral} | — {.rel-cell-neutral} |
+| **[温度](#21-temperature){.term-link}** | — {.rel-cell-neutral} | T > 0 なら順位は保たれる {.rel-cell-neutral} | 順番が効く {.rel-cell-conflict} | 順番が効く {.rel-cell-conflict} | T = 0 でよい {.rel-cell-synergy} | ペナルティでスコアが変わる {.rel-cell-neutral} | T の後に Mirostat {.rel-cell-neutral} |
+| **[Top-K](#22-top-k){.term-link}** | T > 0 なら順位は保たれる {.rel-cell-neutral} | — {.rel-cell-neutral} | 2重の足切り {.rel-cell-conflict} | 2重の足切り {.rel-cell-conflict} | k = 1 でよい {.rel-cell-synergy} | ペナルティで首位が変わりうる {.rel-cell-neutral} | Top-K は使われない {.rel-cell-neutral} |
+| **[Top-P](#23-top-p-nucleus-sampling){.term-link}** | 順番が効く {.rel-cell-conflict} | 2重の足切り {.rel-cell-conflict} | — {.rel-cell-neutral} | 2重の足切り {.rel-cell-conflict} | 両立する {.rel-cell-synergy} | 確率の合計が変わる {.rel-cell-neutral} | Top-P は使われない {.rel-cell-neutral} |
+| **[Min-P](#24-min-p){.term-link}** | 順番が効く {.rel-cell-conflict} | 2重の足切り {.rel-cell-conflict} | 2重の足切り {.rel-cell-conflict} | — {.rel-cell-neutral} | 両立する {.rel-cell-synergy} | 足切りが変わる {.rel-cell-neutral} | Min-P は使われない {.rel-cell-neutral} |
+| **[文法](#4-grammar-gbnf){.term-link}** | T = 0 でよい {.rel-cell-synergy} | k = 1 でよい {.rel-cell-synergy} | 両立する {.rel-cell-synergy} | 両立する {.rel-cell-synergy} | — {.rel-cell-neutral} | 有効な候補から選ぶ {.rel-cell-neutral} | 両立する {.rel-cell-synergy} |
+| **[Repeat Penalty](#51-repeat-penalty){.term-link}** | ペナルティでスコアが変わる {.rel-cell-neutral} | ペナルティで首位が変わりうる {.rel-cell-neutral} | 確率の合計が変わる {.rel-cell-neutral} | 足切りが変わる {.rel-cell-neutral} | 有効な候補から選ぶ {.rel-cell-neutral} | — {.rel-cell-neutral} | ペナルティは使われない {.rel-cell-neutral} |
+| **[Mirostat](#72-mirostat){.term-link}** | T の後に Mirostat {.rel-cell-neutral} | Top-K は使われない {.rel-cell-neutral} | Top-P は使われない {.rel-cell-neutral} | Min-P は使われない {.rel-cell-neutral} | 両立する {.rel-cell-synergy} | ペナルティは使われない {.rel-cell-neutral} | — {.rel-cell-neutral} |
 
-For example, a penalty applied before top-K can change the leader even at k = 1. With a grammar, greedy decoding picks a valid continuation. [GBNF example](#11-temperature00-top_k1-grammar)
+たとえば、Top-K の前にペナルティをかけると、k = 1 でも首位が入れ替わることがあります。文法があれば、貪欲デコーディングは有効な続きを選びます。[GBNF の例](#11-temperature00-top_k1-grammar)
 
 ---

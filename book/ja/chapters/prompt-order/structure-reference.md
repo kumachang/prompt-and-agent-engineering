@@ -1,53 +1,53 @@
-# Reference: what to change when classification fails {#appendix-a_1}
+# リファレンス: 分類がうまくいかないときに変えるもの {#appendix-a_1}
 
-| Element | What to specify | How to check it |
+| 要素 | 決めておくこと | 確かめ方 |
 | --- | --- | --- |
-| Rule | Condition, priority, and “otherwise” branch | A pair of records with different expected labels |
-| Input | A separate block, field types, and permitted values | Known, missing, and contradictory values |
-| Response format | Object schema and field types | Parse the completed response with a validator |
-| Examples | Records of both classes with reference answers | Evaluate on other records |
-| Block position | A fixed order within the message | A paired comparison that swaps the blocks verbatim |
+| ルール | 条件、優先度、「それ以外」の分岐 | 期待するラベルが違う2件の記録 |
+| 入力 | 独立したブロック、欄の型、許される値 | わかっている値、欠けている値、矛盾する値 |
+| 応答の形式 | オブジェクトのスキーマと欄の型 | 生成し終えた応答をバリデーターで解析する |
+| 例 | 両方のクラスの記録と、基準となる答え | 別の記録で評価する |
+| ブロックの位置 | メッセージの中での決まった順番 | ブロックをそのまま入れ替える、対応のある比較 |
 
-## Rewording a rule {#appendix-b}
+## ルールを書き直す {#appendix-b}
 
-| Original | Possible edit | What to check |
+| 元の書き方 | 書き直しの例 | 確かめること |
 | --- | --- | --- |
-| `This is a famous person` | `Famous person: YES` | Does the source confirm the field? |
-| `set to false if possible` | `If famous_person = YES, return false` | Is the rule actually mandatory? |
-| Rule and input share a paragraph | Two clearly labeled blocks | Does accuracy change when you swap them? |
-| `It appears to be...` | `UNKNOWN` and a quotation from the source | Was uncertainty preserved? |
-| One answer looked good | A table of errors for both classes | How many examples belonged to each class? |
+| `This is a famous person` | `Famous person: YES` | 元の情報はその欄を裏づけているか？ |
+| `set to false if possible` | `If famous_person = YES, return false` | そのルールは本当に必須か？ |
+| ルールと入力が同じ段落にある | はっきりラベルを付けた2つのブロック | 入れ替えると正確さは変わるか？ |
+| `It appears to be...` | `UNKNOWN` と元の情報からの引用 | 不確かさは保たれたか？ |
+| 1つの答えが良さそうに見えた | 両方のクラスについての誤りの表 | 各クラスの例はいくつあったか？ |
 
-## Common prompt errors {#13_1}
+## プロンプトでよくある誤り {#13_1}
 
-### A rule lost to truncation {#131_1}
+### 切り詰めで失われたルール {#131_1}
 
-Suppose a request contains an instruction, conversation history, and a product record. When the input exceeds the window, the application may discard part of the history or reject the request. Test the final input near the length limit, including chat-template tokens and room for the answer.
+リクエストに、指示、会話の履歴、商品の記録が入っているとします。入力がウィンドウを超えると、アプリケーションは履歴の一部を捨てるか、リクエストを拒否することがあります。チャットテンプレートのトークンと答えのための余白も含めて、長さの上限に近い最終的な入力で試してください。
 
-### Conflicting rules {#132_1}
+### 衝突するルール {#132_1}
 
-“Show all in-stock products” and “hide products without a certificate” give opposite decisions for an in-stock, uncertified product. Set the priority, state the expected label for that case, and add it to the tests.
+「在庫のある商品はすべて表示する」と「認証のない商品は隠す」は、在庫があって認証のない商品に対して正反対の判定を出します。優先度を決め、そのケースで期待するラベルを書き、テストに加えてください。
 
-### A mandatory rule phrased as a preference {#133}
+### 好みとして書かれた必須のルール {#133}
 
-“Hide uncertified products if possible” leaves room for exceptions. If exceptions are not intended, specify “when `Certification = NONE`, return `display = false`.” Define the behavior for an unknown status separately.
+「できれば認証のない商品は隠す」では、例外の余地が残ります。例外を想定していないなら、「`Certification = NONE` のときは `display = false` を返す」と書きます。状態が不明な場合の振る舞いは別に決めておきます。
 
-## Which settings to compare {#8-sampling}
+## どの設定を比べるか {#8-sampling}
 
-Changing the block order may change the raw logits. The decoder then applies its configured constraints to the candidates at each step.
+ブロックの順番を変えると、生のロジットが変わることがあります。デコーダーは、各ステップで候補に対して設定された制約を当てはめます。
 
-### Temperature {#81-temperature}
+### 温度 {#81-temperature}
 
-With positive temperature and a fixed candidate set, lowering T strengthens the leading token’s advantage. If the wrong label leads, a lower T can reinforce the error. In ordinary llama.cpp decoding, T = 0 selects a maximum among the remaining candidates.
+温度が正で候補の集合が決まっているなら、T を下げると首位のトークンの優位が強まります。間違ったラベルが首位なら、T を下げると誤りが強まることがあります。llama.cpp の通常のデコーディングでは、T = 0 は残った候補の中で最大のものを選びます。
 
-### Top-K and Min-P {#82-top-k-min-p}
+### Top-K と Min-P {#82-top-k-min-p}
 
-Top-K limits candidates by rank. Min-P sets a threshold relative to the leading token’s probability. An excluded token cannot be selected at that step. Even if both labels remain available, their frequencies depend on the entire distribution and settings.
+Top-K は順位で候補を絞ります。Min-P は、首位のトークンの確率を基準にしたしきい値を設けます。除外されたトークンは、そのステップでは選ばれません。両方のラベルが候補に残っていても、それぞれが出る頻度は分布全体と設定によって決まります。
 
-### GBNF Grammar {#83-gbnf-grammar}
+### GBNF 文法 {#83-gbnf-grammar}
 
-A grammar can allow only an object with a Boolean `can_be_used` field. Both `true` and `false` have valid form. Check the actual value against the input features. Greedy decoding works with this constraint. [GBNF example](#104-json-gbnf)
+文法を使えば、Boolean の `can_be_used` 欄を1つだけ持つオブジェクトしか許さないようにできます。`true` も `false` も形としては有効です。実際の値は入力の特徴と照らし合わせて確かめてください。貪欲デコーディングはこの制約と組み合わせて使えます。[GBNF の例](#104-json-gbnf)
 
-### Seed and reproducibility {#84-seed}
+### シードと再現性 {#84-seed}
 
-A seed sets the initial state of a pseudorandom number generator. It does not select the most probable token. Use the same set of seeds in both variants of a paired comparison. Record the build, hardware, and startup options. Pure argmax makes no random choice between tokens with unequal scores.
+シードは、擬似乱数生成器の初期状態を決めます。最も確率の高いトークンを選ぶものではありません。対応のある比較では、両方の版で同じシードの組を使います。ビルド、ハードウェア、起動オプションを記録してください。純粋な argmax では、スコアが異なるトークンの間でランダムに選ぶことはありません。

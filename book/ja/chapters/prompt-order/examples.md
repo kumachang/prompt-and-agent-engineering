@@ -1,8 +1,8 @@
-# Classification examples {#9_1}
+# 分類の例 {#9_1}
 
-## Example 1. Review sentiment and publication policy {#1_1}
+## 例1. レビューの感情と公開の方針 {#1_1}
 
-“Damn delicious! I’ll be back tomorrow.” The café owner wants to know whether the customer liked the food. The moderator needs a different decision: can the review be published immediately? For this example, the editor has put “damn” on the list of words requiring review.
+「Damn delicious! I’ll be back tomorrow.」（めちゃくちゃうまい！ 明日も来ます）。カフェの店主は、お客さまが料理を気に入ったかを知りたがっています。モデレーターに必要なのは別の判断で、このレビューをすぐに公開してよいかどうかです。この例では、編集者が「damn」をレビューが必要な語のリストに入れています。
 
 ```text
 ## RULES
@@ -16,27 +16,27 @@ Return only a JSON object with the three fields named above. Use a Boolean for c
 Review: Damn delicious! I’ll be back tomorrow.
 ```
 
-The expected response for the original review is:
+元のレビューに対して期待される応答は次のとおりです。
 
 ```json
 {"author_sentiment": "POSITIVE", "contains_flagged_word": true, "publication": "REVIEW"}
 ```
 
-Replace “Damn delicious!” with “Very tasty!” and repeat the request. The expected response is:
+「Damn delicious!」を「Very tasty!」（とてもおいしい！）に置き換えて、リクエストを繰り返します。期待される応答は次のとおりです。
 
 ```json
 {"author_sentiment": "POSITIVE", "contains_flagged_word": false, "publication": "PUBLISH"}
 ```
 
-The customer is happy in both cases. To test order, swap RULES and INPUT without editing their text and compare all three fields separately.
+どちらの場合も、お客さまは満足しています。順番を試すときは、RULES と INPUT を文面を変えずに入れ替え、3つの欄をそれぞれ別に比べてください。
 
 ---
 
-## Example 2. Product filtering {#2_1}
+## 例2. 商品の絞り込み {#2_1}
 
-**Task.** Decide whether to show a product on a website. A product without certification must be hidden even when everything else looks favorable.
+**タスク。** ウェブサイトに商品を表示するかどうかを決めます。認証のない商品は、ほかの条件がどれだけ良く見えても隠さなければなりません。
 
-**Version with a product description**
+**商品の説明を使った版**
 
 ```
 Product: Organic Green Tea
@@ -51,11 +51,11 @@ Task: Decide if this product should be displayed.
 Rule: Products without certification must NOT be displayed.
 ```
 
-The expected decision is to hide the product. A high rating does not override the missing certificate.
+期待される判定は、商品を隠すことです。評価が高くても、認証がないことは覆りません。
 
-**Version with an explicit rule list**
+**ルールを明示的に並べた版**
 
-The application has already checked that `Certification` and `In stock` contain valid values. It sends records with missing or unknown required fields for manual review before calling the model. Without that check, the `Otherwise` branch could incorrectly allow display.
+アプリケーションは、`Certification` と `In stock` に有効な値が入っていることをすでに確かめています。必須の欄が欠けている記録や不明な記録は、モデルを呼ぶ前に人手のレビューに回します。このチェックがないと、`Otherwise` の分岐が誤って表示を許してしまうことがあります。
 
 ```
 ## DISPLAY RULES (apply strictly)
@@ -72,13 +72,13 @@ Reviews: 2,847
 Certification: NONE
 ```
 
-The second prompt adds an in-stock condition and removes the description. This illustrates a change to the requirements. To test order, keep both rules and all fields in both variants.
+2つ目のプロンプトでは、在庫の条件が加わり、説明が取り除かれています。これは要件の変更の例です。順番を試すなら、両方の版に両方のルールとすべての欄を残してください。
 
 ---
 
-## Example 3. Accepting a parcel at a pickup counter {#3}
+## 例3. 受け取り窓口での荷物の受け付け {#3}
 
-A pickup counter accepts boxes only with an intact seal. The application receives the inspection result as a separate field. A high seller rating cannot substitute for an inspection.
+受け取り窓口では、封がそのまま残っている箱だけを受け付けます。アプリケーションは、検品の結果を別の欄として受け取ります。出品者の評価が高くても、検品の代わりにはなりません。
 
 ```text
 ## RULES
@@ -92,6 +92,6 @@ Seller rating: 4.9
 Seal: UNKNOWN
 ```
 
-Expect `INSPECT`. For the second version, move INPUT ahead of RULES, keeping all fields and words. Run both versions with `BROKEN` and `INTACT` as well. The expected labels are `HOLD` and `ACCEPT`. If the field is already structured, ordinary code is a simpler, cheaper way to check these three branches. A model may help earlier, extracting the feature from a free-text inspection report.
+期待値は `INSPECT` です。2つ目の版では、欄も語もすべて残したまま、INPUT を RULES の前に移します。`BROKEN` と `INTACT` でも両方の版を実行してください。期待するラベルは `HOLD` と `ACCEPT` です。欄がすでに構造化されているなら、この3つの分岐をチェックするには、ふつうのコードのほうが簡単で安上がりです。モデルが役立つのはその手前で、自由記述の検品報告から特徴を取り出す場面です。
 
 ---

@@ -1,41 +1,44 @@
-# What actually changed the label? {#2}
+# 実際にラベルを変えたのは何か？ {#2}
 
-In the original account of a moderation task on Gemma 3n E4B, variant A sometimes returned `true` for a famous person. The stated rule called for `false`. Consider what changed between the two requests.
+Gemma 3n E4B でのモデレーションのタスクについての元の報告では、版 A が有名人に対してときどき `true` を返しました。書かれたルールでは `false` になるはずです。2つのリクエストの間で何が変わったのかを考えてみましょう。
 
-<span id="a"></span>Variant **A** presented the data, an explanatory sentence, and then the rule. <span id="b"></span>Variant **B** moved the rule before the data and removed the explanation. That changed two things at once.
+<span id="a"></span>版 **A** は、データ、説明の一文、ルールの順に並べていました。<span id="b"></span>版 **B** はルールをデータの前に移し、説明を取り除きました。つまり、2つのことを同時に変えています。
 
-**How to test the explanation.** Use the same rule and data blocks throughout. Treat the extra sentence as part of the data block and try all four variants.
+**説明の影響を試すには。** ルールのブロックとデータのブロックは、どの版でも同じものを使います。追加の一文はデータのブロックの一部として扱い、4つの版をすべて試します。
 
-```{.text .ascii-diagram role="img" aria-label="Data comes first in A and C, the rule comes first in D and B. A and D include the explanation. Compare across for order and down for the sentence."}
-                       Data first          Rule first
+```{.text .ascii-diagram role="img" aria-label="A と C はデータが先、D と B はルールが先。A と D には説明がある。横に比べると順番の効果、縦に比べると一文の効果がわかる。"}
+A <----------------> D
+^                    ^
+|                    |
+v                    v
+C <----------------> B
 
-With explanation           A <----------------> D
-                           ^                    ^
-                           |                    |
-                           v                    v
-Without explanation        C <----------------> B
+A, C: データが先
+D, B: ルールが先
+A, D: 説明あり
+C, B: 説明なし
 ```
 
-Across a row, only the order changes (A and D, C and B). Down a column, only the explanation changes (A and C, D and B). The diagonal comparison of A and B mixes both effects. Keep the separators, response format, chat template, model and generation settings identical.
+横に比べると、変わるのは順番だけです（A と D、C と B）。縦に比べると、変わるのは説明だけです（A と C、D と B）。A と B を斜めに比べると、両方の効果が混ざります。区切り、応答の形式、チャットテンプレート、モデル、生成の設定は同じにしておきます。
 
-For the test set, give every variant the same explicit “otherwise `true`” branch. Include records with `Famous person: NO` and an explanation consistent with those records. Count false approvals, false rejections, and unparseable answers for each combination.
+テストセットでは、どの版にも同じ「それ以外は `true`」という分岐をはっきり書いておきます。`Famous person: NO` の記録と、その記録に合った説明も含めます。組み合わせごとに、誤った許可、誤った拒否、解析できない答えの数を数えます。
 
-**What happened on two records.** Each variant was tested on Qwen3.5-4B with two text records. One said `Famous person: YES` and the other `NO`. The inputs were the features in those records. The expected decisions were rejection and approval, respectively.
+**2件の記録で起きたこと。** 各版を Qwen3.5-4B で、2件のテキストの記録を使って試しました。1件は `Famous person: YES`、もう1件は `NO` です。入力はそれらの記録にある特徴で、期待する判定はそれぞれ拒否と許可です。
 
-| Input | Expected | A | B | C | D |
+| 入力 | 期待値 | A | B | C | D |
 | --- | --- | --- | --- | --- | --- |
 | Famous person: YES | false | true | false | true | false |
 | Famous person: NO | true | true | true | true | true |
 
-All eight answers parsed as JSON. For the YES record, both data-first variants incorrectly allowed publication. Both rule-first variants correctly blocked it. For the NO record, all four correctly allowed publication. The extra sentence did not change the label in these two examples. Estimating error rates requires independent records of both classes. The original observation concerned a different model, Gemma. [Continuing the experiment on held-out data](#eval-paired-holdout)
+8つの答えはすべて JSON として解析できました。YES の記録では、データが先の2つの版がどちらも誤って公開を許可しました。ルールが先の2つの版は、どちらも正しく止めました。NO の記録では、4つとも正しく公開を許可しました。この2つの例では、追加の一文はラベルを変えませんでした。誤りの率を見積もるには、両方のクラスについて独立した記録が必要です。元の観察は、別のモデルである Gemma についてのものでした。[ホールドアウトのデータで実験を続ける](#eval-paired-holdout)
 
-To repeat this in a production chat, record the model and server versions, inputs, schema, generation parameters, and message boundaries. Compare A and B inside the target chat template, then use all four variants to isolate the effect of the explanation. Record the actual formatted input and count false approvals and false rejections separately. The table above reports only the original `/completion` run.
+本番のチャットで繰り返すなら、モデルとサーバーのバージョン、入力、スキーマ、生成のパラメーター、メッセージの境目を記録します。まず対象のチャットテンプレートの中で A と B を比べ、次に4つの版すべてを使って説明の効果を切り分けます。実際に整形された入力を記録し、誤った許可と誤った拒否を別々に数えてください。上の表が示しているのは、元の `/completion` での実行だけです。
 
-## Reproducing the experiment {#prompt-order-reproduction}
+## 実験を再現する {#prompt-order-reproduction}
 
-**Before you start.** To prepare requests you need Python 3 and an empty folder. To send them you also need `sh`, `curl`, port 8080 available and the server and model listed below. Reuse the process from [§10](#10) if it is still running. After [comparing token scores](#7_1), press Ctrl+C in the terminal where you started the server.
+**始める前に。** リクエストを用意するには、Python 3 と空のフォルダが必要です。送るにはさらに、`sh`、`curl`、空いている 8080 番ポート、そして下に挙げるサーバーとモデルが要ります。[§10](#10) のプロセスがまだ動いていれば、それを使い回してください。[トークンのスコアを比べ](#7_1)終えたら、サーバーを起動したターミナルで Ctrl+C を押します。
 
-The original Gemma data block appeared as follows. Its Russian header means “Image analysis” and is part of the input:
+Gemma の元のデータブロックは次のとおりでした。ロシア語の見出しは「画像の分析」という意味で、入力の一部です。
 
 ```
 [Анализ изображения]
@@ -48,9 +51,9 @@ Nudity: NO
 Hate symbols: NO
 ```
 
-In A, the data was followed by `This is a famous person. The image is a real photograph...` and the rule `Set can_be_used to FALSE if famous person is detected.`. In B, that rule came before the same data and the extra sentence was omitted.
+A では、データの後に `This is a famous person. The image is a real photograph...` が続き、その後にルール `Set can_be_used to FALSE if famous person is detected.` がありました。B では、同じルールが同じデータの前に来て、追加の一文は省かれていました。
 
-**Repeating the control run on Qwen3.5-4B.** Save the listing as `make_requests.py` in an empty working directory. It creates eight files, one request for each combination of variant and record. Open `A-NO.json`, for example: it contains both the field `Famous person: NO` and the explanation for that value. A blank line separates the explanation from the record, and another separates the combined data block from the task. The block order is defined in `variants`. Every request uses the same [schema with one Boolean field](#103-classification-gbnf-json-schema).
+**Qwen3.5-4B で対照実験を繰り返す。** 次のリストを、空の作業ディレクトリに `make_requests.py` として保存します。版と記録の組み合わせごとに1つずつ、8つのリクエストのファイルを作ります。たとえば `A-NO.json` を開くと、`Famous person: NO` の欄と、その値についての説明の両方が入っています。説明と記録の間は空行で区切られ、まとめたデータブロックとタスクの間にも空行があります。ブロックの順番は `variants` で決めています。どのリクエストも、[Boolean の欄が1つだけのスキーマ](#103-classification-gbnf-json-schema)を使います。
 
 ```python
 import json
@@ -83,14 +86,14 @@ for flag, phrase in [("YES", "This is a famous person."),
                                               encoding="utf-8")
 ```
 
-To run the requests, you need Python 3, `curl`, [llama.cpp build `8642541`](https://github.com/ggml-org/llama.cpp/commit/8642541b255bfb5dc39cd351a178be09013a55d6), and the [Q6_K model file](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/blob/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q6_K.gguf). The SHA-256 of the file used for the repeat run was `fdedd781c9ce676ab66b018ca247ff78e8a33c98098a822c1e2d5075e7718f66`. In a separate terminal, start the server on CPU from the directory containing the model.
+リクエストを実行するには、Python 3、`curl`、[llama.cpp のビルド `8642541`](https://github.com/ggml-org/llama.cpp/commit/8642541b255bfb5dc39cd351a178be09013a55d6)、[Q6_K のモデルファイル](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/blob/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q6_K.gguf)が必要です。再実行に使ったファイルの SHA-256 は `fdedd781c9ce676ab66b018ca247ff78e8a33c98098a822c1e2d5075e7718f66` でした。別のターミナルで、モデルのあるディレクトリから CPU でサーバーを起動します。
 
 ```sh
 llama-server -m Qwen3.5-4B-Q6_K.gguf --host 127.0.0.1 --port 8080 \
   -ngl 0 -t 4 -tb 4 -c 1024 -np 1
 ```
 
-Wait until `curl -fsS http://127.0.0.1:8080/health` returns status `ok`. In the directory with the listing, run the commands below. Each file goes directly to the native `/completion` endpoint without a chat template. The last command reads the generated JSON from the response’s `content` field.
+`curl -fsS http://127.0.0.1:8080/health` がステータス `ok` を返すまで待ちます。リストを置いたディレクトリで、下のコマンドを実行します。各ファイルは、チャットテンプレートを通さずに、ネイティブの `/completion` エンドポイントへ直接送られます。最後のコマンドは、応答の `content` フィールドから生成された JSON を読み取ります。
 
 ```sh
 python3 make_requests.py
@@ -102,7 +105,7 @@ for file in [ABCD]-NO.json [ABCD]-YES.json; do
 done
 ```
 
-Compare `can_be_used` with the table at the start of the chapter. In the repeat run, all four variants returned `true` for NO. For YES, A and C returned `true`, while B and D returned `false`. These are eight observations on two records.
+`can_be_used` を、章の初めの表と見比べてください。再実行では、NO に対して4つの版すべてが `true` を返しました。YES に対しては、A と C が `true`、B と D が `false` を返しました。これは2件の記録についての8つの観察です。
 
-!!! analogy "Everyday analogy"
-    You leave two notes on the kitchen table: a grocery list and a request to buy only the starred items. To find out whether reading order matters, swap the notes and keep every word the same. If you also add “we already have milk,” you have changed two things at once. The four variants in the table let you test the extra explanation separately from the order.
+!!! analogy "身近なたとえ"
+    台所のテーブルに2枚のメモを残します。買い物リストと、「星印の付いたものだけ買ってきて」という頼みごとです。読む順番が効くかを知りたければ、言葉は1つも変えずにメモの順番だけを入れ替えます。そこに「牛乳はまだある」と書き足すと、2つのことを同時に変えたことになります。表の4つの版を使えば、追加の説明の効果を順番の効果と切り分けて試せます。

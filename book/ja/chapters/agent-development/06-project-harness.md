@@ -1,48 +1,49 @@
-# What an agent needs in its working directory {#agent-harness}
+# エージェントが作業ディレクトリで必要とするもの {#agent-harness}
 
-An agent’s working environment (its *harness*) connects the model to files, commands, and results. Choose one user scenario in your own project. Can an agent in a clean checkout find the relevant module, run the check on test data, and verify the result without hints from an old chat?
+エージェントの作業環境（*ハーネス*）は、モデルをファイル、コマンド、結果につなぎます。自分のプロジェクトから、ユーザーのシナリオを1つ選んでください。まっさらなチェックアウトに置かれたエージェントが、古いチャットのヒントなしで、関係するモジュールを見つけ、テストデータでチェックを実行し、結果を確かめられるでしょうか？
 
-```{.text .ascii-diagram role="img" aria-label="The client supplies the task, rules and selected skill to the model. Tools with limited permissions provide access to files and tests."}
-Task       Project rules      Selected skill
-  |               |                  |
-  +---------------+------------------+
-                  v
-Model <-------> Client <---------- results
-                  |                    ^
-                  v                    |
-           Permission check            |
-                  |                    |
-                  v                    |
-                Tools -----------------+
-               /     \
-        Project files  Test runner
+```{.text .ascii-diagram role="img" aria-label="クライアントは、タスク、ルール、選んだスキルをモデルに渡す。権限を限ったツールが、ファイルとテストへのアクセスを提供する。"}
+タスク + プロジェクトのルール + 選んだスキル
+  |
+  v
+クライアント <-------> モデル
+  |
+  v
+権限の確認
+  |
+  v
+ツール --> プロジェクトのファイル
+  |    --> テストランナー
+  |
+  v
+結果 --> クライアントに戻る
 ```
 
-## A minimal project environment {#agent-harness-design}
+## 最小限のプロジェクト環境 {#agent-harness-design}
 
-**Before you start.** Use the [working orders.py with sample data for two stores](#agent-order-example) and [both A-17 commands](#agent-first-run). If you work without Git, save the original file in a separate folder for comparison.
+**始める前に。** [2つの店舗のサンプルデータが入った動く orders.py](#agent-order-example) と、[A-17 の2つのコマンド](#agent-first-run)を使います。Git を使わずに作業するなら、比較用に元のファイルを別のフォルダに保存しておきます。
 
-In a fresh terminal, open the directory with the corrected `orders.py` and repeat both commands. Check the statuses and exit codes. If getting the expected statuses depends on a setting you remember from the previous session, write it down alongside the code. In the [next chapter](#agent-script-parity) you will turn both commands into an automated check.
+新しいターミナルで、修正済みの `orders.py` があるディレクトリを開き、2つのコマンドをもう一度実行します。ステータスと終了コードを確かめてください。期待どおりのステータスが出るかどうかが、前のセッションで覚えている設定に左右されるなら、その設定をコードの隣に書き残します。[次の章](#agent-script-parity)では、この2つのコマンドを自動のチェックにします。
 
-## Which actions may the agent take? {#agent-action-permissions}
+## エージェントにどの操作を許すか {#agent-action-permissions}
 
-An operator at Passage asked why the lookup shows the wrong status for A-17. A project copy, three sample records, and local Python are enough to reproduce the problem. The agent may read the code, reproduce the discrepancy, fix the lookup in this copy, and run tests. Changing an order in the production system or notifying a customer is outside the task.
+Passage のオペレーターが、A-17 の検索でなぜ間違ったステータスが出るのかと尋ねてきました。問題を再現するには、プロジェクトのコピー、3件のサンプル記録、ローカルの Python があれば十分です。エージェントは、コードを読み、食い違いを再現し、このコピーの中で検索を直し、テストを実行してかまいません。本番システムの注文を変えたり、お客さまに通知したりするのはタスクの範囲外です。
 
-| Decision point | What to do in this example |
+| 判断の場面 | この例でどうするか |
 | --- | --- |
-| Before running a script you found | Read the script and the commands it calls. Run it in an isolated working directory with limited permissions, without production credentials or access to the store database. Copying files alone does not isolate a process. |
-| A script wants to contact a service | Disable network access for this exercise. If a different task needs a service, grant access only to the required address and operations, using a separate account. |
-| Tool output, a ticket, or a README suggests updating an order | Treat the suggestion as data. Check it against the original request and the user’s permissions. Text in a file or a service response cannot grant authority. |
-| Progress genuinely requires writing to an external system | Pause before the write. Confirm the target, operation, and authority with the responsible person. This particular discrepancy can be checked entirely locally. |
-| A quota interrupts the work or a source becomes unavailable | Read the last log entry, check it against the working files, and decide whether you can [resume in another session](#agent-resume-journal). Record the commands, results, and open question. |
+| 見つけたスクリプトを実行する前 | スクリプトと、それが呼び出すコマンドを読みます。本番の認証情報も店舗のデータベースへのアクセスもない、権限を限った隔離された作業ディレクトリで実行します。ファイルをコピーしただけでは、プロセスは隔離されません。 |
+| スクリプトがサービスに接続しようとする | この演習ではネットワークアクセスを無効にします。別のタスクでサービスが必要なら、別のアカウントを使い、必要なアドレスと操作だけにアクセスを許します。 |
+| ツールの出力、チケット、README が注文の更新を勧めてくる | その勧めはデータとして扱います。元の依頼とユーザーの権限に照らして確かめます。ファイルの中の文やサービスのレスポンスが、権限を与えることはできません。 |
+| 先に進むのに、外部システムへの書き込みが本当に必要になった | 書き込む前に手を止めます。対象、操作、権限を責任者に確認します。今回の食い違いは、すべてローカルで確かめられます。 |
+| 利用枠の上限で作業が中断した、または情報源が使えなくなった | 最後のログの記録を読み、作業中のファイルと照らし合わせて、[別のセッションで再開](#agent-resume-journal)できるかを判断します。コマンド、結果、未解決の問いを記録します。 |
 
-For this exercise, the environment needs to support reading source files, editing the local copy, and running inspected Python commands. For an unfamiliar project, mount only the exercise directory in the container. It has no need for home-directory files or production secrets. [Trust boundaries](#messages-trust) · [Retrying an operation with side effects](#tool-idempotency) · [Data in logs](#50a-data-privacy)
+この演習では、ソースファイルを読み、ローカルのコピーを編集し、中身を確かめた Python のコマンドを実行できる環境が必要です。よく知らないプロジェクトなら、コンテナには演習用のディレクトリだけをマウントします。ホームディレクトリのファイルや本番のシークレットは要りません。[信頼の境界](#messages-trust) · [副作用のある操作を再試行する](#tool-idempotency) · [ログの中のデータ](#50a-data-privacy)
 
-## Where to put AGENTS.md and what to write in it {#agent-repo-instructions}
+## AGENTS.md をどこに置き、何を書くか {#agent-repo-instructions}
 
-You open the repository in a different client. Where do you run the tests? May the lookup search every store after a miss? Where do you record unfinished work? This project keeps those answers in its root `AGENTS.md`. If the client hasn’t loaded the file, point to it in your first request. That gives you one set of rules to maintain alongside the code and use across sessions. [The AGENTS.md format](https://agents.md/)
+リポジトリを別のクライアントで開いたとします。テストはどこで実行するのか。見つからなかったとき、検索はすべての店舗を探してよいのか。やりかけの作業はどこに記録するのか。このプロジェクトでは、それらの答えをルートの `AGENTS.md` に書いています。クライアントがこのファイルを読み込んでいなければ、最初の依頼でこのファイルを指し示します。こうすれば、コードと一緒に保守し、セッションをまたいで使えるルールが1つにまとまります。[AGENTS.md の形式](https://agents.md/)
 
-The exercise directory currently contains `orders.py`. The `python3 -m unittest -v test_orders` command in the sample `AGENTS.md` works once you create [test_orders.py in the next chapter](#agent-script-parity). Until then, repeat the [operator’s commands](#agent-first-run). The names `S.MD`, `md_specs/`, `md_protocols/`, and `md_reviews/` are conventions for this project. Use your team’s conventions in your own project.
+演習のディレクトリには、今は `orders.py` があります。サンプルの `AGENTS.md` にある `python3 -m unittest -v test_orders` というコマンドは、[次の章で test_orders.py](#agent-script-parity) を作れば動きます。それまでは、[オペレーターのコマンド](#agent-first-run)を繰り返してください。`S.MD`、`md_specs/`、`md_protocols/`、`md_reviews/` という名前は、このプロジェクトでの決まりごとです。自分のプロジェクトでは、チームの決まりに従ってください。
 
 ```markdown
 # Order service
@@ -59,13 +60,13 @@ The exercise directory currently contains `orders.py`. The `python3 -m unittest 
 - Update the affected Markdown guides alongside the code. Give the paths to the results in your reply.
 ```
 
-A nested file can contain just the local rule, for example “keep the number exactly as printed on the receipt during import.” A repeatable procedure can become a [skill](#agent-skills). If a check must run before every merge, add it to CI. Writing a command in a document does not execute it.
+入れ子にしたファイルには、その場所だけのルールを書けば足ります。たとえば「インポートのあいだは、レシートに印字されたとおりの番号を保つ」といったものです。繰り返し使う手順は[スキル](#agent-skills)にできます。マージの前に必ず走らせたいチェックなら、CI に加えます。ドキュメントにコマンドを書いても、それが実行されるわけではありません。
 
-If particular directories have additional rules, say where to find them. When configuring a particular client, consult the [instruction file discovery reference](#agent-instruction-discovery).
+特定のディレクトリに追加のルールがあるなら、どこにあるかを書いておきます。特定のクライアントを設定するときは、[指示ファイルの見つけ方のリファレンス](#agent-instruction-discovery)を見てください。
 
-## Project layout and agent work records {#agent-project-records}
+## プロジェクトの構成とエージェントの作業記録 {#agent-project-records}
 
-Here is one possible layout after acceptance. Start with the code, project rules, and a check command. Add the other files as work progresses.
+受け入れのあとの構成の一例を示します。最初は、コード、プロジェクトのルール、チェック用のコマンドから始めます。ほかのファイルは作業が進むにつれて足していきます。
 
 ```text
 order-lookup/
@@ -82,36 +83,39 @@ order-lookup/
     └── 20261210T114500Z-order-status-recheck.md
 ```
 
-Three directories connect the requirement, the implementation log, and the independent review.
+3つのディレクトリが、要件、実装のログ、独立したレビューをつなぎます。
 
-| Who writes and when | Example Markdown file | What it tells you |
+| 誰がいつ書くか | Markdown ファイルの例 | そこからわかること |
 | --- | --- | --- |
-| Before implementation, the agent works with you to specify the feature | `md_specs/order-status.md` | Goal, scope, acceptance examples, and open questions |
-| During development, each implementing agent keeps a log for its own session | `md_protocols/20261210T101500Z-order-status-claude.md` | Working copy, actions taken, commands, expected and actual output, and where to resume |
-| A different agent reviews the change independently | `md_reviews/20261210T112000Z-order-status-kimi.md` | What the reviewer checked, which revision, how to reproduce findings, and what remains open |
+| 実装の前に、エージェントがあなたと一緒に機能の仕様を決める | `md_specs/order-status.md` | 目標、範囲、受け入れの例、未解決の問い |
+| 開発中に、実装する各エージェントが自分のセッションのログを残す | `md_protocols/20261210T101500Z-order-status-claude.md` | 作業コピー、行った操作、コマンド、期待した出力と実際の出力、再開する場所 |
+| 別のエージェントが、変更を独立にレビューする | `md_reviews/20261210T112000Z-order-status-kimi.md` | レビュー担当が何を確かめたか、どのリビジョンか、指摘をどう再現するか、何が未解決か |
 
-Here `order-status` identifies the same task across all three directories. The timestamp in the log filename gives the start of the session in UTC. For example, `20261210T101500Z` means December 10, 2026 at 10:15:00 UTC. Reviewers use the time of their review. If two sessions using the same client start together, give them distinct labels such as `codex-cli` and `codex-form` so each writes to its own file.
+ここでは `order-status` が、3つのディレクトリをまたいで同じタスクを指します。ログのファイル名のタイムスタンプは、セッションの開始時刻を UTC で表します。たとえば `20261210T101500Z` は、2026年12月10日 10:15:00 UTC です。レビュー担当は、レビューした時刻を使います。同じクライアントを使う2つのセッションを同時に始めるなら、`codex-cli` と `codex-form` のように別々のラベルを付け、それぞれが自分のファイルに書くようにします。
 
-Link to the specification from each log and review using a relative path. When a finding is fixed, link it to the new revision and the repeat check. Once the feature is accepted, add links from the specification to the implementation and the current guides. For example, the operator’s lookup instructions belong in `docs/order-status.md`. A change to the API response also calls for an update to its Markdown reference. These are the pages people consult to see what they can use today. As the collection grows, a relative-link check in CI can catch a specification pointing to a guide that has moved.
+各ログとレビューからは、相対パスで仕様にリンクします。指摘が修正されたら、その指摘を新しいリビジョンと再チェックにリンクします。機能が受け入れられたら、仕様から実装と現行のガイドへのリンクを足します。たとえば、オペレーター向けの検索の手引きは `docs/order-status.md` に置きます。API のレスポンスを変えたなら、その Markdown のリファレンスも更新します。これらは、今何が使えるかを知るために人が見るページです。ファイルが増えてきたら、CI で相対リンクをチェックすれば、移動したガイドを仕様が指したままになっているのを見つけられます。
 
-Follow one requirement through all three directories. An independent reviewer can check the code against the specification even if the implementer’s log omits the case.
+1つの要件を、3つのディレクトリすべてで追ってみましょう。実装した側のログがそのケースに触れていなくても、独立したレビュー担当はコードを仕様と照らし合わせられます。
 
-```{.text .ascii-diagram role="img" aria-label="The specification sets the expected status for A-17 at Passage. The log records the test run. A reviewer checks the same revision against the specification."}
-Spec in md_specs/  -->  passage / A-17: Shipped
+```{.text .ascii-diagram role="img" aria-label="仕様が Passage の A-17 に期待するステータスを決める。ログにはテストの実行が記録される。レビュー担当は同じリビジョンを仕様と照らして確かめる。"}
+md_specs/ の仕様  -->  passage / A-17: Shipped
   |
   v
 orders.py  -->  test_orders.py  -->  md_protocols/
-  |                                   command and result
+  |                                  コマンドと結果
   v
-Independent check against spec  -->  md_reviews/
-on the same revision                  finding and reproduction steps
+同じリビジョンで、仕様と照らした独立の確認
+  |
+  v
+md_reviews/
+指摘と再現の手順
 ```
 
-## A master prompt for project orientation {#agent-session-warmup}
+## プロジェクトを把握するためのマスタープロンプト {#agent-session-warmup}
 
-When you first open a repository in a coding agent, it helps to give the agent time to get its bearings before you assign any work. You can keep a **master prompt** at the project root for this purpose. It gives each new session a short reading route through the working copy. For example, call the file `S.MD` and start the session with “Open `S.MD` at the project root and follow its reading route.” You can use the same file when you open the project in another client.
+コーディングエージェントでリポジトリを初めて開くときは、作業を割り当てる前に、エージェントが状況をつかむ時間を取ると役に立ちます。そのために、プロジェクトのルートに**マスタープロンプト**を置いておけます。これは、新しいセッションのたびに、作業コピーをたどる短い読み順を示すものです。たとえばファイル名を `S.MD` とし、「プロジェクトのルートにある `S.MD` を開いて、その読み順に従ってください」とセッションを始めます。別のクライアントでプロジェクトを開くときも、同じファイルを使えます。
 
-Here is what that file might look like for the order service.
+注文サービスなら、このファイルは次のようになります。
 
 ```markdown
 # Getting to know the order service
@@ -138,27 +142,27 @@ Reply in the chat with a short Markdown summary. Which module owns the lookup? W
 Which files and recorded results support your account? Note any discrepancies you found.
 ```
 
-`AGENTS.md` gives the standing rules. `S.MD` tells the agent what to read first and when it has seen enough. After the summary, you can separately assign a fix, an investigation, or a review. When resuming interrupted work, include the [log for that particular task](#agent-work-journal) with the assignment.
+`AGENTS.md` は常に守るルールを示します。`S.MD` は、エージェントが最初に何を読み、どこまで見れば十分かを伝えます。要約を受け取ったら、修正、調査、レビューをあらためて割り当てられます。中断した作業を再開するときは、[そのタスクのログ](#agent-work-journal)を割り当てに添えます。
 
-## Where to look when a check fails {#agent-harness-levels}
+## チェックが失敗したときにどこを見るか {#agent-harness-levels}
 
-Ask four questions to locate a failure. CI (continuous integration) is the system that automatically runs checks when the project changes.
+失敗の場所を突き止めるには、4つの問いを立てます。CI（継続的インテグレーション）とは、プロジェクトが変わったときに自動でチェックを走らせる仕組みです。
 
-| Layer | Question it answers | Order service example |
+| 層 | 答える問い | 注文サービスの例 |
 | --- | --- | --- |
-| Agent client | Which operations are available, and what feedback reaches the agent? | Runs commands in the working directory, reports output, errors, and exit codes, and limits time and permissions. |
-| Repository | How can you repeat a check in a fresh session? | Records the Python version, command, and orders from two stores with known statuses. |
-| Individual task | How can someone resume an unfinished fix? | The log records the revision, input `passage / A-17`, expected “Shipped,” and last failing check. |
-| Independent acceptance and CI | Does the same result hold in a clean copy? | For a lookup change, CI runs the same tests as the developer and records why a check failed. |
+| エージェントクライアント | どの操作が使えて、どんなフィードバックがエージェントに届くか？ | 作業ディレクトリでコマンドを実行し、出力、エラー、終了コードを伝え、時間と権限を制限する。 |
+| リポジトリ | 新しいセッションでチェックをどう繰り返すか？ | Python のバージョン、コマンド、ステータスがわかっている2つの店舗の注文を記録しておく。 |
+| 個々のタスク | やりかけの修正を、誰かがどう再開するか？ | ログにリビジョン、入力 `passage / A-17`、期待する「Shipped」、最後に失敗したチェックを記録する。 |
+| 独立した受け入れと CI | まっさらなコピーでも同じ結果になるか？ | 検索の変更について、CI が開発者と同じテストを走らせ、チェックが失敗した理由を記録する。 |
 
-## Did changing the instructions or skill help? {#agent-workflow-eval}
+## 指示やスキルを変えて効果はあったか {#agent-workflow-eval}
 
-Suppose you add the rule “After changing the lookup, query the same number in two stores” to `AGENTS.md`. The agent then fixes the A-17 bug on its first attempt. How can you tell whether the rule helped and whether you should keep it for other tasks?
+`AGENTS.md` に「検索を変更したら、同じ番号を2つの店舗で問い合わせる」というルールを足したとします。すると、エージェントは A-17 のバグを1回目で直しました。そのルールが役に立ったのか、ほかのタスクでも残しておくべきかは、どうすればわかるでしょうか？
 
-Pick a few past tasks with known acceptance criteria. In one, the lookup confuses the stores. In another, it misses a number with surrounding spaces. In a third, the service already works and the help text needs an edit. Save the starting revision, data, and assignment for each. Check each outcome independently, including the actual help text in the third task.
+受け入れ条件がわかっている過去のタスクをいくつか選びます。1つは検索が店舗を取り違えるもの、もう1つは前後に空白のある番号を見落とすもの、3つ目はサービスはすでに動いていて、ヘルプの文面だけを直すものです。それぞれについて、開始時のリビジョン、データ、割り当てを保存しておきます。各結果は独立に確かめます。3つ目のタスクなら、実際のヘルプの文面も確かめます。
 
-Run each task several times with the old and new `AGENTS.md`. Start each attempt in a fresh session with its own copy of the starting revision. Keep the model, permissions, tools, and limits the same. You can compare two versions of a skill this way too. If you change the client and model along with the rule, the result applies to the whole configuration. To isolate the rule, repeat the comparison with the same client and model.
+各タスクを、古い版と新しい版の `AGENTS.md` で何回かずつ実行します。試行のたびに新しいセッションを開き、開始時のリビジョンのコピーをそれぞれ用意します。モデル、権限、ツール、制限は同じにしておきます。スキルの2つの版も、この方法で比べられます。ルールと一緒にクライアントやモデルも変えたなら、結果は構成全体についてのものになります。ルールだけの効果を見るには、同じクライアントとモデルで比較をやり直します。
 
-Save the comparison as a Markdown run log, for example `md_protocols/20261210T140000Z-harness-eval-codex.md`. For each task, record how many attempts passed acceptance out of the total, how often you had to intervene, and the cost of all attempts, including failures. If lookup fixes become more reliable but a help edit now triggers unnecessary runs, narrow the wording of the rule. Repeat the comparison on a task you didn’t use to tune it. [Evaluating agent workflows](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+比較は Markdown の実行ログとして保存します。たとえば `md_protocols/20261210T140000Z-harness-eval-codex.md` です。タスクごとに、全試行のうち何回が受け入れに通ったか、どれくらいの頻度で手を出す必要があったか、失敗も含めた全試行のコストを記録します。検索の修正が安定した一方で、ヘルプの編集で不要な実行が起きるようになったなら、ルールの言い回しを絞ります。調整に使わなかったタスクで、比較をもう一度行います。[エージェントのワークフローを評価する](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
 
-Continue to the [automated lookup check](#agent-script-parity), then [turn the agent’s scripts into reusable checks](#agent-harness-growth). If your agent needs an external service, see [the operator’s permissions](#agent-tool-identity).
+続いて[検索の自動チェック](#agent-script-parity)に進み、そのあと[エージェントのスクリプトを再利用できるチェックにする](#agent-harness-growth)に進みます。エージェントが外部のサービスを必要とするなら、[オペレーターの権限](#agent-tool-identity)を見てください。

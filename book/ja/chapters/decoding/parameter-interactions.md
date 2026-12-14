@@ -1,57 +1,58 @@
-# 9. Parameter interactions {#9}
+# 9. パラメーターの相互作用 {#9}
 
-## 9.1 Combining parameters {#91}
+## 9.1 パラメーターを組み合わせる {#91}
 
-**Before you start.** Review [top-P](#23-top-p-nucleus-sampling) and [min-P](#24-min-p). A calculator is enough for §9.1. After each cut, divide each surviving probability by the sum of the survivors.
+**始める前に。** [top-P](#23-top-p-nucleus-sampling) と [min-P](#24-min-p) を見直しておきましょう。§9.1 には電卓があれば十分です。候補を削るたびに、残った各確率を、残った確率の合計で割ります。
 
-| Combination | What happens in the ordinary llama.cpp chain |
+| 組み合わせ | 通常の llama.cpp のチェーンで起きること |
 | --- | --- |
-| `temperature=0` and `top_k=1` | Either setting is sufficient to choose a leader in the standard order. |
-| Greedy and [GBNF](#4-grammar-gbnf) | Choose the leader among valid continuations. |
-| `top_k` and `top_p` | The first caps the count. The second keeps the shortest leading list with sufficient probability mass. |
-| `top_k=1` and `repeat_penalty` | Applying the penalty before top-K can change the winner. |
-| [Mirostat](#72-mirostat) and top-K/top-P | The Mirostat branch bypasses the ordinary chain. |
-| Mirostat and a grammar | The grammar still determines validity. |
-| `top_p` and `min_p` | The standard order, top-P → min-P, keeps the candidates that would pass both filters applied separately. |
-| Penalties and JSON | A penalty can shift preferences among permitted continuations, including structural tokens. |
+| `temperature=0` と `top_k=1` | 標準の順番では、どちらか一方だけで先頭が選ばれる。 |
+| 貪欲と [GBNF](#4-grammar-gbnf) | 正しい続きの中から先頭を選ぶ。 |
+| `top_k` と `top_p` | 前者は数に上限を設ける。後者は、確率が足りる最短の上位リストを残す。 |
+| `top_k=1` と `repeat_penalty` | top-K の前にペナルティをかけると、勝者が変わることがある。 |
+| [Mirostat](#72-mirostat) と top-K/top-P | Mirostat の経路は通常のチェーンを通らない。 |
+| Mirostat と文法 | 正しいかどうかは引き続き文法が決める。 |
+| `top_p` と `min_p` | 標準の順番 top-P → min-P では、それぞれのフィルターを単独で適用したときに両方を通る候補が残る。 |
+| ペナルティと JSON | ペナルティは、構造を表すトークンも含め、許された続きの間の優先度を変えることがある。 |
 
-**Four tokens, two filter orders.** Suppose A, B, C, and D have probabilities of 0.50, 0.30, 0.15, and 0.05 respectively. Set [top-P](#23-top-p-nucleus-sampling) to 0.60 and [min-P](#24-min-p) to 0.40. Disable all other transformations and allow the list to shrink to a single token.
+**4つのトークンと2通りのフィルターの順番。** A、B、C、D の確率がそれぞれ 0.50、0.30、0.15、0.05 だとします。[top-P](#23-top-p-nucleus-sampling) を 0.60、[min-P](#24-min-p) を 0.40 にします。ほかの変換はすべて無効にし、リストがトークン1つまで減ってもよいことにします。
 
-| Filter in isolation | How the cutoff works | Tokens left |
+| フィルターを単独で使う | 基準の働き方 | 残るトークン |
 | --- | --- | --- |
-| Top-P only | A has just 0.50. Together A and B reach 0.80, above 0.60 | A, B |
-| Min-P only | The cutoff is 0.40 × 0.50 = 0.20. Both C and D fall below it | A, B |
+| Top-P だけ | A は 0.50 しかない。A と B を合わせると 0.80 で、0.60 を超える | A, B |
+| Min-P だけ | 基準は 0.40 × 0.50 = 0.20。C も D もこれを下回る | A, B |
 
-Whichever filter goes first, A and B together retain 0.80 of the original mass. Divide both probabilities by 0.80 so they sum to 1 again. We get `P(A) = 0.625` and `P(B) = 0.375`. Which filter comes next?
+どちらのフィルターを先にしても、A と B を合わせて元の確率の 0.80 が残ります。両方の確率を 0.80 で割り、合計を再び1にします。すると `P(A) = 0.625`、`P(B) = 0.375` になります。次はどちらのフィルターでしょうか？
 
-In the [standard order](#12-sampler-chain), min-P goes second. Its cutoff is `0.40 × 0.625 = 0.25`. In reverse order, top-P goes second with a threshold of 0.60.
+[標準の順番](#12-sampler-chain)では、2番目は min-P です。その基準は `0.40 × 0.625 = 0.25` です。逆の順番では、2番目は top-P で、しきい値は 0.60 です。
 
-```{.text .ascii-diagram role="img" aria-label="Starting from A, B, C and D, either first filter retains A and B. After top-P, B clears min-P because 0.375 exceeds 0.25. After min-P, A alone reaches the top-P threshold with 0.625."}
-                  A, B, C, D
-                 /          \
-          top-P = 0.60      min-P = 0.40
-               |                  |
-              A, B               A, B
-               |                  |
-          min-P = 0.40      top-P = 0.60
-          B qualifies       A alone suffices
-          0.375 >= 0.25     0.625 >= 0.60
-               |                  |
-               v                  v
-              A, B                A
+```{.text .ascii-diagram role="img" aria-label="A、B、C、D から始めると、どちらのフィルターを先にしても A と B が残る。top-P のあとでは、0.375 が 0.25 を超えるので B は min-P を通る。min-P のあとでは、A だけで 0.625 となり top-P のしきい値に届く。"}
+A, B, C, D
+  |
+  +-- top-P = 0.60 --> A, B
+  |     |
+  |     +-- min-P = 0.40
+  |           0.375 >= 0.25 なので B も残る
+  |           --> A, B
+  |
+  +-- min-P = 0.40 --> A, B
+        |
+        +-- top-P = 0.60
+              0.625 >= 0.60 なので A だけで足りる
+              --> A
 ```
 
-Look at B to see why. Its probability relative to the leader stayed the same, `0.30 / 0.50 = 0.375 / 0.625 = 0.60`. Renormalizing therefore leaves the min-P decision for B unchanged. Top-P uses cumulative mass, and once C and D are gone, A alone is enough.
+B に注目すると理由がわかります。先頭に対する B の確率の比は変わっていません。`0.30 / 0.50 = 0.375 / 0.625 = 0.60` です。そのため、正規化し直しても B についての min-P の判定は変わりません。top-P は累積の確率を使うので、C と D がなくなると A だけで足りてしまいます。
 
-## 9.2 Measuring the effect on answers {#92}
+## 9.2 答えへの効果を測る {#92}
 
-| Change | Immediate effect | What to measure on the task |
+| 変更 | すぐに起きること | 作業で測るもの |
 | --- | --- | --- |
-| Lower a positive temperature | With fixed candidates, more mass goes to the leader | Fraction of correct labels and diversity of answers |
-| Lower top-K or top-P | The available set shrinks when the cutoff takes effect | Whether needed alternatives disappear |
-| Raise min-P | Raise the cutoff relative to the leader’s probability | Fraction of steps with only one candidate |
-| Add a repetition penalty | Change scores for previously seen tokens | Unwanted repeats and preservation of required fields |
+| 正の温度を下げる | 候補が同じなら、先頭により多くの確率が集まる | 正しいラベルの割合と答えの多様さ |
+| top-K や top-P を下げる | 基準が効くと、使える集合が小さくなる | 必要な別の選択肢が消えていないか |
+| min-P を上げる | 先頭の確率に対する基準が上がる | 候補が1つしかないステップの割合 |
+| 繰り返しペナルティを加える | 以前に出たトークンのスコアが変わる | 望まない繰り返しと、必須フィールドが保たれているか |
 
-Measure coherence, factual accuracy, and classification accuracy on complete answers. No single parameter value determines those properties.
+一貫性、事実の正確さ、分類の正確さは、答え全体で測ってください。どれか1つのパラメーターの値でそれらの性質が決まるわけではありません。
 
 ---

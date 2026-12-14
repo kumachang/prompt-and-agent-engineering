@@ -1,12 +1,12 @@
-# When execution stops before the response arrives {#agent-recovery}
+# 応答が届く前に実行が止まったとき {#agent-recovery}
 
-In the [task log](#agent-work-journal) you found the command and repeated the order lookup. Now consider a different request. A customer wants their parcel held longer, and the operator authorizes creating one ticket. Your agent sends the request and loses the connection. The log shows it was sent but contains no ticket number. Asking another agent to “finish the job” could create a second ticket. How do you find out what happened to the first one?
+[作業ログ](#agent-work-journal)でコマンドを見つけ、注文の検索を繰り返しました。今度は別の依頼を考えます。お客さまが荷物の保管期間の延長を希望し、オペレーターはチケットを1件作ることを許可します。エージェントはリクエストを送ったところで接続を失います。ログには送信したことは残っていますが、チケット番号がありません。別のエージェントに「作業を終わらせて」と頼むと、2件目のチケットができてしまうかもしれません。1件目がどうなったかは、どうすればわかるでしょうか？
 
-The model context holds what the agent saw on the current step. The Markdown log tells you and a new agent why the operator requested an extension. To check the outcome with the service, the program needs **durable operation state**: the key, parameters, and last confirmation. Save the key before sending and keep it somewhere accessible after a restart. The example uses a database file. If the working directory can disappear along with the process, keep the state outside it. [How idempotency keys work](#tool-idempotency)
+モデルのコンテキストには、エージェントが今のステップで見たものが入っています。Markdown のログからは、あなたと新しいエージェントが、オペレーターがなぜ延長を求めたのかを知ることができます。結果をサービスに確かめるには、プログラムに**永続的な操作の状態**が必要です。つまり、キー、パラメーター、最後の確認です。キーは送信の前に保存し、再起動後もアクセスできる場所に置いておきます。この例ではデータベースのファイルを使います。作業ディレクトリがプロセスと一緒に消えうるなら、状態はその外に置きます。[冪等性キーの仕組み](#tool-idempotency)
 
-In the first exercise the service created ticket `T17`. The `X` marks the lost reply. If the service cannot confirm creation during lookup, the outcome remains unknown.
+1つ目の演習では、サービスがチケット `T17` を作りました。`X` は失われた応答を表します。検索のときにサービスが作成を確認できなければ、結果はわからないままです。
 
-```{.text .ascii-diagram role="img" aria-label="The client saves op-42 before sending. The service creates T17 but the reply is lost. After restart the client looks up the same key and saves the confirmation."}
+```{.text .ascii-diagram role="img" aria-label="クライアントは送信前に op-42 を保存する。サービスは T17 を作るが、応答は失われる。再起動後、クライアントは同じキーで検索し、確認された結果を保存する。"}
 Client                Service
   |                       |
   | save op-42            |
@@ -20,13 +20,13 @@ Client                Service
   | save T17              |
 ```
 
-## Two runs, one ticket {#agent-recovery-exercise}
+## 2回実行しても、チケットは1件 {#agent-recovery-exercise}
 
-**Before you start.** In a fresh directory, run `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"`. A version number confirms that the module is available. Use a separate directory for each scenario so it starts with its own journal.
+**始める前に。** 新しいディレクトリで `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"` を実行します。バージョン番号が表示されれば、モジュールが使えます。シナリオごとに別のディレクトリを使い、それぞれが自分のジャーナルから始まるようにします。
 
-Some familiarity with SQLite tables and transactions helps with this optional example. Save `recover_ticket.py` in a new, empty directory. One SQLite database represents the application log, the other the pickup counter’s service. The session handles request `request-7` for order `passage / A-17`, saving `op-42` as the external operation key. In a real system, distinct requests get distinct keys.
+この発展的な例は、SQLite のテーブルとトランザクションを少し知っていると読みやすくなります。新しい空のディレクトリに `recover_ticket.py` を保存します。SQLite のデータベースの一方はアプリケーションのログを、もう一方は受け取りカウンターのサービスを表します。セッションは注文 `passage / A-17` についてのリクエスト `request-7` を扱い、外部の操作キーとして `op-42` を保存します。実際のシステムでは、リクエストごとに別のキーを使います。
 
-This example fixes the IDs `request-7`, `op-42`, and `T17`. Neither database stores the order parameters. `INSERT OR IGNORE` prevents a duplicate insert for a unique key but does not check whether the parameters match. In a service, store them with the key and reject reuse with different parameters.
+この例では、ID の `request-7`、`op-42`、`T17` を固定しています。どちらのデータベースにも注文のパラメーターは保存していません。`INSERT OR IGNORE` は、一意なキーの重複挿入は防ぎますが、パラメーターが一致しているかどうかは確かめません。サービスでは、パラメーターをキーと一緒に保存し、違うパラメーターでキーが再利用されたら拒否してください。
 
 ```python
 import argparse
@@ -72,12 +72,12 @@ with session:
 print("Service confirmed ticket", receipt[0])
 ```
 
-1. Run `python3 recover_ticket.py send`. The script commits both transactions and exits with illustrative code 75 where the response is lost. For this request, `session.db` contains an operation key and an empty result field. The ticket already exists in `service.db`.
-2. Run `python3 recover_ticket.py resume` in the same directory. The new process reads the key, asks the service for the result, and reports “Service confirmed ticket T17.” Repeat `resume`. The ticket number stays the same and there is still only one ticket.
-3. From a fresh, empty directory, start directly with `resume`, pointing to the same script. Expect “No such operation in the log.” The program reports only a request for which it has a saved key. If the key exists but the service cannot confirm the outcome, leave the operation pending reconciliation.
-4. In another empty directory, copy the script and insert `raise SystemExit(75)` immediately before `service = sqlite3.connect("service.db")` at the top level. Run `send`, remove the inserted line, and run `resume`. Expect “Creation has not yet been confirmed,” exit 1. The log already holds the key, but the service has no ticket. The key alone cannot establish success.
+1. `python3 recover_ticket.py send` を実行します。スクリプトは2つのトランザクションをどちらもコミットし、応答が失われた箇所で、説明用の終了コード 75 で終わります。このリクエストについて、`session.db` には操作キーと空の結果欄が入っています。チケットはすでに `service.db` にあります。
+2. 同じディレクトリで `python3 recover_ticket.py resume` を実行します。新しいプロセスはキーを読み、サービスに結果を問い合わせ、「Service confirmed ticket T17」（サービスがチケット T17 を確認しました）と表示します。`resume` を繰り返します。チケット番号は変わらず、チケットは1件のままです。
+3. 新しい空のディレクトリから、同じスクリプトを指定していきなり `resume` を実行します。「No such operation in the log.」（ログにその操作はありません）と表示されるはずです。プログラムが報告するのは、キーを保存してあるリクエストだけです。キーがあってもサービスが結果を確認できないなら、その操作は照合待ちのままにします。
+4. 別の空のディレクトリにスクリプトをコピーし、トップレベルの `service = sqlite3.connect("service.db")` の直前に `raise SystemExit(75)` を挿入します。`send` を実行し、挿入した行を消してから `resume` を実行します。「Creation has not yet been confirmed」（作成はまだ確認されていません）と表示され、終了コード 1 で終わるはずです。ログにはもうキーがありますが、サービスにはチケットがありません。キーだけでは成功したとは言えません。
 
-Once you have confirmation, append “The system of record returned T17 for op-42” to the Markdown recovery log in `md_protocols/`. You can now give the operator the ticket number. If the customer later asks for the order’s current status as well, look it up again using the operator’s permissions. It may have changed since the ticket was created.
+確認が取れたら、`md_protocols/` にある Markdown の復旧ログに「The system of record returned T17 for op-42」（正となるシステムが op-42 に対して T17 を返した）と追記します。これで、オペレーターにチケット番号を伝えられます。あとでお客さまが注文の現在のステータスも知りたがったら、オペレーターの権限で改めて検索してください。チケットを作ってから変わっているかもしれません。
 
-!!! analogy "Everyday analogy"
-    A register runs out of paper immediately after payment. The cashier still has the transaction number, and the payment system has the result. The next cashier uses the number to verify the payment and print confirmation. A note saying “the customer came in to pay” explains the circumstances but establishes neither that payment succeeded nor that it is safe to charge again.
+!!! analogy "身近なたとえ"
+    支払いの直後に、レジのロール紙が切れました。レジ係の手元には取引番号が残っていて、決済システムには結果があります。次のレジ係はその番号で支払いを確かめ、確認の控えを印刷します。「お客さまが支払いに来た」というメモは状況を説明してくれますが、支払いが成功したことも、もう一度請求しても安全なことも示してはくれません。

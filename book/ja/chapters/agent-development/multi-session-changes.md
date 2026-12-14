@@ -1,39 +1,39 @@
-# Delivering a change across several sessions {#agent-multi-session}
+# 複数のセッションにまたがって変更を届ける {#agent-multi-session}
 
-An operator at Passage can see an order’s current status, but a customer wants to know when it was handed to the carrier. You agree to add an event history to the order screen. You have an hour today and will pick up the work tomorrow in a different client. How will you know which part you can already show support?
+Passage のオペレーターは注文の現在のステータスを見られますが、お客さまは荷物がいつ配送業者に渡されたかを知りたがっています。あなたは注文画面にイベント履歴を追加することに同意します。今日使えるのは1時間で、続きは明日、別のクライアントで進めます。どの部分ならもうサポートに見せられるのか、どうやって判断しますか？
 
-```{.text .ascii-diagram role="img" aria-label="The first session checks both cards and records the revision, data and result. The next session repeats the check. Investigate discrepancies before moving on to sorting."}
-Session 1: check both A-17 cards
+```{.text .ascii-diagram role="img" aria-label="1回目のセッションで両方のカードを確かめ、リビジョン、データ、結果を記録する。次のセッションでそのチェックを繰り返す。並べ替えに進む前に食い違いを調べる。"}
+セッション1: 2つの A-17 のカードを確かめる
   |
   v
-Spec entry --> log with revision, data and result
+仕様の記載 --> リビジョン、データ、結果をログに
   |
   v
-Session 2: repeat the two-store check
+セッション2: 2つの店舗のチェックを繰り返す
   |
-  +--> Mismatch: verify the revision and data
+  +--> 食い違い: リビジョンとデータを確かめる
   |
-  +--> Result confirmed: check the order of events
+  +--> 結果を確認: イベントの順番を確かめる
 ```
 
-## Define milestones the operator can see {#agent-feature-milestones}
+## オペレーターに見えるマイルストーンを決める {#agent-feature-milestones}
 
-Ask the agent to write the scenarios and acceptance criteria in the Markdown specification `md_specs/order-history.md`. Track the state of each scenario alongside it. Here is how that note might look after the first session.
+エージェントに、シナリオと受け入れ条件を Markdown の仕様書 `md_specs/order-history.md` に書いてもらいます。各シナリオの状態も、その横で管理します。1回目のセッションのあと、このメモは次のようになるでしょう。
 
-| Scenario | How you will check it | Where it stands |
+| シナリオ | 確かめ方 | 今の状態 |
 | --- | --- | --- |
-| Events belong to the selected order | Depot’s A-17 has a “Ready for pickup” event. Passage’s A-17 has a “Shipped” event. Open both order screens. Each should show only its own event. | Verified on the test build |
-| Events appear from earliest to latest | Supply two events for the Passage order in reverse order on the same day. The screen should list “Received” at 09:00 before “Shipped” at 11:00. | Next check |
-| An existing order has no events yet | Open that order. Its number and current status are visible, with “No events yet” underneath. | Still to implement |
+| イベントは選んだ注文に属する | Depot の A-17 には「Ready for pickup」のイベントがある。Passage の A-17 には「Shipped」のイベントがある。両方の注文画面を開く。それぞれ自分のイベントだけが表示されるはず。 | テスト用ビルドで確認済み |
+| イベントは古い順に並ぶ | Passage の注文に、同じ日の2つのイベントを逆の順番で入れる。画面には、09:00 の「Received」が 11:00 の「Shipped」より先に並ぶはず。 | 次に確かめる |
+| 既存の注文にまだイベントがない | その注文を開く。番号と現在のステータスが表示され、その下に「No events yet」と出る。 | まだ実装していない |
 
-In the first session, ask the agent to take **one scenario** all the way to the operator’s screen. Ask to see the result for both stores. If only the API response is ready, record that and leave the screen check open. Put the revision, test data, and steps to repeat the check in the Markdown session log `md_protocols/20261211T090000Z-order-history-claude.md`. Link to that log from the verified row in the specification. The table helps you pick the next scenario. The log tells you what evidence earned the previous row its status.
+1回目のセッションでは、エージェントに**1つのシナリオ**をオペレーターの画面まで通してもらいます。両方の店舗での結果を見せてもらいましょう。API の応答しかできていないなら、そう記録し、画面のチェックは未完了のままにします。リビジョン、テストデータ、チェックを繰り返す手順は、Markdown のセッションログ `md_protocols/20261211T090000Z-order-history-claude.md` に書きます。仕様書の確認済みの行から、そのログにリンクします。表は次のシナリオを選ぶのに役立ちます。ログからは、前の行がどんな証拠でその状態になったのかがわかります。
 
-## Starting the next session {#agent-next-milestone}
+## 次のセッションを始める {#agent-next-milestone}
 
-Suppose you used Claude Code yesterday and open the same working copy in Codex today. Include the table and the latest log entry with your request.
+昨日は Claude Code を使い、今日は同じ作業コピーを Codex で開くとします。依頼には、表と最新のログの記録を添えます。
 
-> Check the revision and repeat the two-store check. If each order still shows only its own event, work on the event order at Passage. Record what happens when the later event arrives first in `md_protocols/20261212T090000Z-order-history-codex.md`. Return the path to this Markdown file.
+> リビジョンを確かめ、2つの店舗のチェックを繰り返してください。それぞれの注文に今も自分のイベントだけが表示されるなら、Passage でのイベントの順番に取りかかってください。後のイベントが先に届いたときに何が起きるかを `md_protocols/20261212T090000Z-order-history-codex.md` に記録してください。この Markdown ファイルのパスを返してください。
 
-If the first check already disagrees with the log, find out which revision and data you are looking at. Once the ordering check passes, update the second row and leave the empty-history case for the next session. Before delivery, run all three scenarios on the same final revision and update the operator’s Markdown guide in `docs/order-history.md`. That will catch a regression such as the order screen failing to open once it tries to sort an empty history. [Working incrementally across agent sessions](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)
+最初のチェックの段階でログと食い違うなら、自分がどのリビジョンとデータを見ているのかを突き止めます。順番のチェックが通ったら2行目を更新し、履歴が空の場合は次のセッションに回します。届ける前に、同じ最終リビジョンで3つのシナリオをすべて走らせ、`docs/order-history.md` にあるオペレーター向けの Markdown のガイドを更新します。そうすれば、空の履歴を並べ替えようとして注文画面が開かなくなる、といった回帰を見つけられます。[複数のエージェントセッションにまたがって少しずつ進める](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)
 
-So far you have been working on the support screen. Suppose the warehouse now wants its own lookup. [Maintaining one lookup rule across several callers](#agent-code-entropy)
+ここまではサポートの画面について作業してきました。ここで、倉庫が自分たち用の検索をほしがっているとします。[複数の呼び出し元で1つの検索ルールを保つ](#agent-code-entropy)

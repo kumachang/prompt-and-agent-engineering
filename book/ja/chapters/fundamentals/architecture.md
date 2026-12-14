@@ -1,129 +1,131 @@
-# Part 1. How a language model works {#i}
+# 第1部 言語モデルの仕組み {#i}
 
-## 1. Transformer {#1-transformer}
+## 1. トランスフォーマー {#1-transformer}
 
-A language model can continue a text one [token](#2-token-subword) at a time. Imagine “Snow falls tonight” split into three tokens. Given the first two, the model scores possible continuations. Each token has a position in the sequence. During training the whole example is available. What keeps the position of “falls” from seeing “tonight”?
+言語モデルは、テキストを[トークン](#2-token-subword)1つずつ続けて書けます。「Snow falls tonight」（今夜は雪が降る）が3つのトークンに分かれると考えてください。最初の2つが与えられると、モデルは続きの候補にスコアを付けます。各トークンは系列の中に位置を持っています。学習中は、例の全体が手元にあります。では、「falls」の位置から「tonight」が見えないのはなぜでしょうか？
 
-In an autoregressive Transformer a **causal mask** lets each position use itself and the positions to its left. Even when the server processes multiple positions in parallel, the second cannot use the third. Other architectures, such as Mamba, use state space models. [Transformer](https://arxiv.org/abs/1706.03762), [Mamba](https://arxiv.org/abs/2312.00752)
+自己回帰型のトランスフォーマーでは、**因果マスク**によって、各位置は自分自身とその左側の位置だけを使えます。サーバーが複数の位置を並列に処理していても、2番目の位置は3番目を使えません。Mamba のように、状態空間モデルを使う別のアーキテクチャもあります。[Transformer](https://arxiv.org/abs/1706.03762), [Mamba](https://arxiv.org/abs/2312.00752)
 
-!!! analogy "Everyday analogy"
-    Imagine reading a mystery novel. A reader with only a short running summary might lose track of an early clue. A reader who can flip back through the pages can connect a clue in chapter one to an event in chapter twenty. Attention gives a transformer access to earlier positions in its available context.
+!!! analogy "身近なたとえ"
+    推理小説を読んでいるところを想像してください。短い要約だけを頭に置いて読み進める人は、序盤の手がかりを見失うかもしれません。ページをめくって読み返せる人なら、第1章の手がかりを第20章の出来事と結びつけられます。アテンションは、トランスフォーマーが利用できるコンテキストの中の、それより前の位置を参照できるようにします。
 
-How does a single Transformer decoder block process a token? Each position starts with a vector, a list of numbers. The initial representation of a token is its [embedding](#6-embedding).
+トランスフォーマーのデコーダーブロック1つは、トークンをどう処理するのでしょうか？ 各位置は、数の並びであるベクトルから始まります。トークンの最初の表現は、その[埋め込み](#6-embedding)です。
 
-1. [Causal self-attention](#8-attention-self-attention) gathers information from the current and preceding positions.
-2. The same feed-forward network (FFN) transforms the result separately at each position.
+1. [因果的セルフアテンション](#8-attention-self-attention)が、現在の位置とそれより前の位置から情報を集めます。
+2. 同じフィードフォワードネットワーク（FFN）が、その結果を位置ごとに別々に変換します。
 
-A **residual connection** adds a sublayer’s input to its output. Follow both paths to each `+`. In this block, normalization controls the scale of the numbers before each sublayer.
+**残差接続**は、サブレイヤーの入力をその出力に足します。2つの経路をそれぞれ `+` までたどってください。このブロックでは、各サブレイヤーの前で正規化が数値のスケールを整えます。
 
-```{.text .ascii-diagram role="img" aria-label="Add the attention output to the original input. The FFN receives the normalized sum. Add its output to the sum before normalization."}
-Input
-  +----------------------+
-  v                      |
-Normalization            |
-  v                      |
-Causal self-attention    |
-  v                      |
- (+) <-------------------+
-  +----------------------+
-  v                      |
-Normalization            |
-  v                      |
- FFN                     |
-  v                      |
- (+) <-------------------+
-  v
-Block output
+```{.text .ascii-diagram role="img" aria-label="アテンションの出力を元の入力に足す。FFN はその和を正規化したものを受け取る。FFN の出力を、正規化する前の和に足す。"}
+入力
+  |
+  +-------------+
+  |             v
+  |           正規化
+  |             v
+  |           因果的セルフアテンション
+  |             v
+  +----------> (+)
+                |
+                +-------------+
+                |             v
+                |           正規化
+                |             v
+                |            FFN
+                |             v
+                +----------> (+)
+                              v
+                            ブロックの出力
 ```
 
 ---
 
-## 2. Token / Subword {#2-token-subword}
+## 2. トークン / サブワード {#2-token-subword}
 
-A model processes **tokens**, pieces of text that can represent a word, part of a word, punctuation, or a single character.
+モデルは**トークン**を処理します。トークンはテキストの断片で、単語、単語の一部、句読点、1文字のどれかを表すことがあります。
 
-A tokenizer might split the Russian word “непредсказуемость” (unpredictability) into `не` + `пред` + `сказ` + `у` + `емость`, or the English word “unhappiness” into `un` + `h` + `appiness`. Actual splits depend on the tokenizer and can cut across grammatical word parts. Short, common words such as “the” or the Russian “и” may fit in a single token. With some tokenizers, that token can include the space before the word.
+トークナイザーは、ロシア語の単語「непредсказуемость」（予測できないこと）を `не` + `пред` + `сказ` + `у` + `емость` に、英語の単語「unhappiness」（不幸）を `un` + `h` + `appiness` に分けるかもしれません。実際の分け方はトークナイザーによって決まり、文法上の語の構成要素をまたいで切ることもあります。「the」やロシア語の「и」のような短くてよく使う単語は、1つのトークンに収まることがあります。トークナイザーによっては、そのトークンに単語の前の空白が含まれます。
 
-Each token in the vocabulary has a numeric ID. Each occurrence occupies one position in the [context window](#11-context-window). The token count often determines the [cost of a request](#56-token-economics).
-
----
-
-## 3. Tokenizer / Tokenization {#3-tokenizer-tokenization}
-
-A **tokenizer** converts text into a sequence of token IDs. Several models can share a tokenizer. Changing the vocabulary or the splitting rules can produce a different sequence for exactly the same text.
-
-!!! analogy "Everyday analogy"
-    Two print shops set the word “unhappy” using stamps. One has stamps for “un” and “happy”. The other has “unh” and “appy”. The printed word is identical, but the lists of stamps differ. A tokenizer likewise uses its own vocabulary and rules. A boundary can fall even inside a familiar word part.
-
-To compare two tokenizations, give both tokenizers the same string, including spaces and punctuation. Look at where each piece starts and ends in the original text. Different vocabularies can assign different IDs even to identical pieces. To measure prompt length, count tokens with the tokenizer used by your chosen model.
+語彙の中の各トークンには数値の ID があります。トークンが1回出てくるごとに、[コンテキストウィンドウ](#11-context-window)の位置を1つ使います。[リクエストのコスト](#56-token-economics)は、多くの場合トークン数で決まります。
 
 ---
 
-## 4. BPE (Byte Pair Encoding) {#4-bpe-byte-pair-encoding}
+## 3. トークナイザー / トークン化 {#3-tokenizer-tokenization}
 
-Byte-pair encoding (BPE) is a widely used tokenization algorithm. During vocabulary training, it repeatedly merges frequent adjacent pairs of units. The initial units can be characters or bytes. When encoding a new string, the tokenizer applies the learned merge rules in priority order.
+**トークナイザー**は、テキストをトークン ID の系列に変換します。複数のモデルが1つのトークナイザーを共有することもあります。語彙や分割のルールを変えると、まったく同じテキストからでも別の系列ができることがあります。
 
-!!! analogy "Everyday analogy"
-    A shorthand writer gives the frequent pair “t” and “h” one symbol. Later the writer combines that symbol with “e”. For a new text the writer uses the learned abbreviations in the established order.
+!!! analogy "身近なたとえ"
+    2つの印刷所が、スタンプを使って「unhappy」という単語を刷ります。片方には「un」と「happy」のスタンプがあります。もう片方には「unh」と「appy」があります。刷り上がった単語は同じでも、使ったスタンプの一覧は違います。トークナイザーも同じように、自分の語彙とルールを使います。見慣れた語の構成要素の途中に境界が来ることもあります。
 
-**In practice.** A frequent sequence in a tokenizer’s training data may have its own token. To compare Russian prose with Python code, feed both actual strings to the same tokenizer and count the resulting IDs. [BPE for rare words](https://aclanthology.org/P16-1162/)
-
----
-
-## 5. BOS / EOS / PAD tokens {#5-bos-eos-pad-tokens}
-
-A tokenizer may reserve special tokens:
-
-- **BOS** (beginning of sequence) marks where the input starts.
-- **EOS** (end of sequence) marks the end of a sequence. A runtime may also stop at a separate end-of-turn marker.
-- **PAD** (padding) fills unused positions so that sequences in a batch can have the same length.
-
-The set of special tokens depends on the tokenizer and chat template. Generation can also end at the output-token limit or another stopping condition, even without EOS.
+2つのトークン化を比べるには、空白や句読点も含めて同じ文字列を両方のトークナイザーに渡します。それぞれの断片が元のテキストのどこで始まり、どこで終わるかを見てください。語彙が違えば、まったく同じ断片にも違う ID が割り当てられることがあります。プロンプトの長さを測るときは、選んだモデルが使うトークナイザーでトークンを数えてください。
 
 ---
 
-## 6. Embedding {#6-embedding}
+## 4. BPE（バイトペア符号化） {#4-bpe-byte-pair-encoding}
 
-An input **token embedding** is a learned vector looked up by token ID. Subsequent layers transform it using the surrounding context. For document retrieval, an [embedding model](#41a-embedding-models) produces a vector for a whole query or passage. How well vector proximity reflects the meaning you care about depends on training and the similarity metric.
+バイトペア符号化（BPE）は、広く使われているトークン化のアルゴリズムです。語彙を学習する間、隣り合う単位の組のうち頻度の高いものを繰り返し結合します。最初の単位は文字のこともバイトのこともあります。新しい文字列を符号化するとき、トークナイザーは学習した結合ルールを優先順位の順に適用します。
 
-For example, [cosine similarity](#41a-embedding-models) compares the directions of two nonzero vectors. A score close to 1 means they point in nearly the same direction. Two passages with such vectors can still differ on an important detail, such as an order number.
+!!! analogy "身近なたとえ"
+    速記者は、よく出てくる「t」と「h」の組に1つの記号を割り当てます。あとで、その記号を「e」と組み合わせます。新しい文章では、覚えた略記を決まった順番で使います。
 
-!!! analogy "Everyday analogy"
-    Each product has a description. To compare two shopping baskets, you need a description of each basket as a whole. A catalog of individual items alone cannot tell you whether the baskets serve the same purpose.
-
----
-
-## 7. Positional Encoding {#7-positional-encoding}
-
-Token order changes meaning. The original Transformer adds positional vectors to the input embeddings. Other architectures encode position directly in the attention calculation.
-
-**Further study.** The [next section](#8-attention-self-attention) introduces two vectors. A query Q describes what the current position looks for, and a key K is compared with that query. RoPE rotates these vectors according to position. Scaling settings for long texts depend on the model. [RoFormer](https://arxiv.org/abs/2104.09864)
+**実際には。** トークナイザーの学習データによく出てくる並びには、専用のトークンがあるかもしれません。ロシア語の文章と Python のコードを比べるなら、実際の文字列を両方とも同じトークナイザーに入れ、できた ID を数えてください。[BPE for rare words](https://aclanthology.org/P16-1162/)
 
 ---
 
-## 8. Attention / Self-Attention {#8-attention-self-attention}
+## 5. BOS / EOS / PAD トークン {#5-bos-eos-pad-tokens}
 
-**Attention** assigns weights to the available positions. A larger weight gives that position’s data a larger contribution to the result. In self-attention the positions belong to the same sequence.
+トークナイザーは特殊トークンを予約していることがあります。
 
-In “Anna went to the store. She bought milk,” the representation at “she” can draw on the earlier name “Anna.”
+- **BOS**（beginning of sequence、系列の始まり）は、入力の始まりを示します。
+- **EOS**（end of sequence、系列の終わり）は、系列の終わりを示します。ランタイムは、それとは別のターンの終わりを示すマーカーで止まることもあります。
+- **PAD**（padding、詰め物）は、バッチ内の系列の長さをそろえるために、使われない位置を埋めます。
 
-**How two vectors become one.** Consider one attention head at position 2. It can see position 1 and itself. The causal mask hides future positions. Each visible position has two vectors. The head uses the **key K** to decide how much weight to give that position. The **value V** supplies the data that goes into the result.
+どの特殊トークンがあるかは、トークナイザーとチャットテンプレートによって決まります。EOS がなくても、出力トークン数の上限やほかの停止条件で生成が終わることもあります。
 
-Compare the **query Q** at position 2 with each key. First divide the query by the square root of the number of coordinates in a key. Our keys have two coordinates, so the divisor is √2. Suppose `Q₂ / √2 = (ln 3, 0)`. We chose ln 3 to keep the arithmetic simple, since `exp(ln 3) = 3`.
+---
 
-Each score is a dot product. Multiply the corresponding coordinates of the scaled query and the key, then add the products.
+## 6. 埋め込み {#6-embedding}
 
-| # | Key K | Value V | Score | Weight |
+入力の**トークン埋め込み**は、トークン ID で引く学習済みのベクトルです。後続の層は、周りの文脈を使ってこれを変換します。文書の検索では、[埋め込みモデル](#41a-embedding-models)がクエリや文章全体に対して1つのベクトルを作ります。ベクトルの近さが、あなたが気にしている意味の近さをどれだけ反映するかは、学習と類似度の指標によって決まります。
+
+たとえば[コサイン類似度](#41a-embedding-models)は、ゼロでない2つのベクトルの向きを比べます。1に近いスコアは、2つがほぼ同じ方向を向いていることを意味します。そのようなベクトルを持つ2つの文章でも、注文番号のような大事な細部が違うことはあります。
+
+!!! analogy "身近なたとえ"
+    商品にはそれぞれ説明文があります。2つの買い物かごを比べるには、かご全体についての説明が必要です。個々の商品のカタログだけでは、2つのかごが同じ目的に役立つかどうかはわかりません。
+
+---
+
+## 7. 位置エンコーディング {#7-positional-encoding}
+
+トークンの順番が変わると意味も変わります。元のトランスフォーマーは、入力の埋め込みに位置のベクトルを足します。ほかのアーキテクチャには、アテンションの計算の中で直接位置を表すものもあります。
+
+**発展。** [次の節](#8-attention-self-attention)では2つのベクトルを紹介します。クエリ Q は現在の位置が何を探しているかを表し、キー K はそのクエリと比べられます。RoPE は、これらのベクトルを位置に応じて回転させます。長い文章向けのスケーリング設定はモデルによって異なります。[RoFormer](https://arxiv.org/abs/2104.09864)
+
+---
+
+## 8. アテンション / セルフアテンション {#8-attention-self-attention}
+
+**アテンション**は、利用できる位置に重みを割り当てます。重みが大きいほど、その位置のデータが結果に大きく寄与します。セルフアテンションでは、それらの位置は同じ系列に属します。
+
+「Anna went to the store. She bought milk」（アンナは店に行った。彼女は牛乳を買った）では、「she」の位置の表現が、前に出てきた名前「Anna」を参照できます。
+
+**2つのベクトルが1つになるまで。** 位置2にある1つのアテンションヘッドを考えます。このヘッドからは位置1と自分自身が見えます。未来の位置は因果マスクが隠します。見える位置にはそれぞれ2つのベクトルがあります。ヘッドは**キー K** を使って、その位置にどれだけ重みを与えるかを決めます。**バリュー V** は、結果に入るデータを提供します。
+
+位置2の**クエリ Q** を各キーと比べます。まず、クエリをキーの座標の数の平方根で割ります。ここでのキーは座標が2つなので、割る数は √2 です。`Q₂ / √2 = (ln 3, 0)` だとしましょう。`exp(ln 3) = 3` なので、計算を簡単にするために ln 3 を選びました。
+
+各スコアは内積です。スケーリングしたクエリとキーの対応する座標どうしを掛け、その積を足します。
+
+| # | キー K | バリュー V | スコア | 重み |
 | --- | --- | --- | --- | --- |
 | 1 | (1, 0) | (4, 0) | ln 3 × 1 + 0 × 0 = ln 3 | 3/4 |
 | 2 | (0, 1) | (0, 8) | ln 3 × 0 + 0 × 1 = 0 | 1/4 |
 
-Where does the last column come from? [Softmax](#softmax) takes the exponentials of the scores, here 3 and 1, and divides each by their sum, 4. In the diagram, `sqrt(2)` means √2 and `x` multiplies each V by its weight. Add the results coordinate by coordinate.
+最後の列はどこから来たのでしょうか？ [ソフトマックス](#softmax)はスコアの指数（ここでは3と1）を取り、それぞれを合計の4で割ります。図の `sqrt(2)` は √2 を表し、`x` は各 V にその重みを掛けることを表します。その結果を座標ごとに足します。
 
-```{.text .ascii-diagram role="img" aria-label="The scaled query Q2 scores ln 3 and 0 against K1 and K2. After softmax, add three quarters of V1 and one quarter of V2 to get (3, 2)."}
+```{.text .ascii-diagram role="img" aria-label="スケーリングしたクエリ Q2 のスコアは、K1 に対して ln 3、K2 に対して 0。ソフトマックスのあと、V1 の4分の3と V2 の4分の1を足すと (3, 2) になる。"}
                  Q2 / sqrt(2)
                   /        \
-          compare to K1   compare to K2
+                 K1          K2   ← キーと比較
                   |          |
                 ln 3         0
                   |          |
@@ -144,69 +146,69 @@ V1 = (4, 0) ----> x          x <---- V2 = (0, 8)
 
 `¾ × (4, 0) + ¼ × (0, 8) = (3, 0) + (0, 2) = (3, 2)`
 
-Comparing Q with the keys K determined the weights. The coordinates came from V. At the [next step](#10-kv-cache), the same values will get different weights.
+重みは Q とキー K の比較で決まりました。座標は V から来ました。[次のステップ](#10-kv-cache)では、同じバリューに別の重みが付きます。
 
 ---
 
-## 9. Multi-Head Attention {#9-multi-head-attention}
+## 9. マルチヘッドアテンション {#9-multi-head-attention}
 
-In standard multi-head attention, each head learns its own transformations (projections) from the input vector to Q, K and V. Heads compute attention in parallel and the layer combines their outputs. A head may develop a pattern, such as attending to the preceding word, without having been assigned a specific job like checking grammar.
+標準的なマルチヘッドアテンションでは、各ヘッドが入力ベクトルから Q、K、V への独自の変換（射影）を学習します。ヘッドは並列にアテンションを計算し、層がそれらの出力を結合します。ヘッドは、文法のチェックのような特定の役目を割り当てられていなくても、直前の単語に注目するといったパターンを身につけることがあります。
 
-!!! analogy "Everyday analogy"
-    Photographs of a table from several angles reveal details that one view might hide. What you can distinguish depends on the angle.
+!!! analogy "身近なたとえ"
+    テーブルをいくつかの角度から撮った写真には、1枚だけでは隠れてしまう細部が写ります。何を見分けられるかは角度によって決まります。
 
-**Connection to the [KV cache](#10-kv-cache).** In ordinary multi-head attention, each query head has its own K and V heads. Grouped-query attention (GQA) shares a K/V pair among several query heads. Multi-query attention (MQA) uses one such pair per layer. [Ainslie et al., GQA](https://arxiv.org/abs/2305.13245)
+**[KV キャッシュ](#10-kv-cache)とのつながり。** 通常のマルチヘッドアテンションでは、クエリのヘッドごとに専用の K ヘッドと V ヘッドがあります。グループ化クエリアテンション（GQA）は、1組の K/V を複数のクエリヘッドで共有します。マルチクエリアテンション（MQA）は、層ごとにそのような組を1つだけ使います。[Ainslie et al., GQA](https://arxiv.org/abs/2305.13245)
 
 ---
 
-## 10. KV Cache {#10-kv-cache}
+## 10. KV キャッシュ {#10-kv-cache}
 
-An attention layer stores the keys (K) and values (V) it has computed for earlier positions. At the next step, the new query can use those arrays alongside the current position’s data. This saves recomputing the earlier keys and values. The implementation determines the cache layout and numerical precision.
+アテンション層は、それより前の位置について計算したキー（K）とバリュー（V）を保存します。次のステップでは、新しいクエリが現在の位置のデータと一緒にそれらの配列を使えます。こうすることで、前のキーとバリューを計算し直さずに済みます。キャッシュの配置や数値の精度は実装によって決まります。
 
-The initial processing of the input is called *prefill*. Once the first output token has been selected, each *decode* step processes the newly appended token to score the next one. [Both phases on a timeline](#14-prefill-decode-phases)
+入力を最初に処理することを*プレフィル*と呼びます。最初の出力トークンが選ばれたあとは、各*デコード*ステップが新しく追加されたトークンを処理し、次のトークンのスコアを出します。[2つの段階を時系列で見る](#14-prefill-decode-phases)
 
-**Add a third token** to the [two-position example](#8-attention-self-attention). Read the first two K and V pairs from the cache. For the new position, compute `Q₃ / √2 = (0, ln 2)`, `K₃ = (0, 0)`, and `V₃ = (4, 4)`. Store the third K and V pair in the cache.
+[2つの位置の例](#8-attention-self-attention)に**3つ目のトークンを足して**みましょう。最初の2組の K と V はキャッシュから読み出します。新しい位置については、`Q₃ / √2 = (0, ln 2)`、`K₃ = (0, 0)`、`V₃ = (4, 4)` を計算します。3組目の K と V をキャッシュに保存します。
 
-Compare the new query with all three keys. The scores are `0, ln 2, 0` and their exponentials are `1, 2, 1`. Dividing by the sum, 4, gives weights of `¼, ½, ¼`.
+新しいクエリを3つのキーすべてと比べます。スコアは `0, ln 2, 0` で、その指数は `1, 2, 1` です。合計の4で割ると、重みは `¼, ½, ¼` になります。
 
-```{.text .ascii-diagram role="img" aria-label="Step 3 reuses two key and value pairs and appends a third. Q3 yields three new weights. The weights for Q2 are not stored in the KV cache."}
-Position         1           2           3
+```{.text .ascii-diagram role="img" aria-label="ステップ3では、キーとバリューの2組を再利用し、3組目を追加する。Q3 から新しい重みが3つ得られる。Q2 の重みは KV キャッシュに保存されない。"}
+   1           2           3        位置
 
-Q2 weights      3/4         1/4
-Step 2 cache  [K1, V1]    [K2, V2]
-                 |           |       new pair
-                 v           v           v
-Step 3 cache  [K1, V1]    [K2, V2]    [K3, V3]
-Q3 weights      1/4         1/2         1/4
+  3/4         1/4                   Q2 の重み
+[K1, V1]    [K2, V2]                ステップ 2 のキャッシュ
+   |           |       新しいペア
+   v           v           v
+[K1, V1]    [K2, V2]    [K3, V3]    ステップ 3 のキャッシュ
+  1/4         1/2         1/4       Q3 の重み
 ```
 
 `¼ × (4, 0) + ½ × (0, 8) + ¼ × (4, 4) = (2, 5)`
 
-The weight on position 1 changed from ¾ to ¼ even though its key and value stayed the same. The cache saved us from recomputing two K and V pairs. We still had to compare the new query with their keys. [How the KV cache works](https://huggingface.co/docs/transformers/cache_explanation)
+位置1のキーとバリューは変わっていないのに、その重みは ¾ から ¼ に変わりました。キャッシュのおかげで、K と V の2組を計算し直さずに済みました。それでも、新しいクエリとそれらのキーの比較は必要でした。[How the KV cache works](https://huggingface.co/docs/transformers/cache_explanation)
 
-**In practice.** With full attention, KV-cache memory grows with the number of cached positions, layers and K/V heads, the vector dimension, and the number of bytes per element. GPU inference often keeps the cache in GPU memory. CPU inference uses system RAM.
+**実際には。** フルアテンションでは、KV キャッシュのメモリは、キャッシュする位置の数、層の数、K/V ヘッドの数、ベクトルの次元、要素あたりのバイト数に比例して増えます。GPU での推論では、キャッシュを GPU メモリに置くことがよくあります。CPU での推論ではシステムの RAM を使います。
 
-### FlashAttention and PagedAttention {#10a-flash-paged-attention}
+### FlashAttention と PagedAttention {#10a-flash-paged-attention}
 
-These optimizations address different costs of processing long sequences.
+この2つの最適化は、長い系列を処理するときの別々のコストに対処します。
 
-- **FlashAttention** computes exact attention in blocks, reducing traffic to and from GPU memory. Its speedup depends on sequence length, hardware, and implementation. [Dao et al., FlashAttention](https://arxiv.org/abs/2205.14135)
-- **PagedAttention** stores the KV cache in blocks allocated as a sequence grows. This reduces wasted memory when serving requests of different lengths and allows shared blocks to be reused. [Kwon et al., PagedAttention](https://arxiv.org/abs/2309.06180)
+- **FlashAttention** は、厳密なアテンションをブロック単位で計算し、GPU メモリとのデータのやり取りを減らします。どれだけ速くなるかは、系列の長さ、ハードウェア、実装によって変わります。[Dao et al., FlashAttention](https://arxiv.org/abs/2205.14135)
+- **PagedAttention** は、系列が伸びるのに合わせて割り当てるブロックに KV キャッシュを保存します。長さの違うリクエストを処理するときのメモリの無駄が減り、共有ブロックを再利用できるようになります。[Kwon et al., PagedAttention](https://arxiv.org/abs/2309.06180)
 
-!!! analogy "Everyday analogy"
-    A cook brings enough ingredients for several portions from the pantry and prepares them in batches. FlashAttention similarly works in blocks to reduce data transfers. For PagedAttention, picture a stockroom that assigns identical bins as an order grows. Its last bin may be only partly full. Once the order ships, other orders can use its bins.
+!!! analogy "身近なたとえ"
+    料理人は、数人前の材料を食料庫から持ってきて、まとめて調理します。FlashAttention も同じようにブロック単位で処理し、データの移動を減らします。PagedAttention については、注文が増えるのに合わせて同じ大きさの箱を割り当てる倉庫を思い浮かべてください。最後の箱は一部しか埋まっていないかもしれません。注文が出荷されたら、ほかの注文がその箱を使えます。
 
-**In practice.** The model and runtime settings determine the supported length. To measure a benefit, record memory use, time to first token, and throughput at the request lengths and concurrency you expect.
+**実際には。** 対応できる長さは、モデルとランタイムの設定で決まります。効果を測るには、想定するリクエストの長さと同時実行数で、メモリ使用量、最初のトークンまでの時間、スループットを記録してください。
 
 ---
 
-## 11. Context Window {#11-context-window}
+## 11. コンテキストウィンドウ {#11-context-window}
 
-The **context window** is the maximum sequence length, measured in tokens, available to the model at once. The prompt and generated response both take up space.
+**コンテキストウィンドウ**は、モデルが一度に扱える系列の最大の長さで、トークン数で測ります。プロンプトと生成された応答の両方がこの枠を使います。
 
-These examples come from Ollama’s library sorted by popularity. Each listed tag was updated between November 11 and December 11, 2026. The window sizes use the figures published for those tags. [Ollama library](https://ollama.com/library?sort=popular)
+次の例は、Ollama のライブラリを人気順に並べたものから取りました。表のタグはどれも2026年11月11日から12月11日の間に更新されています。ウィンドウの大きさは、それぞれのタグについて公開されている数値です。[Ollama library](https://ollama.com/library?sort=popular)
 
-| Ollama model tag | Advertised context window (tokens) |
+| Ollama のモデルタグ | 公称のコンテキストウィンドウ（トークン） |
 | --- | --- |
 | [`qwen3.8:27b-dflash2-nvfp4`](https://ollama.com/library/qwen3.8/tags) | 256K |
 | [`qwen4:35b-a3b`](https://ollama.com/library/qwen4/tags) | 1M |
@@ -215,36 +217,36 @@ These examples come from Ollama’s library sorted by popularity. Each listed ta
 | [`medgemma2:26b`](https://ollama.com/library/medgemma2/tags) | 256K |
 | [`molmo3:4b`](https://ollama.com/library/molmo3/tags) | 16K |
 
-One MedGemma 2 variant has twice the context window of the other. When running locally, also check how many tokens Ollama allocated on your machine. Load the model and run `ollama ps`. The `CONTEXT` column shows the window for that run. For example, if it reads 32,768, a 40,000-token request already exceeds the window even if the model card lists 256K. [How Ollama allocates context](https://docs.ollama.com/context-length)
+MedGemma 2 の片方のバリアントは、もう片方の2倍のコンテキストウィンドウを持っています。ローカルで動かすときは、Ollama が自分のマシンで何トークン分を割り当てたかも確かめてください。モデルを読み込んで `ollama ps` を実行します。`CONTEXT` 列が、その実行でのウィンドウを示します。たとえば 32,768 と表示されていれば、モデルカードに 256K とあっても、40,000 トークンのリクエストはすでにウィンドウを超えています。[How Ollama allocates context](https://docs.ollama.com/context-length)
 
-**What happens when the input is too long?** The interface decides. For example, in the OpenAI Responses API, `truncation=disabled` returns a 400 error for oversized input. With `auto`, the service can drop earlier conversation items. Count the input including the template and leave room for the answer. [The truncation parameter](https://developers.openai.com/api/reference/python/resources/responses/methods/create)
+**入力が長すぎるとどうなるのでしょうか？** それはインターフェースが決めます。たとえば OpenAI の Responses API では、`truncation=disabled` だと大きすぎる入力に対して400エラーを返します。`auto` なら、サービスが会話の前のほうの項目を削ることがあります。テンプレートも含めて入力を数え、答えのための余地を残してください。[The truncation parameter](https://developers.openai.com/api/reference/python/resources/responses/methods/create)
 
 ---
 
-## 12. Perplexity {#12-perplexity}
+## 12. パープレキシティ {#12-perplexity}
 
-Perplexity measures how surprising a text is to a model. Lower perplexity means the model did a better job of predicting the tokens of that text overall.
+パープレキシティは、あるテキストがモデルにとってどれだけ意外かを測ります。パープレキシティが低いほど、モデルはそのテキストのトークンを全体としてうまく予測できたことになります。
 
-!!! analogy "Everyday analogy"
-    Try predicting the words of a familiar recipe as you uncover them one at a time. After “season to”, you might expect “taste”. An unusual phrase is more surprising. Perplexity summarizes how predictable the tokens were to the model across the whole text. Even a recipe with the quantities mixed up can sound predictable.
+!!! analogy "身近なたとえ"
+    よく知っているレシピの言葉を、1語ずつめくりながら当ててみてください。「塩で味を」のあとには「調える」が来そうだと思うでしょう。珍しい言い回しはそれだけ意外です。パープレキシティは、テキスト全体を通して、モデルにとってトークンがどれだけ予測しやすかったかをまとめた値です。分量がでたらめなレシピでも、予測しやすく聞こえることはあります。
 
-**Why use the geometric mean?** Suppose each word in “Snow falls tonight” is one token. Both models see “Snow”. Which one assigns a higher probability to the continuation “falls tonight”?
+**なぜ幾何平均を使うのでしょうか？** 「Snow falls tonight」の各単語が1つのトークンだとします。どちらのモデルも「Snow」を見ています。続きの「falls tonight」により高い確率を与えるのはどちらでしょうか？
 
-| Quantity | Model A | Model B |
+| 量 | モデル A | モデル B |
 | --- | --- | --- |
-| Probability of “falls” after “Snow” | 0.50 | 0.30 |
-| Probability of “tonight” after “Snow falls” | 0.125 | 0.30 |
-| Arithmetic mean | 0.3125 | 0.30 |
-| Probability of the full continuation | 0.50 × 0.125 = 0.0625 | 0.30 × 0.30 = 0.09 |
+| 「Snow」のあとに「falls」が来る確率 | 0.50 | 0.30 |
+| 「Snow falls」のあとに「tonight」が来る確率 | 0.125 | 0.30 |
+| 算術平均 | 0.3125 | 0.30 |
+| 続き全体の確率 | 0.50 × 0.125 = 0.0625 | 0.30 × 0.30 = 0.09 |
 
-A has the higher arithmetic mean. Yet B gives the full continuation a higher probability because the conditional probabilities of successive tokens multiply.
+算術平均は A のほうが高くなります。それでも、続くトークンの条件付き確率は掛け合わされるので、続き全体には B のほうが高い確率を与えています。
 
-What single probability could we assign to both tokens to get the same product? For A it’s `√0.0625 = 0.25`, and for B it’s `√0.09 = 0.30`. This is the **geometric mean**. For n tokens, take the nth root of the product.
+両方のトークンに同じ1つの確率を割り当てて同じ積を得るとしたら、その確率はいくつでしょうか？ A では `√0.0625 = 0.25`、B では `√0.09 = 0.30` です。これが**幾何平均**です。n 個のトークンなら、積の n 乗根を取ります。
 
-Perplexity is the reciprocal of that mean. A scores `1 / 0.25 = 4` and B scores `1 / 0.30 ≈ 3.33`. In the [training example](#pretraining-next-token) we’ll get the same 4 for A using the mean loss.
+パープレキシティはこの平均の逆数です。A は `1 / 0.25 = 4`、B は `1 / 0.30 ≈ 3.33` になります。[学習の例](#pretraining-next-token)では、平均損失を使って A について同じ4を求めます。
 
-To compare per-token perplexities directly, use the same text and tokenization. A different split can change both the number of factors and the degree of the root.
+トークンあたりのパープレキシティを直接比べるには、同じテキストと同じトークン化を使ってください。分け方が違うと、掛け合わせる数の個数も、根の次数も変わることがあります。
 
-**Connection to [Mirostat](#72-mirostat).** If the mean surprise of the observed tokens is H bits, perplexity is 2 raised to the power H. Factual accuracy requires its own evaluation.
+**[Mirostat](#72-mirostat) とのつながり。** 観測されたトークンの意外さの平均が H ビットなら、パープレキシティは2の H 乗です。事実としての正確さは、別に評価する必要があります。
 
 ---

@@ -1,32 +1,37 @@
-# Growing a project harness from an agent’s one-off scripts {#agent-harness-growth}
+# エージェントの使い捨てスクリプトから作業環境を育てる {#agent-harness-growth}
 
-While investigating A-17, an agent wrote a script to compare two stores. It ran the script again after the fix. A week later, another agent investigates B-04 and writes almost the same code. How can we let the next agent supply just the new inputs and expected result?
+A-17 を調べているあいだに、エージェントは2つの店舗を比べるスクリプトを書きました。修正のあとも、そのスクリプトをもう一度実行しました。1週間後、別のエージェントが B-04 を調べ、ほとんど同じコードを書きます。次のエージェントが、新しい入力と期待する結果だけを渡せば済むようにするには、どうすればよいでしょうか？
 
-The [agent harness](#agent-harness) includes rules, tools and permissions. Start with the checks. Extract a shared operation to run the lookup and compare results. Keep the inputs and expected results in each scenario.
+[エージェントの作業環境](#agent-harness)には、ルール、ツール、権限が含まれます。まずはチェックから始めます。検索を実行して結果を比べる、共通の操作を取り出します。入力と期待する結果は、シナリオごとに持たせておきます。
 
-```{.text .ascii-diagram role="img" aria-label="Two one-off scripts yield a shared check_lookup operation. At Passage, A-17 should be shipped and B-04 should be missing."}
-Script for A-17                 Script for B-04
-      |                                |
-      +---------------+----------------+
-                      v
-              check_lookup(...)
-          run and verify the result
-                      |
-            Scenarios for Passage
-             /               \
-  A-17: Shipped          B-04: Order not found
-  exit 0                 exit 1
+```{.text .ascii-diagram role="img" aria-label="2つの使い捨てスクリプトから、共通の check_lookup 操作が生まれる。Passage では、A-17 は発送済み、B-04 は見つからないはず。"}
++-- A-17 用のスクリプト
+|
++-- B-04 用のスクリプト
+|
+v
+check_lookup(...)
+実行して結果を確かめる
+|
+v
+Passage のシナリオ
+|
++--> A-17: Shipped
+|    終了コード 0
+|
++--> B-04: Order not found
+     終了コード 1
 ```
 
-As you add operations to seed orders, switch stores and check the order card, the agent can combine them into new scenarios. Together they form a **framework specific to the application**.
+注文を用意する、店舗を切り替える、注文カードを確かめる、といった操作を足していくと、エージェントはそれらを組み合わせて新しいシナリオを作れるようになります。それらがまとまって、**そのアプリケーション専用のフレームワーク**になります。
 
-## What to keep after solving a task {#agent-harness-reuse}
+## タスクを解いたあとに何を残すか {#agent-harness-reuse}
 
-1. **Review the temporary scripts.** For each one, identify the question the agent was trying to answer, the data it prepared, the command it ran and how it checked the result. Dumping every field helped the agent understand a format once. Comparing two stores will be useful whenever the lookup changes.
-2. **Extract shared operations.** In the [four tests](#agent-script-parity), `check_lookup` already runs the program and checks the result. The B-04 case at Passage takes just one call to `self.check_lookup("passage", "B-04", "Order not found", 1)`. The scenario author sets the expectation from known records. Using the function under test, `find_status`, to compute it could put the same error on both sides of the comparison.
-3. **Compare the old and new checks** [on working and broken versions](#agent-script-inventory). Keep the useful scenario with the code. In `AGENTS.md`, document where to find scenarios, how to run one and when to run the suite.
+1. **一時的なスクリプトを見直します。** それぞれについて、エージェントが答えようとしていた問い、用意したデータ、実行したコマンド、結果の確かめ方を突き止めます。すべての項目を書き出したのは、一度だけ形式を理解するのに役立ちました。2つの店舗を比べることは、検索が変わるたびに役に立ちます。
+2. **共通の操作を取り出します。** [4つのテスト](#agent-script-parity)では、すでに `check_lookup` がプログラムを実行して結果を確かめています。Passage の B-04 のケースは、`self.check_lookup("passage", "B-04", "Order not found", 1)` の呼び出し1つで済みます。期待値は、シナリオを書く人がわかっている記録から決めます。テストされる関数である `find_status` を使って期待値を計算すると、比較の両側に同じ誤りが入りかねません。
+3. **古いチェックと新しいチェックを、[動く版と壊れた版で](#agent-script-inventory)比べます。** 役に立つシナリオはコードと一緒に残します。`AGENTS.md` には、シナリオがどこにあるか、1つをどう実行するか、テスト一式をいつ実行するかを書いておきます。
 
-**Try it in a fresh session.** You need Python 3 and the directory with working copies of `orders.py` and `test_orders.py` from the previous chapter. Ask the agent to find and reproduce the Passage A-17 check without writing another script. Here, the test names serve as the catalog. Run the commands in order.
+**新しいセッションで試してみましょう。** 必要なのは Python 3 と、前の章の `orders.py` と `test_orders.py` の動くコピーが入ったディレクトリです。新しいスクリプトを書かずに、Passage の A-17 のチェックを見つけて再現するよう、エージェントに頼みます。ここでは、テストの名前が一覧（カタログ）の役目を果たします。コマンドを順に実行してください。
 
 ```sh
 python3 -c "import unittest, test_orders as t; print(unittest.defaultTestLoader.getTestCaseNames(t.OrderLookupTests))"
@@ -34,20 +39,20 @@ python3 -m unittest -q test_orders.OrderLookupTests.test_same_number_in_passage
 python3 -m unittest -q test_orders
 ```
 
-The first command lists four names without running the tests. The second runs one test and the third runs all four. In a copy of `orders.py`, remove `order_store == store and ` from the lookup condition. Repeat the last two commands. The single test gets “Ready for pickup” instead of “Shipped.” The suite has two failures because the lookup also finds B-04 in the wrong store. Restore the working version.
+1つ目のコマンドは、テストを実行せずに4つの名前を一覧にします。2つ目は1つのテストを、3つ目は4つすべてを実行します。`orders.py` のコピーで、検索条件から `order_store == store and ` を消します。最後の2つのコマンドを繰り返します。単独のテストでは「Shipped」ではなく「Ready for pickup」が返ります。テスト一式では失敗が2つ出ます。検索が B-04 も間違った店舗で見つけてしまうからです。最後に動く版に戻してください。
 
-## API harnesses, UI harnesses and other ways to check an application {#agent-harness-interfaces}
+## API ハーネス、UI ハーネス、そのほかのアプリケーションの確かめ方 {#agent-harness-interfaces}
 
-Imagine the store adds a web interface and a background notification job. This is a design exercise. The exercise directory contains only the command-line application.
+店舗に Web の画面と、裏で動く通知ジョブが加わったと想像してください。これは設計の演習です。演習用のディレクトリにあるのは、コマンドラインのアプリケーションだけです。
 
-| Where to check | What the harness does and what to verify for A-17 |
+| どこで確かめるか | 作業環境がすることと、A-17 について確かめること |
 | --- | --- |
-| Command line (CLI) | Runs the program with arguments and reads its output. For `passage`, expect “Shipped” and exit code 0. |
-| Service (API harness) | Sets up test records and requests the order as the operator. Check the response for `store=passage` and `status=shipped`. HTTP 200 alone is insufficient. |
-| Screen (UI harness) | Finds controls by stable identifiers, types the number and clicks the button. After switching from Depot to Passage, wait for the A-17 card to show “Shipped.” Set a timeout. |
-| Background job | Sends an event and uses its ID to find the notification in a test inbox. Verify that the recipient is the Passage customer. |
+| コマンドライン（CLI） | 引数を付けてプログラムを実行し、出力を読みます。`passage` なら「Shipped」と終了コード 0 を期待します。 |
+| サービス（API ハーネス） | テスト用の記録を用意し、オペレーターとして注文を要求します。レスポンスに `store=passage` と `status=shipped` があるかを確かめます。HTTP 200 だけでは足りません。 |
+| 画面（UI ハーネス） | 変わらない識別子でコントロールを見つけ、番号を入力してボタンを押します。Depot から Passage に切り替えたあと、A-17 のカードに「Shipped」と表示されるまで待ちます。タイムアウトを設定します。 |
+| バックグラウンドジョブ | イベントを送り、その ID を使ってテスト用の受信箱から通知を探します。受信者が Passage のお客さまであることを確かめます。 |
 
-**Combining API and UI checks.** An agent might start with two temporary scripts. One creates the orders through the API. The other opens the page and repeats the operator’s actions. Extract the setup from the first script and the form actions and card checks from the second. The store switch scenario now fits in five lines of pseudocode.
+**API と UI のチェックを組み合わせる。** エージェントは、一時的なスクリプトを2つ書くところから始めるかもしれません。1つは API で注文を作り、もう1つはページを開いてオペレーターの操作を繰り返します。1つ目のスクリプトからは準備の部分を、2つ目からはフォームの操作とカードのチェックを取り出します。すると、店舗を切り替えるシナリオは擬似コード5行に収まります。
 
 ```text
 api.seed_orders(two_stores)
@@ -57,35 +62,35 @@ ui.lookup("passage", "A-17")
 ui.expect_card("passage", "A-17", "Shipped")
 ```
 
-Suppose the old status stays on screen after the switch. Save a screenshot, the browser request and the server response for that step, omitting secrets. Find the first mismatch on the path from the form to the card.
+切り替えたあとも、古いステータスが画面に残ったとします。その手順のスクリーンショット、ブラウザーのリクエスト、サーバーのレスポンスを、シークレットを除いて保存します。フォームからカードまでの経路で、最初に食い違う場所を見つけます。
 
-```{.text .ascii-diagram role="img" aria-label="After seeding data via the API, check the selection in the UI, the browser request, the server response and the displayed status in turn."}
-API harness: seed both A-17 orders
+```{.text .ascii-diagram role="img" aria-label="API でデータを用意したあと、UI での選択、ブラウザーのリクエスト、サーバーのレスポンス、表示されたステータスを順に確かめる。"}
+API ハーネス: A-17 の注文を両方とも用意する
   |
   v
-UI harness: switch from Depot to Passage and look up A-17
+UI ハーネス: Depot から Passage に切り替えて A-17 を検索する
   |
   v
-Browser sends store=passage?  -- no --> check the form
-  | yes
+ブラウザーは store=passage を送ったか？ -- いいえ --> フォームを確かめる
+  | はい
   v
-API returns status=shipped?   -- no --> check data and API
-  | yes
+API は status=shipped を返したか？ -- いいえ --> データと API を確かめる
+  | はい
   v
-Card shows Shipped?           -- no --> check the UI update
+カードに Shipped と表示されたか？ -- いいえ --> UI の更新を確かめる
 ```
 
-If the browser sent `depot`, the server may have answered the wrong request correctly. A direct API call in place of the click would miss both that bug and a failure to refresh the card.
+ブラウザーが `depot` を送っていたなら、サーバーは間違ったリクエストに正しく答えただけかもしれません。クリックの代わりに API を直接呼んでいたら、そのバグも、カードが更新されないという失敗も見逃していたでしょう。
 
-In this example, keep requests in `checks/api.py`, form actions in `checks/ui.py` and the scenario in `checks/cases/switch_store.py`. If a search box replaces the store list, update the selection step in `ui.lookup`.
+この例では、リクエストを `checks/api.py` に、フォームの操作を `checks/ui.py` に、シナリオを `checks/cases/switch_store.py` に置きます。店舗の一覧が検索ボックスに置き換わったら、`ui.lookup` の中の選択の手順を更新します。
 
-**Extending the harness.** First look for an existing scenario. If it’s missing, try combining the available operations. For B-04, just change the inputs and expectations. To check an order export, the agent may have to write a script to download the file. When the returns export needs the same step, extract a shared download action. Each scenario keeps its own checks on file contents.
+**作業環境を広げる。** まず既存のシナリオを探します。なければ、今ある操作を組み合わせてみます。B-04 なら、入力と期待値を変えるだけです。注文のエクスポートを確かめるには、エージェントがファイルをダウンロードするスクリプトを書く必要があるかもしれません。返品のエクスポートでも同じ手順が必要になったら、共通のダウンロード操作として取り出します。ファイルの中身のチェックは、シナリオごとに持たせておきます。
 
-**As the suite grows**, give each scenario a catalog entry with its name, purpose, role, data and dependencies. The agent can browse it without signing in. A shared runner checks prerequisites, isolates each run’s data and records step results. If the test operator account is missing, mark the scenario as blocked. The lookup is still unverified. After each run, even a failed one, use the recorded IDs to clean up only the records that run created.
+**テスト一式が大きくなってきたら**、シナリオごとに、名前、目的、役割、データ、依存関係を書いた一覧（カタログ）の項目を作ります。エージェントはサインインしなくてもそれを見て回れます。共通のランナーは、前提条件を確かめ、実行ごとにデータを分け、各手順の結果を記録します。テスト用のオペレーターのアカウントがなければ、そのシナリオを「ブロック中」とします。その場合、検索はまだ確かめられていません。実行のたびに、失敗した場合も含めて、記録しておいた ID を使い、その実行で作った記録だけを片付けます。
 
-## How to tell whether a harness saves tokens {#agent-harness-cost}
+## 作業環境でトークンが節約できているかを見分ける {#agent-harness-cost}
 
-Calling an existing command can save the tokens the agent would spend writing a script. A concise result with a link to the details can also reduce model input. For instance, a failed store switch could produce this summary.
+既存のコマンドを呼べば、エージェントがスクリプトを書くのに使うはずだったトークンを節約できます。詳細へのリンクを添えた簡潔な結果も、モデルへの入力を減らします。たとえば、店舗の切り替えに失敗したときには、次のような要約が出せます。
 
 ```text
 FAIL switch_store   passage / A-17
@@ -95,10 +100,10 @@ expected="Shipped"
 logs/42/passage/
 ```
 
-When debugging, open the evidence for Passage and rerun just the store switch on fresh data. Run the full required suite before acceptance. A short summary saves little if the agent still loads every log into context.
+デバッグでは、Passage の証拠を開き、新しいデータで店舗の切り替えだけを再実行します。受け入れの前には、必須のテスト一式をすべて実行します。要約が短くても、エージェントが結局すべてのログをコンテキストに読み込むなら、節約はわずかです。
 
-Compare [the same tasks in fresh sessions](#agent-workflow-eval). Add up the input and output tokens across all calls through acceptance, including retries and tool results sent to the model. Check that the suite still catches known defects.
+[同じタスクを新しいセッションで](#agent-workflow-eval)比べてください。受け入れまでのすべての呼び出しについて、再試行やモデルに送ったツールの結果も含めて、入力と出力のトークンを合計します。テスト一式が、わかっている欠陥を引き続き捕まえられることも確かめます。
 
-Suppose building the shared operations took 2,400 tokens. Each task took 1,400 tokens with a one-off script and takes 600 with the reusable scenario. The totals break even after three tasks. For four tasks, one-off scripts use 4 × 1,400 = 5,600 tokens. The reusable scenario takes 2,400 + 4 × 600 = 4,800 including setup, a saving of 800 tokens. These are illustrative figures. For your project, include maintenance in the [total](#agent-context-cost), such as updating the actions when a form changes.
+共通の操作を作るのに 2,400 トークンかかったとします。1つのタスクにかかるトークンは、使い捨てのスクリプトなら 1,400、再利用できるシナリオなら 600 です。合計は3つのタスクで釣り合います。4つのタスクなら、使い捨てのスクリプトは 4 × 1,400 = 5,600 トークンを使います。再利用できるシナリオは、準備も含めて 2,400 + 4 × 600 = 4,800 で、800 トークンの節約になります。これは説明のための数字です。自分のプロジェクトでは、フォームが変わったときに操作を更新するといった保守の手間も[合計](#agent-context-cost)に含めてください。
 
-Now [check whether four tests are enough for acceptance](#agent-acceptance).
+では、[4つのテストで受け入れに十分かどうか](#agent-acceptance)を確かめましょう。

@@ -1,25 +1,25 @@
-# 13. Practical tips {#13}
+# 13. 実践のヒント {#13}
 
-## 13.1 A minimal configuration {#131}
+## 13.1 最小限の設定 {#131}
 
-Start with the recommendations for your model. [Choose a starting mode for the task](#12-summary) and save its settings. Change one parameter at a time and repeat the same inputs.
+まず、使うモデルの推奨設定から始めます。[作業に合わせて最初のモードを選び](#12-summary)、その設定を保存してください。パラメーターは一度に1つずつ変え、同じ入力で繰り返します。
 
-## 13.2 Troubleshooting {#132}
+## 13.2 トラブルシューティング {#132}
 
-| Symptom | First check | An experiment that distinguishes causes |
+| 症状 | 最初に確かめること | 原因を見分ける実験 |
 | --- | --- | --- |
-| A phrase or paragraph repeats | Look for repetition in the input or examples and verify the chat template | On one input, compare the baseline with a change to just one penalty. Check that necessary repeats survive. |
-| The text loses coherence | Check template, source data, quantization, and sampling settings | Start with a short, known example using the recommended template. Then vary temperature. |
-| JSON cuts off | Inspect the stop reason, output limit, and completeness of the received stream | Save raw output and the stop reason. Parse the completed object. |
-| A response field is empty | Does the source contain the value? Does the schema permit an empty string? | Compare two records, one with the value and one without. |
-| The model “forgot” a fact | Did the passage reach the actual input after selection and truncation? | Move the same fact closer to the question within the same limit. If absent from the input, fix context assembly. |
-| Answers are identical | Check greedy mode, a fixed seed, and the number of valid candidates | Compare the permitted alternatives and run parameters before changing the model. |
+| 言い回しや段落が繰り返される | 入力や例の中に繰り返しがないかを探し、チャットテンプレートを確かめる | 1つの入力で、基準の設定と、ペナルティを1つだけ変えた設定を比べる。必要な繰り返しが残っているかも確かめる。 |
+| テキストのつながりが崩れる | テンプレート、元のデータ、量子化、サンプリングの設定を確かめる | 推奨テンプレートを使い、結果のわかっている短い例から始める。そのあとで温度を変える。 |
+| JSON が途中で切れる | 停止理由、出力の上限、受け取ったストリームが欠けていないかを調べる | 生の出力と停止理由を保存する。完成したオブジェクトをパースする。 |
+| 応答のフィールドが空 | 元のデータにその値はあるか？ スキーマは空文字列を許しているか？ | 値があるレコードとないレコードの2つを比べる。 |
+| モデルが事実を「忘れた」 | 選択と切り詰めのあと、その一節は実際の入力に届いていたか？ | 同じ上限のまま、同じ事実を質問の近くに移す。入力に入っていなかったなら、コンテキストの組み立てを直す。 |
+| 答えがいつも同じ | 貪欲モード、固定のシード、正しい候補の数を確かめる | モデルを変える前に、許されている別の選択肢と実行時のパラメーターを比べる。 |
 
-## 13.3 Paired offline comparison on a fixed dataset {#133-ab}
+## 13.3 固定したデータセットでのオフラインのペア比較 {#133-ab}
 
-1. Prepare [a tuning set and a separate test set](#eval-paired-holdout). Include rare cases where mistakes matter.
-2. Run configurations A and B on the same records. Change one parameter, such as temperature. Keep the model revision, runtime, and other settings fixed.
-3. To measure variability under random sampling, use the same set of `seed` values for A and B on each input. For example, 40 independent records and three seeds give 120 runs per configuration. You still have only 40 independent records.
-4. Compare correctness, format, and answer length in pairs. Measure variability across repeated runs of each input. Check your final choice on held-out data.
+1. [調整用のセットと、それとは別のテスト用のセット](#eval-paired-holdout)を用意します。間違えると困るまれなケースも入れてください。
+2. 設定 A と B を同じレコードで実行します。変えるパラメーターは温度などの1つだけにします。モデルのリビジョン、ランタイム、ほかの設定は固定します。
+3. ランダムサンプリングでのばらつきを測るには、各入力について A と B に同じ `seed` の値の組を使います。たとえば、独立したレコード40件とシード3つなら、設定ごとに120回の実行になります。それでも、独立したレコードは40件しかありません。
+4. 正しさ、形式、答えの長さをペアで比べます。各入力を繰り返し実行したときのばらつきも測ります。最終的に選んだ設定は、取っておいたデータで確かめてください。
 
 ---

@@ -1,7 +1,7 @@
-# Part 2. Decoding parameters in `llama.cpp` {#llamacpp}
+# 第2部 `llama.cpp` のデコードパラメーター {#llamacpp}
 
-For the calculations, recall that a [logit](#logits) is a token score before conversion to a probability and that probabilities sum to one. You only need a local setup to run the [requests in §10](#10).
+計算の前に思い出しておきましょう。[ロジット](#logits)は確率に変換する前のトークンのスコアで、確率は合計すると1になります。ローカル環境が必要なのは、[§10 のリクエスト](#10)を実行するときだけです。
 
-A decoder can adjust scores and filter candidates before selecting a token. See [how it chooses](#3-greedy-vs-sampling), [how temperature and filters change the choice](#21-temperature), [where repetition comes from](#51-repeat-penalty), and [why generation stops](#6). The [JSON example](#11-temperature00-top_k1-grammar) shows how a valid prefix can end before the object is closed. To compare settings, use the [paired comparison procedure](#133-ab).
+デコーダーは、トークンを選ぶ前にスコアを調整したり、候補を絞り込んだりできます。[どう選ぶのか](#3-greedy-vs-sampling)、[温度とフィルターが選択をどう変えるか](#21-temperature)、[繰り返しがどこから来るのか](#51-repeat-penalty)、[生成がなぜ止まるのか](#6)を見ていきます。[JSON の例](#11-temperature00-top_k1-grammar)では、正しい書き出しのままオブジェクトが閉じる前に終わることがあるとわかります。設定を比べるときは、[ペアで比べる手順](#133-ab)を使ってください。
 
-The reference defaults were checked against revision `7de1119`. The [prompt-order experiment](#2) records the actual server revision used, `8642541`. For your own binary, compare its `--help` output with your server’s active settings.
+リファレンスに載せた既定値は、リビジョン `7de1119` で確かめたものです。[プロンプトの順番の実験](#2)には、実際に使ったサーバーのリビジョン `8642541` を記録しています。自分のバイナリーについては、`--help` の出力とサーバーで有効な設定を見比べてください。

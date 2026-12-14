@@ -1,8 +1,8 @@
-# 14. Engineering takeaways {#14}
+# 14. エンジニアリングのまとめ {#14}
 
-1. For machine-readable output, define a [schema or grammar](#42-json-schema), inspect the stop reason, and parse the object.
-2. To evaluate the value selected, start with a baseline and compare labels with reference answers. Greedy decoding works with or without a structural constraint.
-3. When tuning filters, consider [stage order](#12-sampler-chain). Temperature before top-P and temperature after top-P can yield different candidate sets.
-4. Record the model version, runtime, and full request. With random sampling, repeat comparisons using the same sets of seeds.
+1. 機械で読む出力には、[スキーマか文法](#42-json-schema)を定義し、停止理由を調べ、オブジェクトをパースします。
+2. 選ばれた値を評価するには、基準の設定から始め、ラベルを参照解答と比べます。貪欲デコーディングは、構造の制約があってもなくても使えます。
+3. フィルターを調整するときは、[段階の順番](#12-sampler-chain)を考えます。温度を top-P の前に置くか後に置くかで、残る候補の集合が変わることがあります。
+4. モデルのバージョン、ランタイム、リクエスト全体を記録します。ランダムサンプリングでは、同じシードの組を使って比較を繰り返します。
 
-In [Part 3](#llm) we keep decoding settings fixed and reorder the prompt blocks. Will the selected label change? See [Appendix A](#appendix-a) for individual parameters.
+[第3部](#llm)では、デコードの設定を固定したまま、プロンプトのブロックの順番を入れ替えます。選ばれるラベルは変わるでしょうか？ 個々のパラメーターについては[付録 A](#appendix-a) を見てください。

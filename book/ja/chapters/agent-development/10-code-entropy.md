@@ -1,74 +1,73 @@
-# Keeping codebase entropy under control {#agent-code-entropy}
+# コードベースのエントロピーを抑える {#agent-code-entropy}
 
-A month after the fix, the warehouse asks for an order-status screen like the one support uses. You give the task to an agent in a fresh session. It finds the warehouse module and adds a lookup function there. Both screens look fine for `A-17`. But for `a-17` at Passage, support sees “Shipped” while the warehouse sees “Order not found.” The project now has two lookup functions, and only one handles differences in case. Where would you look in the change to catch that before release?
+修正から1か月後、倉庫から「サポートが使っているような注文ステータス画面がほしい」と頼まれます。あなたはこのタスクを、新しいセッションのエージェントに任せます。エージェントは倉庫のモジュールを見つけ、そこに検索関数を追加します。`A-17` では、どちらの画面も問題なく見えます。ところが Passage で `a-17` を検索すると、サポートには「Shipped」と表示され、倉庫には「Order not found」と表示されます。プロジェクトには検索関数が2つでき、大文字と小文字の違いを扱えるのは片方だけです。リリース前にこれに気づくには、変更のどこを見ればよいでしょうか？
 
-## How a small convenience makes the next change expensive {#agent-entropy-signals}
+## 小さな手軽さが次の変更を高くつかせる {#agent-entropy-signals}
 
-**Codebase entropy** is an informal name for the inconsistencies and unnecessary dependencies that accumulate until the consequences of a change become hard to predict. Ask two concrete questions here: how many implementations must you find to change one rule, and which user gets the wrong answer if you miss one?
+**コードベースのエントロピー**とは、不揃いな部分や不要な依存が積み重なり、変更の影響が予測しにくくなった状態を指す、くだけた呼び名です。ここでは具体的な問いを2つ立てます。1つのルールを変えるのに、いくつの実装を探し出さなければならないか。そして、1つ見落としたら、どのユーザーが間違った答えを受け取るか、です。
 
-| What you notice during review | Why it matters | How to investigate |
+| レビューで気づくこと | なぜ問題か | 調べ方 |
 | --- | --- | --- |
-| Warehouse and support compare numbers differently | A customer receives conflicting answers | Enter `passage / a-17` on both screens and check both results against the same source record. |
-| The store-selection rule is repeated in the form, service, and export | A caller that skips the condition can return another store’s status | Trace one request and identify where the store of the returned record is actually determined. |
-| A shared function has accumulated `for_support` and `for_receipt` switches | Even changing a receipt label requires understanding multiple mode combinations | Compare what each caller needs. Printing and lookup may change for different reasons. |
-| Three similar check scripts have appeared | Their names don’t tell you whether they verify just exit code 0 or the actual status | Try the same number in two stores known to have different answers. |
+| 倉庫とサポートで番号の比べ方が違う | お客さまが食い違う答えを受け取る | 両方の画面で `passage / a-17` を入力し、どちらの結果も同じ元の記録と照らし合わせます。 |
+| 店舗を選ぶルールが、フォーム、サービス、エクスポートに重複している | 条件を飛ばした呼び出し元が、別の店舗のステータスを返しうる | リクエストを1つたどり、返された記録の店舗が実際にどこで決まっているかを突き止めます。 |
+| 共通の関数に `for_support` や `for_receipt` といった切り替えが増えている | レシートのラベルを変えるだけでも、複数のモードの組み合わせを理解しなければならない | 呼び出し元ごとに何が必要かを比べます。印刷と検索は、別々の理由で変わるかもしれません。 |
+| よく似たチェック用スクリプトが3つできている | 名前からは、終了コード 0 だけを確かめるのか、実際のステータスまで確かめるのかがわからない | 答えが異なるとわかっている2つの店舗で、同じ番号を試します。 |
 
-In the [example below](#agent-entropy-refactor), support ignores case but the warehouse does not. See how the results diverge for `passage / a-17`. After the fix, both use the same comparison key. The warehouse still prints the original number on the label.
+[下の例](#agent-entropy-refactor)では、サポートは大文字と小文字を区別しませんが、倉庫は区別します。`passage / a-17` で結果がどう分かれるかを見てください。修正後は、どちらも同じ比較用のキーを使います。倉庫は、ラベルには引き続き元の番号を印刷します。
 
-```{.text .ascii-diagram role="img" aria-label="Before the fix, only support finds a-17. After the fix, both callers use number_key for comparison. The label keeps the original number."}
-Before: A-17 stored, a-17 typed
-  Support   -> a-17 = a-17
-  Warehouse -> A-17 != a-17
+```{.text .ascii-diagram role="img" aria-label="修正前は、a-17 を見つけられるのはサポートだけ。修正後は、どちらの呼び出し元も比較に number_key を使う。ラベルには元の番号が残る。"}
+修正前: 保存は A-17、入力は a-17
+  サポート -> a-17 = a-17
+  倉庫     -> A-17 != a-17
 
-After:
-  Support ----+
-              +-> number_key
-  Warehouse --+   a-17 = a-17
+修正後: どちらも number_key で比べる
+  サポート -> a-17 = a-17
+  倉庫     -> a-17 = a-17
     |
-    +-> Label: A-17
+    +-> ラベル: A-17
 ```
 
-## When to start the next increment and when to pause {#agent-entropy-routine}
+## 次のインクリメントに進むときと、立ち止まるとき {#agent-entropy-routine}
 
-**Move on** when the new [functional increment](#agent-spec-to-change) has passed an end-to-end check, previous scenarios still pass, and the rule remains in the agreed module. For instance, both A-17 cards now show only their own store’s events. You can start [sorting events](#agent-feature-milestones).
+新しい[機能のインクリメント](#agent-spec-to-change)がエンドツーエンドのチェックに通り、以前のシナリオも通り、ルールが取り決めたモジュールにとどまっているなら、**次に進みます**。たとえば、2つの A-17 のカードには、今はそれぞれ自分の店舗のイベントだけが表示されています。[イベントの並べ替え](#agent-feature-milestones)に取りかかってかまいません。
 
-**Pause feature work** if the screen bypasses the service to look up an order, a new module duplicates part of a rule, or a test passes with a known defect. Record the revision and give agents [different questions for independent review](#agent-review-example).
+画面がサービスを通さずに注文を検索している、新しいモジュールがルールの一部を重複して持っている、既知の欠陥があるのにテストが通る。こうした場合は**機能の追加を止めます**。リビジョンを記録し、エージェントたちに[独立したレビューのための別々の問い](#agent-review-example)を渡してください。
 
-| What to check | How to get evidence |
+| 何を確かめるか | 証拠の集め方 |
 | --- | --- |
-| Architecture | Trace the request against the [project rules](#agent-repo-instructions). Identify where the order is selected and who displays the result. |
-| Duplication | Search by order fields and sample input. Compare support and warehouse results for `passage / " a-17 "`. Differently named functions can share only part of their logic. |
-| Tests | [Reintroduce a known defect](#agent-independent-verification) in a copy. If the test gets the expected status from the same lookup function, both sides of the comparison can be wrong in the same way. Use the order record as the reference and verify that the test catches the defect. |
+| アーキテクチャ | [プロジェクトのルール](#agent-repo-instructions)と照らし合わせながらリクエストをたどります。どこで注文が選ばれ、誰が結果を表示するかを突き止めます。 |
+| 重複 | 注文のフィールド名やサンプルの入力で検索します。`passage / " a-17 "` について、サポートと倉庫の結果を比べます。名前の違う関数が、ロジックの一部だけを共有していることもあります。 |
+| テスト | コピーに[既知の欠陥を戻します](#agent-independent-verification)。テストが期待するステータスを同じ検索関数から得ているなら、比較の両側が同じように間違っている可能性があります。注文の記録を基準にして、テストが欠陥を見つけることを確かめます。 |
 
-**Resume feature work** once confirmed violations are fixed. On the new revision, repeat the failing scenario, check the other store, and run the shared suite. [Record the review outcome](#agent-review-decision).
+確認された違反が直ったら、**機能の追加を再開します**。新しいリビジョンで、失敗していたシナリオを繰り返し、もう一方の店舗を確かめ、共通のテスト一式を走らせます。[レビューの結論を記録します](#agent-review-decision)。
 
-```{.text .ascii-diagram role="img" aria-label="Move on only when new behavior, regression checks and architecture pass review. Investigate doubts and repeat checks after fixes."}
-  +--> Does the new scenario work end to end?
-  |    Do the previous scenarios still pass?
-  |    Does the test catch the defect in the faulty copy?
-  |    Is the rule still in the agreed module?
+```{.text .ascii-diagram role="img" aria-label="新しい振る舞い、回帰のチェック、アーキテクチャがレビューに通ったときだけ次に進む。疑わしい点は調べ、修正後にチェックを繰り返す。"}
+  +--> 新しいシナリオはエンドツーエンドで動くか？
+  |    以前のシナリオは今も通るか？
+  |    欠陥を入れたコピーで、テストはそれを見つけるか？
+  |    ルールは取り決めたモジュールにとどまっているか？
   |          |
-  |          +-- all yes --> Next increment
+  |          +-- すべて yes --> 次のインクリメントへ
   |          |
-  |          v no or uncertain
-  |    Pause feature work
-  |    Record the revision and review the change
-  |    Verify findings and fix confirmed defects
+  |          v no、または不確か
+  |    機能の追加を止める
+  |    リビジョンを記録し、変更をレビューする
+  |    指摘を確かめ、確認された欠陥を直す
   |          |
-  +----------+ repeat the checks
+  +----------+ チェックを繰り返す
 ```
 
-**Periodically widen the review.** After three order-related changes, for example, look at which files changed together, where the same bug needed two fixes, and which one-off support script now runs every shift. Compare metrics across equivalent revisions and the same set of modules. Exclude generated and vendor code when counting your implementations. Similar lines identify candidates. Callers and observed behavior tell you whether the fragments serve the same purpose. [Which scripts to include in the harness](#agent-harness-reuse) · [Investigating apparently dead code](#agent-dead-code)
+**ときどきレビューの範囲を広げます。** たとえば注文まわりの変更が3つ済んだら、どのファイルが一緒に変わったか、同じバグを2か所で直す必要があったのはどこか、その場しのぎのサポート用スクリプトのうち、今ではシフトごとに走っているのはどれかを見ます。指標は、同等のリビジョン同士、同じモジュールの集合同士で比べます。実装を数えるときは、生成されたコードとベンダーのコードを除きます。似た行は候補を示すだけです。断片が同じ目的を果たしているかどうかは、呼び出し元と実際の振る舞いからわかります。[作業環境にどのスクリプトを入れるか](#agent-harness-reuse) · [使われていないように見えるコードを調べる](#agent-dead-code)
 
-If another agent reviews the change, ask it to save a Markdown report such as `md_reviews/20261211T120000Z-order-lookup-entropy.md`. A finding after the repeat check might read: “Before the fix, support and the warehouse each had a comparison rule. For `passage / " a-17 "`, only support showed the status. After the fix, both screens use one rule and return ‘Shipped.’ The receipt still prints the original number.” A reviewer a month from now has an input and expected results with which to check that conclusion.
+別のエージェントが変更をレビューするなら、`md_reviews/20261211T120000Z-order-lookup-entropy.md` のような Markdown のレポートを保存してもらいます。再チェック後の指摘は、たとえば次のようになります。「修正前は、サポートと倉庫がそれぞれ比較ルールを持っていた。`passage / " a-17 "` では、ステータスを表示したのはサポートだけだった。修正後は、両方の画面が1つのルールを使い、『Shipped』を返す。レシートには引き続き元の番号が印刷される」。1か月後のレビュー担当は、入力と期待する結果を手がかりに、この結論を確かめられます。
 
-## Simplifying code while preserving behavior {#agent-entropy-refactor}
+## 振る舞いを保ったままコードを簡潔にする {#agent-entropy-refactor}
 
-**Before you start.** Copy the working [orders.py](#agent-order-example) and [five tests](#agent-regression-suite). You need Python 3 and the `patch` utility. Work in the directory containing the files. Apply `case.patch` first and `warehouse.patch` second so you can compare results after each change.
+**始める前に。** 動く [orders.py](#agent-order-example) と[5つのテスト](#agent-regression-suite)をコピーします。Python 3 と `patch` ユーティリティが必要です。ファイルのあるディレクトリで作業してください。`case.patch` を先に、`warehouse.patch` を後に適用し、変更のたびに結果を比べられるようにします。
 
-Which operations should change together? Support and the warehouse can use the same comparison key from `number_key(text)`. The label needs the number stored at the register, including its original spaces and case. A lookup for `b-04` should print `' B-04 '`. Write the expected string literally in the test. Computing it with the same function can put the same error on both sides of the comparison. [Sandi Metz on premature abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction)
+どの処理は一緒に変わるべきでしょうか？ サポートと倉庫は、`number_key(text)` による同じ比較用のキーを使えます。ラベルには、レジで保存された番号が、元の空白や大文字・小文字も含めてそのまま必要です。`b-04` を検索したら `' B-04 '` と印刷されるべきです。テストには、期待する文字列をそのまま書いてください。同じ関数で計算すると、比較の両側に同じ誤りが入りかねません。[早すぎる抽象化についての Sandi Metz の記事](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction)
 
-Save `warehouse.py` next to `orders.py`. The warehouse looks up a record to print a label, so it needs the original number and the status. Support needs only the status.
+`orders.py` の隣に `warehouse.py` を保存します。倉庫はラベルを印刷するために記録を検索するので、元の番号とステータスが必要です。サポートに必要なのはステータスだけです。
 
 ```python
 from orders import ORDERS
@@ -81,9 +80,9 @@ def warehouse_label(store, number):
     return None
 ```
 
-Run `python3 -c "from warehouse import warehouse_label; print(repr(warehouse_label('passage', ' a-17 ')))"`. The warehouse returns `None`, while support finds the order under the same conditions. The warehouse introduced a second comparison rule with a subtle difference.
+`python3 -c "from warehouse import warehouse_label; print(repr(warehouse_label('passage', ' a-17 ')))"` を実行します。倉庫は `None` を返しますが、サポートは同じ条件で注文を見つけます。倉庫は、わずかに違う2つ目の比較ルールを持ち込んでしまったのです。
 
-**First fix the behavior.** Save this change as `case.patch` and apply it with `patch -p0 < case.patch`. Both sides of the comparison now handle whitespace and case consistently.
+**まず振る舞いを直します。** 次の変更を `case.patch` として保存し、`patch -p0 < case.patch` で適用します。これで比較の両側が、空白と大文字・小文字を同じように扱います。
 
 ```diff
 --- warehouse.py
@@ -97,9 +96,9 @@ Run `python3 -c "from warehouse import warehouse_label; print(repr(warehouse_lab
      return None
 ```
 
-Repeat the call. Expect `'A-17: Shipped'`. Also run the two `b-04` lookups at the end of this example and record the results.
+さきほどの呼び出しを繰り返します。`'A-17: Shipped'` になるはずです。この例の最後にある2つの `b-04` の検索も実行し、結果を記録しておきます。
 
-**Now share the number comparison rule.** Save the second change as `warehouse.patch` and run `patch -p0 < warehouse.patch` on top of the first change. Use the existing `number_key` for comparisons and keep printing the number from the record.
+**次に、番号の比較ルールを共有します。** 2つ目の変更を `warehouse.patch` として保存し、1つ目の変更の上から `patch -p0 < warehouse.patch` を実行します。比較には既存の `number_key` を使い、印刷には引き続き記録の番号を使います。
 
 ```diff
 --- warehouse.py
@@ -117,24 +116,24 @@ Repeat the call. Expect `'A-17: Shipped'`. Also run the two `b-04` lookups at th
      return None
 ```
 
-Compare the results before and after the second change. Passage and `' a-17 '` should still yield `'A-17: Shipped'`. Use `repr` to verify that `warehouse_label('depot', 'b-04')` gives `' B-04 : Being packed'` with the original spaces and `warehouse_label('passage', 'b-04')` gives `None`. The refactoring should preserve all three results. Only the comparison rule is shared. Both modules still scan the orders. If record selection also belongs in one place, extract a shared record lookup and let each caller format the status or label.
+2つ目の変更の前後で結果を比べます。Passage と `' a-17 '` では、引き続き `'A-17: Shipped'` になるはずです。`repr` を使って、`warehouse_label('depot', 'b-04')` が元の空白付きで `' B-04 : Being packed'` を返し、`warehouse_label('passage', 'b-04')` が `None` を返すことを確かめます。リファクタリングでは、この3つの結果がすべて保たれるべきです。共有したのは比較ルールだけです。どちらのモジュールも、今も自分で注文を順に調べています。記録の選び方も1か所にまとめるべきなら、記録を検索する共通の処理を切り出し、ステータスやラベルの形に整えるのはそれぞれの呼び出し元に任せます。
 
-1. In your Markdown session log in `md_protocols/`, record each caller’s original behavior on the same data. Try an ordinary number, one with surrounding spaces, and an order from another store. Record separately what appears on the receipt.
-2. If existing behavior is wrong, capture the defect and fix it. Then move the agreed rule to a shared location in a separate step and rerun the checks. This distinguishes a deliberate behavior change from an accidental consequence of moving code. [Definition of refactoring](https://martinfowler.com/bliki/DefinitionOfRefactoring.html)
-3. Repeat each caller’s original scenario. Record the example, results, and decision in your [Markdown session log](#agent-work-journal) in `md_protocols/`. If sharing the code requires many client-specific exceptions, reconsider whether the clients truly have the same responsibility.
+1. `md_protocols/` にある Markdown のセッションログに、同じデータでの各呼び出し元の元の振る舞いを記録します。普通の番号、前後に空白のある番号、別の店舗の注文を試します。レシートに何が出るかは別に記録します。
+2. 既存の振る舞いが間違っているなら、その欠陥を記録して直します。そのあと、取り決めたルールを別のステップで共通の場所へ移し、チェックをもう一度走らせます。こうすると、意図した振る舞いの変更と、コードを動かしたことによる思わぬ結果とを区別できます。[リファクタリングの定義](https://martinfowler.com/bliki/DefinitionOfRefactoring.html)
+3. 各呼び出し元の元のシナリオを繰り返します。例、結果、判断を `md_protocols/` の [Markdown のセッションログ](#agent-work-journal)に記録します。コードを共有するために呼び出し元ごとの例外がたくさん必要になるなら、それらが本当に同じ責任を持っているのかを考え直してください。
 
-!!! analogy "Everyday analogy"
-    A librarian searches for authors’ names regardless of case, but copies each name exactly from the cover for a display label. Lowercasing both the index and the label would simplify the process at a cost. Orders also have two representations: `a-17` and `A-17` must match during lookup, and the receipt must preserve the original `A-17`.
+!!! analogy "身近なたとえ"
+    図書館の司書は、著者名を大文字・小文字を区別せずに検索しますが、展示用のラベルには表紙の名前をそのまま書き写します。索引もラベルも小文字にそろえれば手順は簡単になりますが、代わりに失うものがあります。注文にも2つの表し方があります。検索では `a-17` と `A-17` が一致しなければならず、レシートには元の `A-17` を残さなければなりません。
 
-## Checking for dead code before deleting it {#agent-dead-code}
+## 削除する前に、使われていないコードかを確かめる {#agent-dead-code}
 
-*Dead code* often means an unreachable branch, or a side-effect-free computation whose result nobody uses. Finding no direct call in a text search is a starting point for investigation. For example, the [test file](#agent-script-parity) contains no line that calls `test_same_number_in_passage()`. Nevertheless, `unittest` discovers methods with the `test` prefix on its own. [How unittest loads test methods](https://docs.python.org/3/library/unittest.html#unittest.TestLoader.testMethodPrefix)
+*デッドコード*（dead code）とは、多くの場合、到達できない分岐や、副作用がなく結果を誰も使わない計算を指します。テキスト検索で直接の呼び出しが見つからないことは、調査の出発点にすぎません。たとえば[テストファイル](#agent-script-parity)には、`test_same_number_in_passage()` を呼び出す行がありません。それでも `unittest` は、`test` で始まるメソッドを自分で見つけ出します。[unittest がテストメソッドを読み込む仕組み](https://docs.python.org/3/library/unittest.html#unittest.TestLoader.testMethodPrefix)
 
-Try this in a separate copy of the two files. Run `python3 -m unittest -v test_orders`. All five tests in the [suite after acceptance](#agent-regression-suite) should pass. Rename just `test_spaces_in_passage_input` to `example_spaces_in_passage_input` and repeat the command. The four remaining tests pass. Look for `test_same_number_in_passage` in the output: A-17 without spaces is still covered, while padded input at Passage now goes unchecked. Restore the `test_` prefix and confirm that all five tests run.
+2つのファイルを別にコピーして試してみましょう。`python3 -m unittest -v test_orders` を実行します。[受け入れ後のテスト一式](#agent-regression-suite)の5つのテストがすべて通るはずです。`test_spaces_in_passage_input` だけを `example_spaces_in_passage_input` に名前を変え、同じコマンドを繰り返します。残りの4つのテストが通ります。出力の中から `test_same_number_in_passage` を探してください。空白のない A-17 は今もカバーされていますが、Passage で前後に空白のある入力は確かめられなくなっています。`test_` の接頭辞を戻し、5つのテストがすべて走ることを確かめます。
 
-For application code, check handler registrations, plugins, public imports, scheduled jobs, and older formats you still support. Look for an input that distinguishes behavior before and after deletion. If an external client may exist, record who knows its contract. Once you establish what the code does and why it is redundant, remove it in a small change and rerun the checks through the usual entry points.
+アプリケーションのコードでは、ハンドラーの登録、プラグイン、公開されている import、定期実行のジョブ、今もサポートしている古い形式を確かめます。削除の前後で振る舞いが変わる入力を探してください。外部のクライアントがありうるなら、その取り決めを誰が知っているかを記録します。コードが何をしていて、なぜ不要なのかがはっきりしたら、小さな変更で削除し、いつもの入口からチェックを走らせ直します。
 
-!!! analogy "Everyday analogy"
-    Nobody at home uses a particular key every day, but once a year a technician uses it to open the electrical panel. A search for a direct test call can similarly overlook a real user. In this example, the `unittest` library finds the method when the suite runs.
+!!! analogy "身近なたとえ"
+    家族の誰も毎日は使わない鍵があります。でも年に一度、技術者がそれで分電盤を開けます。テストを直接呼び出す箇所を検索するだけでは、同じように本当の利用者を見落とすことがあります。この例では、テスト一式を走らせるときに `unittest` ライブラリがメソッドを見つけます。
 
-[How to review a change independently](#agent-cross-review)
+[変更を独立にレビューする方法](#agent-cross-review)

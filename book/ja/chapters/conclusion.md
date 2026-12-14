@@ -1,10 +1,10 @@
-# From a question to a verified result {#book-conclusion}
+# 質問から確かめられた結果へ {#book-conclusion}
 
-An operator asks, “Where is order A-17?” After four parts of the book, you can trace the whole path to an answer.
+オペレーターが「注文 A-17 はどこにありますか？」と尋ねます。本の4つの部を読み終えた今なら、答えにたどり着くまでの道すじを全部たどれます。
 
-1. **What data do you need?** Two stores use this number. The application takes the selected store from the interface or asks the user to specify it. When it contacts the system of record, it verifies permission to read that store’s orders.
-2. **What should the model do?** It can extract the number from the request and propose a lookup call. A decoding grammar constrains the form of its arguments. If generation hits a token limit, the object may be incomplete. The application first parses a complete object, checks the number against the request, and gets the current status from the store’s order record.
-3. **How do you check the prompt?** Save two versions with the same rules and data, changing only their order. Compare them on the same inputs, including a request without a store. Valid JSON that invents a store is an error.
-4. **How do you accept the agent’s work?** Check the result through the operator’s interface. In the example, Depot should show “Ready for pickup” and Passage “Shipped.” Check a missing order and verify that the source records survive unchanged. Save the command, expectation, and observed result in the Markdown session log in `md_protocols/` so the next person can repeat the check.
+1. **どんなデータが必要か？** この番号は2つの店舗で使われています。アプリケーションは選ばれている店舗を画面から受け取るか、ユーザーに指定してもらいます。正本のシステムに問い合わせるときは、その店舗の注文を読む権限があるかを確かめます。
+2. **モデルには何をさせるか？** リクエストから番号を取り出し、検索の呼び出しを提案させることができます。デコーディングの文法で、引数の形を制約します。生成がトークンの上限に達すると、オブジェクトが途中で終わることがあります。アプリケーションはまず完全なオブジェクトを解析し、番号がリクエストと合っているかを確かめ、その店舗の注文記録から現在のステータスを取ってきます。
+3. **プロンプトはどう確かめるか？** ルールとデータが同じで、順番だけが違う2つの版を保存します。店舗の指定がないリクエストも含めて、同じ入力で比べます。店舗をでっち上げた JSON は、形が正しくても誤りです。
+4. **エージェントの作業をどう受け入れるか？** オペレーターの画面を通して結果を確かめます。この例では、Depot では「Ready for pickup」（受け取り可能）、Passage では「Shipped」（発送済み）と表示されるはずです。存在しない注文も確かめ、元の記録が変わらずに残っていることを確認します。コマンド、期待した結果、実際の結果を `md_protocols/` の Markdown のセッションログに残し、次の人が同じチェックを繰り返せるようにします。
 
-**Check your understanding.** The model printed the same status five times, the schema accepted the response, and the trace shows no store record. What have you established? Repeatability on those runs and the form of the answer. To answer the customer, you still need the record from their store. [Verifying the source](#rag-evidence) · [Acceptance from the operator’s point of view](#agent-acceptance)
+**理解度チェック。** モデルは同じステータスを5回出力し、スキーマは応答を受け入れました。ところがトレースには店舗の記録が見当たりません。ここまでで何が確かめられたでしょうか？ それらの実行での再現性と、答えの形です。お客さまに答えるには、まだそのお客さまの店舗の記録が必要です。[出典を確かめる](#rag-evidence) · [オペレーターの目線での受け入れ](#agent-acceptance)

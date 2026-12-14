@@ -1,18 +1,18 @@
-# Independent review based on what can go wrong {#agent-cross-review}
+# 何が壊れうるかから考える独立レビュー {#agent-cross-review}
 
-Your agent proposes simplifying the lookup. The implementer’s log in `md_protocols/` shows that A-17 at Depot is still ready for pickup. What will an operator at Passage see when only Depot has the order number? Open a separate session for an independent check. You can use your usual client or, for example, Kimi Code CLI, provided it can access the revision under review and run Python locally. [Kimi Code CLI](https://github.com/MoonshotAI/kimi-code)
+エージェントが、検索を簡潔にする変更を提案してきました。`md_protocols/` にある実装担当のログには、Depot の A-17 は引き続き受け取り可能だと書かれています。では、その注文番号を Depot だけが持っている場合、Passage のオペレーターには何が表示されるでしょうか？ 独立したチェックのために、別のセッションを開きます。レビュー対象のリビジョンにアクセスでき、ローカルで Python を実行できるなら、いつものクライアントでも、たとえば Kimi Code CLI でもかまいません。[Kimi Code CLI](https://github.com/MoonshotAI/kimi-code)
 
-## What to give a reviewer {#agent-review-input}
+## レビュー担当に何を渡すか {#agent-review-input}
 
-Give the agent the original revision, the proposed revision, the diff, the agreement with the operator, and the command to run. You can discuss the author’s explanation once the reviewer has obtained its own results. Start with one request:
+エージェントには、元のリビジョン、提案されたリビジョン、差分、オペレーターとの取り決め、実行するコマンドを渡します。作成者の説明について話し合うのは、レビュー担当が自分で結果を得てからにします。まずは依頼を1つ出します。
 
-> Check whether an operator at Passage can see another store’s order status. Only Depot has B-04. Look it up in both stores and compare the results with the records in `orders.py`. For each store, report the command, expected status, actual response, and exit code. Save a Markdown report at `md_reviews/20261210T112000Z-order-status-kimi.md` and leave the source code unchanged.
+> Passage のオペレーターに、別の店舗の注文ステータスが見えてしまうかどうかを確かめてください。B-04 を持っているのは Depot だけです。両方の店舗で検索し、結果を `orders.py` の記録と比べてください。店舗ごとに、コマンド、期待するステータス、実際の応答、終了コードを報告してください。Markdown のレポートを `md_reviews/20261210T112000Z-order-status-kimi.md` に保存し、ソースコードは変更しないでください。
 
-You can repeat the query that exposed a discrepancy. If the form changed, also ask the reviewer to trace a request from store selection to the on-screen message. If an external tool changed, check whose permissions it uses and what it writes to the log.
+食い違いを明らかにした問い合わせは、繰り返し使えます。フォームが変わったなら、店舗の選択から画面のメッセージまでリクエストをたどるようにも頼みます。外部ツールが変わったなら、誰の権限で動くのか、ログに何を書くのかを確かめます。
 
-## Combining findings and deciding whether to merge {#agent-review-decision}
+## 指摘をまとめ、マージするかを決める {#agent-review-decision}
 
-You can give an agent the revision under review and this assignment:
+レビュー対象のリビジョンと一緒に、次の課題をエージェントに渡せます。
 
 ```text
 Check the interface boundaries. Trace one request from store selection to the operator’s message.
@@ -22,7 +22,7 @@ List unresolved requirements and scenarios you did not check. Save a Markdown re
 md_reviews/20261210T112000Z-order-status-interfaces.md. Include the revision, a link to the spec, and the commands I can use to repeat the check.
 ```
 
-Here is an excerpt from the file in `md_reviews/` with an illustrative revision. When reviewing local edits, include a link to an accessible snapshot or a patch against that commit so another agent can check the same code.
+次は `md_reviews/` にあるファイルからの抜粋で、リビジョンは説明用のものです。ローカルの編集をレビューするときは、アクセスできるスナップショットへのリンクか、そのコミットに対するパッチを添えてください。そうすれば、別のエージェントも同じコードを確かめられます。
 
 ```markdown
 # Order lookup review · interface boundaries
@@ -36,74 +36,73 @@ The caller in orders.py passes store, but find_status compares only the number.
 The CLI was checked. The web form was not run on this revision.
 ```
 
-Group the findings by cause and consequence. If two agents find that the lookup ignores the store, you have two observations of one defect. A whitespace discrepancy has its own input and fix. If the agents disagree on whether you can index orders by number alone, ask them to retrieve both A-17 statuses in turn. Resolve questions about what the operator should see with the requirement owner.
+指摘は原因と結果ごとにまとめます。2つのエージェントが「検索が店舗を無視している」と指摘したなら、それは1つの欠陥についての2つの観察です。空白の食い違いには、それとは別の入力と修正があります。注文を番号だけで索引できるかどうかでエージェントの意見が分かれたら、2つの A-17 のステータスを順に取得してもらいます。オペレーターに何を見せるべきかという問いは、要件の持ち主と一緒に決着させます。
 
-| Review outcome | Action before merge |
+| レビューの結論 | マージ前にすること |
 | --- | --- |
-| A criterion is demonstrably violated | Give the implementing agent the input and observed failure. After the fix, ask the reviewer to repeat that input and check the other store. |
-| A promised scenario is missing | Ask the requirement owner whether it belongs in this release. If so, assign the implementation and check. If it is deferred, record the decision. |
-| A simplification is proposed or an older defect discovered | Establish its effect on the current change. If deferred, identify an owner and when to revisit it. |
-| Two machines give different results | Compare revisions, data, commands, and environments. Record a reproduction on a shared snapshot or the remaining question. |
+| 条件に違反していることが示された | 実装担当のエージェントに、その入力と観察された失敗を渡します。修正後、レビュー担当にその入力を繰り返してもらい、もう一方の店舗も確かめてもらいます。 |
+| 約束したシナリオが抜けている | 今回のリリースに含めるべきかを要件の持ち主に尋ねます。含めるなら、実装とチェックを割り当てます。後回しにするなら、その判断を記録します。 |
+| 簡潔にする案が出た、または以前からの欠陥が見つかった | 今回の変更への影響を見極めます。後回しにするなら、担当者と見直す時期を決めます。 |
+| 2台のマシンで結果が違う | リビジョン、データ、コマンド、環境を比べます。共通のスナップショットでの再現手順か、残っている疑問を記録します。 |
 
-After the fix, identify the new revision. The reviewer repeats its example. You run the operator’s end-to-end scenario on the final version and decide whether to accept the change. Support needs a short result: “For A-17, the verified version shows ‘Shipped’ at Passage. Depot’s order still shows ‘Ready for pickup.’” The implementer records the fix in their Markdown log in `md_protocols/`. The reviewer saves the repeat check as a new `.md` file in `md_reviews/`, linking the original finding and the fixed revision.
+修正が済んだら、新しいリビジョンを特定します。レビュー担当は自分の例を繰り返します。あなたは最終版でオペレーターのエンドツーエンドのシナリオを走らせ、変更を受け入れるかを決めます。サポートに必要なのは短い結果です。「A-17 について、検証済みの版では Passage で『Shipped』と表示されます。Depot の注文は引き続き『Ready for pickup』と表示されます」。実装担当は、`md_protocols/` にある自分の Markdown のログに修正を記録します。レビュー担当は再チェックを `md_reviews/` に新しい `.md` ファイルとして保存し、元の指摘と修正後のリビジョンへのリンクを付けます。
 
-Compare the [project layout](#agent-project-records) with the acceptance evidence. Start at `md_specs/order-status.md`. Beside the rule “search the selected store,” add relative links to `../orders.py`, `../test_orders.py`, and `../docs/order-status.md`. One example is enough for the operator guide: `python3 orders.py --store passage --number A-17` prints “Shipped” and exits with code 0. Beside that rule in the spec, add a note like this:
+[プロジェクトの構成](#agent-project-records)を受け入れの証拠と照らし合わせます。`md_specs/order-status.md` から始めましょう。「選んだ店舗を検索する」というルールの横に、`../orders.py`、`../test_orders.py`、`../docs/order-status.md` への相対リンクを足します。オペレーター向けのガイドには、例が1つあれば十分です。`python3 orders.py --store passage --number A-17` は「Shipped」と表示し、終了コード 0 で終わります。仕様のそのルールの横には、次のようなメモを足します。
 
 ```markdown
 Verified through the CLI. See the [acceptance log](../md_protocols/20261210T111000Z-order-status-acceptance.md)
 and [follow-up review](../md_reviews/20261210T114500Z-order-status-recheck.md).
 ```
 
-The first link gives the engineer the command and observed result. The second identifies the verified revision and links back to the original finding.
+1つ目のリンクからは、エンジニアがコマンドと観察された結果を得られます。2つ目のリンクは、検証済みのリビジョンを示し、元の指摘へのリンクを含んでいます。
 
-## A single implementer, an independent reviewer, or parallel work {#agent-work-patterns}
+## 実装担当1人か、独立したレビュー担当か、並行作業か {#agent-work-patterns}
 
-| Arrangement | When to use it | What to provide |
+| 体制 | 使う場面 | 渡すもの |
 | --- | --- | --- |
-| One agent works sequentially | The cause is unknown and each step depends on the last observation | The operator’s report, fictional orders, and expected status. |
-| An implementer and a separate reviewer | Self-review might repeat the author’s blind spot | The specification, changes, and service startup instructions. The reviewer looks for an input that violates the rule. |
-| Two agents work in parallel | The contract is agreed and changes touch separate files | Assign the lookup and command in `orders.py` to one agent and the checks in `test_orders.py` to the other. Give both the expected-results table. |
+| 1つのエージェントが順に作業する | 原因がわからず、どのステップも直前の観察に左右される | オペレーターの報告、架空の注文、期待するステータス。 |
+| 実装担当と、別のレビュー担当 | 自分でレビューすると、作成者の見落としを繰り返すおそれがある | 仕様、変更内容、サービスの起動手順。レビュー担当は、ルールに違反する入力を探します。 |
+| 2つのエージェントが並行して作業する | 取り決めが合意済みで、変更が別々のファイルにまたがる | 一方には `orders.py` の検索とコマンドを、もう一方には `test_orders.py` のチェックを割り当てます。両方に期待する結果の表を渡します。 |
 
-If a lookup returns `None` for a miss while its caller expects an exception, their integration might display a literal `None` in place of “Order not found.” Each part could pass isolated tests written around incompatible expectations. Agree on one miss example before splitting the work. Separate Git worktrees let each agent edit files and run checks independently. After merging, repeat the shared scenario. [Agent workflow patterns](https://www.anthropic.com/research/building-effective-agents) · [Git worktrees](https://git-scm.com/docs/git-worktree)
+検索が見つからないときに `None` を返すのに、呼び出し元は例外を期待していると、組み合わせたときに「Order not found」の代わりに `None` という文字がそのまま表示されるかもしれません。それぞれの部品は、食い違った前提で書かれた単体のテストには通ってしまいます。作業を分ける前に、見つからない場合の例を1つ取り決めておきましょう。Git の worktree を分ければ、各エージェントが独立してファイルを編集し、チェックを走らせられます。マージしたら、共通のシナリオを繰り返します。[エージェントのワークフローのパターン](https://www.anthropic.com/research/building-effective-agents) · [Git worktree](https://git-scm.com/docs/git-worktree)
 
-## Delegating one research question to a subagent {#agent-delegate-research}
+## 調べものを1つ、サブエージェントに任せる {#agent-delegate-research}
 
-The warehouse wants the lookup command to return JSON. You are managing the change in your main session. Before changing the output, you need to know who reads its current format. If tracing callers will take time, the main agent can delegate that question to a **subagent**, a separate agent that investigates a limited question and brings its findings back to the main session. If you already know the one script involved, it is quicker to open it yourself.
+倉庫が、検索コマンドに JSON を返してほしいと言っています。あなたはこの変更をメインのセッションで進めています。出力を変える前に、今の形式を誰が読んでいるかを知る必要があります。呼び出し元をたどるのに時間がかかりそうなら、メインのエージェントがその問いを**サブエージェント**に任せられます。サブエージェントとは、限られた問いを調べ、わかったことをメインのセッションに持ち帰る別のエージェントです。関係するスクリプトが1つだとわかっているなら、自分で開いたほうが早く済みます。
 
-> On the same revision, find the callers that read the text printed by `orders.py`. For each one, identify the file and the line or condition that depends on the format. Give one input for which replacing the text with a JSON object would break the check. Leave the files unchanged. Return your findings to the main session in a short Markdown message. Mention any external consumers that remain unknown.
+> 同じリビジョンで、`orders.py` が表示するテキストを読んでいる呼び出し元を探してください。それぞれについて、ファイルと、形式に依存している行または条件を示してください。テキストを JSON オブジェクトに置き換えるとチェックが壊れる入力を1つ挙げてください。ファイルは変更しないでください。わかったことは、短い Markdown のメッセージでメインのセッションに返してください。まだわからない外部の利用者がいれば、それも書いてください。
 
-You can check the answer against the [support scripts](#agent-script-inventory). For example, `check-passage.sh` compares the entire line with “Shipped.” For A-17, `{"status":"Shipped"}` would fail that comparison even if the command exited with code 0. The main agent opens the script and checks the condition. You now have a reason to keep text as the default and propose a separate JSON mode for the warehouse. The subagent reports back in the chat, the main agent records the finding in its Markdown log in `md_protocols/` and updates the plan, and you decide what compatibility to preserve. [Delegating focused investigations](https://www.anthropic.com/research/building-effective-agents)
+答えは[サポート用のスクリプト](#agent-script-inventory)と照らし合わせて確かめられます。たとえば `check-passage.sh` は、行全体を「Shipped」と比べています。A-17 で `{"status":"Shipped"}` を返すと、コマンドが終了コード 0 で終わっても、この比較は失敗します。メインのエージェントはスクリプトを開いて条件を確かめます。これで、テキストをデフォルトのまま残し、倉庫向けに別の JSON モードを提案する理由ができました。サブエージェントはチャットで報告し、メインのエージェントはわかったことを `md_protocols/` の Markdown のログに記録して計画を更新し、どの互換性を保つかはあなたが決めます。[焦点を絞った調査を任せる](https://www.anthropic.com/research/building-effective-agents)
 
-## When a change crosses several boundaries {#agent-review-example}
+## 変更がいくつもの境界をまたぐとき {#agent-review-example}
 
-One reviewer can cover several questions for a local change. When a shared service and its callers change together, give agents the same revision and different assignments. Have each investigate their risk independently before you [compare findings](#agent-review-decision).
+局所的な変更なら、1人のレビュー担当がいくつもの問いを受け持てます。共通のサービスとその呼び出し元が一緒に変わるときは、エージェントたちに同じリビジョンと別々の課題を渡します。[指摘を比べる](#agent-review-decision)前に、それぞれに自分の受け持つリスクを独立して調べてもらいます。
 
-```{.text .ascii-diagram role="img" aria-label="Review behavior, interfaces and duplication independently on one revision. Reproduce the findings before deciding."}
-Same specification and revision
+```{.text .ascii-diagram role="img" aria-label="1つのリビジョンについて、振る舞い、インターフェース、重複を独立にレビューする。判断の前に指摘を再現する。"}
+同じ仕様とリビジョン
   |
-  +--> Behavior: whose status does the operator see? ---+
-  +--> Interface: where does store go? -----------------+
-  +--> Duplication: where are numbers compared? --------+
-                                                        |
-  +-----------------------------------------------------+
-  v
-Compare observations and reproduce the failures
+  +--> 振る舞い: オペレーターには誰のステータスが見えるか？
+  +--> インターフェース: store はどこへ渡るか？
+  +--> 重複: 番号はどこで比べられているか？
   |
   v
-Decide how to address each finding
+観察を比べ、失敗を再現する
+  |
+  v
+指摘ごとに対応を決める
 ```
 
-| Viewpoint | What to ask | Evidence to request |
+| 観点 | 何を尋ねるか | 求める証拠 |
 | --- | --- | --- |
-| Architecture and anti-patterns | Trace the order number from input to response. Has a global “current store” made one request depend on another? | The decision point, dependency direction, and a possible failure scenario. |
-| Implementation coverage | Match each promise to the operator with behavior the operator can reach. What happens after a miss at Passage? | The rule, the path checked, and any remaining gap. |
-| Bugs and regressions | Try the same number at two stores and a number stored with surrounding spaces. | A minimal input, expected output, and actual output. |
-| Code and module simplicity | How many places must change for one comparison rule? Which callers justify new classes or modes? | Concrete callers and a simpler implementation with equivalent behavior. |
-| Interface boundaries | Who supplies the store, who finds the order, and who turns `None` into a message? | Boundary inputs and outputs, plus a check using the actual caller. |
-| Test quality | Which input distinguishes the broken version from the fixed one? If a test changed, what agreed requirement justifies its new expectation? | The control query on both versions and the changes to the tests. [Independent acceptance example](#agent-independent-verification) |
-| Permissions and data | If an external tool is involved, who checks the operator’s store access? What changed in executed scripts and dependencies? | One permitted and one denied case using test data, the verified tool revision, and a log without unnecessary fields. |
+| アーキテクチャとアンチパターン | 注文番号を入力から応答までたどってください。グローバルな「現在の店舗」のせいで、あるリクエストが別のリクエストに左右されていませんか？ | 判断が行われる箇所、依存の向き、起こりうる失敗のシナリオ。 |
+| 実装の網羅 | オペレーターへの約束の1つ1つを、オペレーターが実際に触れられる振る舞いと対応させてください。Passage で見つからなかったあとは何が起きますか？ | ルール、確かめた経路、残っている抜け。 |
+| バグと回帰 | 2つの店舗で同じ番号を、そして前後に空白を付けて保存された番号を試してください。 | 最小の入力、期待する出力、実際の出力。 |
+| コードとモジュールの簡潔さ | 1つの比較ルールのために、何か所を変えなければなりませんか？ 新しいクラスやモードが正当化されるのは、どの呼び出し元のためですか？ | 具体的な呼び出し元と、振る舞いが同等のもっと簡潔な実装。 |
+| インターフェースの境界 | 店舗を渡すのは誰で、注文を見つけるのは誰で、`None` をメッセージに変えるのは誰ですか？ | 境界での入力と出力、そして実際の呼び出し元を使ったチェック。 |
+| テストの質 | 壊れた版と直した版を区別できる入力はどれですか？ テストが変わったなら、新しい期待値を正当化する取り決め済みの要件は何ですか？ | 両方の版での対照となる問い合わせと、テストの変更点。[独立した受け入れの例](#agent-independent-verification) |
+| 権限とデータ | 外部ツールが関わるなら、オペレーターの店舗へのアクセスを確かめるのは誰ですか？ 実行されるスクリプトや依存関係で何が変わりましたか？ | テストデータを使った、許可される場合と拒否される場合を1つずつ、検証したツールのリビジョン、そして不要なフィールドを含まないログ。 |
 
-Save the [working service](#agent-order-example) and [five tests from acceptance](#agent-regression-suite) in a separate directory and confirm that `python3 -m unittest -v test_orders` passes. Below is a simplification an agent might propose. To see its effects, replace just the definition of `find_status` in your copy.
+[動くサービス](#agent-order-example)と[受け入れのときの5つのテスト](#agent-regression-suite)を別のディレクトリに保存し、`python3 -m unittest -v test_orders` が通ることを確かめます。次は、エージェントが提案しそうな簡潔化の例です。その影響を見るため、コピーの `find_status` の定義だけを置き換えます。
 
 ```python
 def find_status(orders, store, number):
@@ -114,20 +113,20 @@ def find_status(orders, store, number):
     return None
 ```
 
-First write down your own observation from each viewpoint, then compare it with the analysis.
+まず、それぞれの観点で自分の観察を書き出してから、次の分析と比べてください。
 
-| Reviewer | Observation | Implication |
+| レビュー担当 | 観察 | 意味すること |
 | --- | --- | --- |
-| Behavior | `python3 orders.py --store passage --number A-17` prints “Ready for pickup.” Expected “Shipped.” | The operator’s request reproduces the defect. The status exists, but it belongs to another store. |
-| Interface | The command passes `store`. The function also receives `order_store`, then returns the first row with a matching number. | This explains the first finding. The fix does not require changing the command’s interface. |
-| Simplicity | The query passes through `strip().casefold()`, but the stored number goes through only `casefold()`. For `depot / b-04`, the program says “Order not found.” | This is a separate discrepancy. The existing `number_key` rule suits both sides of the comparison. |
+| 振る舞い | `python3 orders.py --store passage --number A-17` は「Ready for pickup」と表示する。期待したのは「Shipped」。 | オペレーターのリクエストで欠陥が再現する。ステータスは存在するが、別の店舗のものである。 |
+| インターフェース | コマンドは `store` を渡している。関数は `order_store` も受け取っているが、番号が一致した最初の行を返している。 | これで1つ目の指摘の説明がつく。修正にコマンドのインターフェースの変更は要らない。 |
+| 簡潔さ | 問い合わせの番号は `strip().casefold()` を通るが、保存された番号は `casefold()` しか通らない。`depot / b-04` では、プログラムは「Order not found」と表示する。 | これは別の食い違いである。既存の `number_key` のルールなら、比較の両側に使える。 |
 
-**Why did one test pass by accident?** Only Depot has `" B-04 "`. In the broken function, spaces in the stored value mask another bug: the missing store comparison. Watch the two results as you restore the rules one at a time.
+**なぜ1つのテストはたまたま通ったのでしょうか？** `" B-04 "` を持っているのは Depot だけです。壊れた関数では、保存された値の空白が、もう1つのバグ、つまり店舗の比較が抜けていることを覆い隠しています。ルールを1つずつ戻しながら、2つの結果を見てください。
 
-| Lookup version | `depot / b-04` | `passage / B-04` |
+| 検索の版 | `depot / b-04` | `passage / B-04` |
 | --- | --- | --- |
-| Code above | Order not found — wrong | Order not found — expected, but only because of the spaces |
-| Only number comparison fixed | Being packed — correct | Being packed — belongs to the other store |
-| Store comparison restored as well | Being packed — correct | Order not found — correct |
+| 上のコード | Order not found — 間違い | Order not found — 期待どおりだが、空白のおかげにすぎない |
+| 番号の比較だけを直した版 | Being packed — 正しい | Being packed — もう一方の店舗のもの |
+| 店舗の比較も戻した版 | Being packed — 正しい | Order not found — 正しい |
 
-After the review, restore the working function and run all five tests. Take stock with the [agentic development checklist](#agent-practice-checklist). On a second pass, [turn the check into a skill](#agent-skills).
+レビューが終わったら、動く関数に戻して5つのテストをすべて走らせます。[エージェント開発のチェックリスト](#agent-practice-checklist)で振り返りましょう。2回目には、[そのチェックをスキルにします](#agent-skills)。

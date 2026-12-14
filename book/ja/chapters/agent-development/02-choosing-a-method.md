@@ -1,20 +1,20 @@
-# Where to start on a task {#agent-methods}
+# 作業をどこから始めるか {#agent-methods}
 
-Before assigning work to an agent, find out what you still need to learn. If you have already reproduced the complaint in OpenCode, you can ask for a fix in the same session. But if support is still deciding whether `0017` and `17` identify the same order, the next step is yours. Ask the agent for an example that shows the difference and discuss it with the data owner.
+エージェントに作業を任せる前に、自分がまだ何を知る必要があるのかを見きわめます。苦情を OpenCode ですでに再現できているなら、同じセッションで修正を頼んでかまいません。しかし、`0017` と `17` が同じ注文を指すのかをサポートがまだ決めている途中なら、次の一手はあなたの番です。違いがわかる例をエージェントに出してもらい、それをもとにデータの持ち主と話し合います。
 
-## Three situations in the order lookup {#agent-method-fit}
+## 注文検索で起きる3つの状況 {#agent-method-fit}
 
-| Situation | First step |
+| 状況 | 最初の一歩 |
 | --- | --- |
-| You know what the operator should see | Write down the input and expected status. Reproduce the failure in a test, fix the lookup and rerun the test. Keep it to catch a regression. |
-| You don’t know how an old register stores numbers | Inspect a few anonymized import rows. Give the investigation one question: can the same number appear in different forms? This short investigation is called a *spike*. |
-| Support and the warehouse disagree about `0017` and `17` | Ask the data owner whether they represent one order or two. Record the decision and example in the Markdown specification `md_specs/order-status.md` before changing the comparison. |
+| オペレーターに何が表示されるべきかわかっている | 入力と期待するステータスを書き出します。失敗をテストで再現し、検索を直して、テストをもう一度実行します。そのテストはデグレ（リグレッション）を捕まえるために残しておきます。 |
+| 古いレジが番号をどう保存しているかわからない | 匿名化したインポート行をいくつか調べます。調査の問いは1つに絞ります。「同じ番号が別の形で現れることはあるか？」。このような短い調査を *スパイク（spike）* と呼びます。 |
+| `0017` と `17` について、サポートと倉庫の意見が食い違っている | 1つの注文なのか2つの注文なのかを、データの持ち主に確認します。比較の仕方を変える前に、決まったことと例を Markdown の仕様書 `md_specs/order-status.md` に記録します。 |
 
-!!! analogy "Everyday analogy"
-    A loose door handle calls for tightening a screw and testing the handle. If the screw size is unknown, try one for fit. Ordering a fitted kitchen calls for agreeing on a drawing first: perfectly built cabinets can still leave too little room for the dishwasher. The same choice comes up in software. Fix a known typo directly, inspect a sample to learn a data format, and agree on the response to a missing order with the people who answer customers.
+!!! analogy "身近なたとえ"
+    ドアの取っ手がゆるんでいるなら、ネジを締めて取っ手を試せば済みます。ネジのサイズがわからなければ、1本合わせてみます。システムキッチンを注文するなら、まず図面で合意します。キャビネットが完璧に作られていても、食洗機を置く場所が足りなくなることがあるからです。ソフトウェアでも同じ選択が出てきます。わかっている誤字はその場で直す。データの形式を知るにはサンプルを調べる。注文が見つからないときの応答は、お客さまに対応する人たちと決める。
 
-## Choosing a development approach {#agent-method-combine}
+## 開発の進め方を選ぶ {#agent-method-combine}
 
-A known typo calls for a direct edit and a quick rerun. If another change could easily reintroduce a bug, start with a failing test (test-driven development, or TDD). If the intended behavior needs agreement, start with a [specification with examples](#agent-spec). This is the basis of spec-driven development (SDD).
+わかっている誤字なら、直接直してすぐに再実行します。別の変更で同じバグが簡単に戻ってきそうなら、失敗するテストから始めます（テスト駆動開発、TDD）。どう動くべきかについて合意が必要なら、[例を添えた仕様](#agent-spec)から始めます。これが仕様駆動開発（SDD）の基本です。
 
-When operators and developers need a shared vocabulary, write a “given–when–then” scenario (behavior-driven development, or BDD). When separate teams build the form and service, agree on the request fields and responses first (contract-first development). You can combine the two: the scenario describes what the operator sees, and the contract specifies what the form receives. [Example scenarios](https://cucumber.io/docs/gherkin/reference/) · [Contract tests](https://martinfowler.com/bliki/ContractTest.html)
+オペレーターと開発者が共通の言葉を必要とするときは、「Given–When–Then（前提・操作・結果）」の形でシナリオを書きます（振る舞い駆動開発、BDD）。フォームとサービスを別々のチームが作るなら、リクエストの項目とレスポンスを先に取り決めます（コントラクトファースト開発）。この2つは組み合わせられます。シナリオはオペレーターに何が見えるかを表し、コントラクトはフォームが何を受け取るかを定めます。[シナリオの例](https://cucumber.io/docs/gherkin/reference/) · [コントラクトテスト](https://martinfowler.com/bliki/ContractTest.html)

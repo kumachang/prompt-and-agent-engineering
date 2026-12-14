@@ -1,29 +1,29 @@
-# From logits to probabilities {#logits-softmax}
+# ロジットから確率へ {#logits-softmax}
 
-## Logits {#logits}
+## ロジット {#logits}
 
-After [attention](#8-attention-self-attention) and the other transformations, the model uses the representation at the last position to compute **logits**, one score per token in the vocabulary.
+[アテンション](#8-attention-self-attention)などの変換を経たあと、モデルは最後の位置の表現から**ロジット**を計算します。ロジットは、語彙の中のトークン1つごとに1つ付くスコアです。
 
-A vocabulary of 32,000 tokens gives 32,000 scores. Negative scores are allowed. For example, with scores of −1 and −4 the model favors the first token.
+語彙が32,000トークンなら、スコアも32,000個です。スコアは負の値でもかまいません。たとえばスコアが −1 と −4 なら、モデルは1つ目のトークンを優先しています。
 
-!!! analogy "Everyday analogy"
-    Judges have penciled in scores of 9.5, 3.2 and −1.7. The leader is clear. To draw a winner at random based on those scores, first convert them to probabilities.
+!!! analogy "身近なたとえ"
+    審査員が鉛筆で 9.5、3.2、−1.7 という点数を書き込んだとします。誰が首位かは明らかです。この点数にもとづいてくじ引きで勝者を決めるなら、まず点数を確率に変えます。
 
-[Softmax](#softmax) turns finite logits into probabilities that sum to 1 and preserves the ranking of candidates. During generation, [temperature](#21-temperature), [logit bias](#71-logit-bias), and [repeat penalty](#51-repeat-penalty) can change the logits themselves. The [order of operations](#12-sampler-chain) depends on the configuration.
+[ソフトマックス](#softmax)は、有限のロジットを合計1の確率に変え、候補の順位はそのまま保ちます。生成中は、[温度](#21-temperature)、[ロジットバイアス](#71-logit-bias)、[繰り返しペナルティ](#51-repeat-penalty)がロジットそのものを変えることがあります。[処理の順番](#12-sampler-chain)は設定によって決まります。
 
-## Softmax {#softmax}
+## ソフトマックス {#softmax}
 
-Softmax turns finite [logits](#logits){.term-link} into **probabilities** that are positive and sum to 1.
+ソフトマックスは、有限の[ロジット](#logits){.term-link}を、正の値で合計が1になる**確率**に変えます。
 
 ```
 P(token_i) = exp(logit_i) / Σ exp(logit_j)
 ```
 
-A higher logit gives a higher probability. The difference between logits determines the ratio of probabilities. Adding 7 to every logit multiplies the numerator and every term in the denominator by the same factor, `exp(7)`. It cancels out, leaving the probabilities unchanged.
+ロジットが大きいほど確率も大きくなります。確率どうしの比はロジットの差で決まります。すべてのロジットに7を足すと、分子と分母のすべての項に同じ係数 `exp(7)` が掛かります。これは打ち消し合うので、確率は変わりません。
 
-For T > 0, temperature scaling divides the scores by T. With a fixed set of candidates, T < 1 strengthens the leaders’ advantage and T > 1 flattens the distribution. As T approaches zero, mass concentrates on the maxima. In ordinary llama.cpp decoding, T = 0 switches to greedy selection.
+T > 0 のとき、温度によるスケーリングはスコアを T で割ります。候補の集合が同じなら、T < 1 では上位の優位が強まり、T > 1 では分布が平らになります。T を0に近づけると、確率は最大値に集中します。llama.cpp の通常のデコーディングでは、T = 0 で貪欲な選択に切り替わります。
 
-In the default llama.cpp chain, temperature comes after top-P. Moving it before the filter can change which tokens survive. [Numerical example](#12-sampler-chain)
+llama.cpp の既定のチェーンでは、温度は Top-P のあとに来ます。温度をフィルターの前に移すと、残るトークンが変わることがあります。[数値の例](#12-sampler-chain)
 
 ```text
 text → tokenizer → IDs → vectors → model layers → next-position logits
@@ -35,4 +35,4 @@ text → tokenizer → IDs → vectors → model layers → next-position logits
                             selected ID → text continuation → next step
 ```
 
-Greedy decoding only needs to compare scores, because softmax preserves their order. Random sampling needs probabilities. For filter order and probability recalculation, see the [runtime-specific chain](#12-sampler-chain).
+ソフトマックスはスコアの順番を変えないので、貪欲デコーディングではスコアを比べるだけで済みます。ランダムなサンプリングには確率が必要です。フィルターの順番と確率の再計算については、[ランタイムごとのチェーン](#12-sampler-chain)を見てください。

@@ -1,18 +1,18 @@
-# 6. Length limits and stopping {#6}
+# 6. 長さの上限と停止 {#6}
 
-| Parameter | Type | Purpose |
+| パラメーター | 型 | 目的 |
 | --- | --- | --- |
-| `n_predict` | int | Maximum number of tokens to generate |
-| `max_tokens` | int | Equivalent limit (OpenAI-compatible alias) |
-| `stop` | string array | Stop sequences that end generation |
-| `n_keep` | int | Tokens from the start of the prompt retained when the context shifts |
+| `n_predict` | int | 生成するトークンの最大数 |
+| `max_tokens` | int | 同じ上限（OpenAI 互換の別名） |
+| `stop` | 文字列の配列 | 生成を終わらせる停止シーケンス |
+| `n_keep` | int | コンテキストがずれるときに残す、プロンプトの先頭のトークン数 |
 
-### Stop sequences {#-_1}
+### 停止シーケンス {#-_1}
 
-Stop sequences are checked **after** each token is generated. The server looks for the stop string in the generated text. A match can span token boundaries. Once found, generation stops. The stop string is **excluded** from the returned output.
+停止シーケンスは、各トークンを生成した**あと**に確かめます。サーバーは生成したテキストの中から停止文字列を探します。一致がトークンの境界をまたいでもかまいません。見つかった時点で生成は止まります。停止文字列そのものは、返される出力に**含まれません**。
 
-**Choosing a stop string.** For example, `"\n\nUser:"` works if it marks the start of the next turn and never appears in the answer itself. Three backticks can stop generation at the opening code fence. If you need the code, choose a distinct end marker and test it on a response containing code.
+**停止文字列の選び方。** たとえば `"\n\nUser:"` は、それが次のターンの始まりを示し、答えの中には決して現れないなら使えます。バッククォート3つを停止文字列にすると、コードフェンスの開始で生成が止まってしまうことがあります。コードが必要なら、はっきり区別できる終了の印を選び、コードを含む応答で試してください。
 
-The runtime handles end-of-generation tokens (EOS/EOG). The string literal `"</s>"` in `stop` means “look for these characters in the text.” In native `/completion`, distinguish stop reasons `eos`, `word`, and `limit`. [llama-server response fields](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/tools/server/README.md)
+生成終了のトークン（EOS/EOG）はランタイムが扱います。`stop` に文字列リテラル `"</s>"` を入れると、「テキストの中からこの文字の並びを探す」という意味になります。ネイティブの `/completion` では、停止理由 `eos`、`word`、`limit` を区別してください。[llama-server の応答フィールド](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/tools/server/README.md)
 
-For a first reading, continue to the [example with two valid JSON values](#11-temperature00-top_k1-grammar). For an existing configuration, consult [repetition penalties and Mirostat](#7) and [context size settings](#8).
+初めて読むなら、続けて[正しい JSON の値が2つある例](#11-temperature00-top_k1-grammar)へ進んでください。既存の設定を調べるなら、[繰り返しペナルティと Mirostat](#7) と[コンテキストサイズの設定](#8)を参照してください。

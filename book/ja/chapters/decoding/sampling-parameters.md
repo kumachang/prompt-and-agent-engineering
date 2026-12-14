@@ -1,103 +1,103 @@
-# 2. Core sampling parameters {#2-sampling}
+# 2. 基本のサンプリングパラメーター {#2-sampling}
 
-## 2.1 Temperature {#21-temperature}
+## 2.1 温度 {#21-temperature}
 
-| Parameter | Type | Range | Effect |
+| パラメーター | 型 | 範囲 | 効果 |
 | --- | --- | --- | --- |
-| `temperature` | float | 0.0–2.0+ | Scales [logits](#logits){.term-link} before token selection |
+| `temperature` | float | 0.0–2.0+ | トークンを選ぶ前に[ロジット](#logits){.term-link}をスケールする |
 
-### Formula {#_2}
+### 式 {#_2}
 
 ```
 logits[i] = logits[i] / temperature
 ```
 
-The formula applies to T > 0. As T decreases, probability mass over a fixed set of candidates concentrates near the maximum. At T = 0, llama.cpp uses greedy selection. At T > 1, the distribution is flatter than at T = 1.
+この式は T > 0 のときに使います。T を下げるほど、決まった候補の集合の中で確率が最大値の近くに集まります。T = 0 では、llama.cpp は貪欲な選択をします。T > 1 では、分布は T = 1 のときより平らになります。
 
-### Behavior {#_3}
+### ふるまい {#_3}
 
-| Temperature | Effect with fixed logits and a fixed candidate set |
+| 温度 | ロジットと候補の集合を固定したときの効果 |
 | --- | --- |
-| 0 in ordinary llama.cpp decoding | Greedily select a maximum |
-| Between 0 and 1, exclusive | Increase the leaders’ advantage |
-| 1 | Preserve the original probability ratios |
-| Above 1 | Reduce the differences |
+| 通常の llama.cpp のデコードで 0 | 最大のものを貪欲に選ぶ |
+| 0 より大きく 1 より小さい | 上位の候補の優位を広げる |
+| 1 | 元の確率の比を保つ |
+| 1 より大きい | 差を縮める |
 
-Choose settings for classification, translation, or open-ended conversation using examples of that task. If only one token is allowed, adjusting temperature cannot change the choice.
+分類、翻訳、自由な会話の設定は、その作業の例を使って選んでください。許されるトークンが1つしかなければ、温度を変えても選択は変わりません。
 
 ## 2.2 Top-K {#22-top-k}
 
-| Parameter | Type | Default | Disable with |
+| パラメーター | 型 | 既定値 | 無効にする値 |
 | --- | --- | --- | --- |
-| `top_k` | int | 40 | 0 or -1 |
+| `top_k` | int | 40 | 0 または -1 |
 
-With positive k, the filter retains at most k available candidates. It cannot restore tokens already excluded.
+k が正なら、このフィルターは使える候補を最大 k 個まで残します。すでに除外されたトークンを戻すことはできません。
 
-| top_k | Behavior |
+| top_k | ふるまい |
 | --- | --- |
-| 1 | Strict [greedy choice](#greedy-sampling){.term-link} (argmax) |
-| 10–40 | [Sample](#sampling){.term-link} from a moderately sized shortlist |
-| 100+ | Allow up to k candidates. How restrictive this is depends on the distribution and vocabulary. |
-| 0 | Disabled |
+| 1 | 厳密な[貪欲な選択](#greedy-sampling){.term-link}（argmax） |
+| 10–40 | ほどよい大きさの候補リストから[サンプリング](#sampling){.term-link}する |
+| 100+ | 最大 k 個の候補を許す。どれだけ絞られるかは分布と語彙によって決まる。 |
+| 0 | 無効 |
 
-> **In practice.** Top-K ignores the shape of the distribution. The same k can retain nearly all the probability mass of a sharply peaked distribution or only a small fraction of a flat one. Compare [Min-P](#24-min-p){.term-link} and [Top-P](#23-top-p-nucleus-sampling){.term-link}.
+> **実際には。** Top-K は分布の形を見ません。同じ k でも、鋭くとがった分布なら確率のほぼすべてを残し、平らな分布ならごく一部しか残さないことがあります。[Min-P](#24-min-p){.term-link} や [Top-P](#23-top-p-nucleus-sampling){.term-link} と比べてみてください。
 
 ---
 
-## 2.3 Top-P (Nucleus Sampling) {#23-top-p-nucleus-sampling}
+## 2.3 Top-P（核サンプリング） {#23-top-p-nucleus-sampling}
 
-| Parameter | Type | Default | Disable with |
+| パラメーター | 型 | 既定値 | 無効にする値 |
 | --- | --- | --- | --- |
 | `top_p` | float (0–1) | 0.95 | 1.0 |
 
-Sort tokens by descending probability and keep the **smallest leading set** whose cumulative probability reaches or exceeds `p`. Mask the rest.
+トークンを確率の高い順に並べ、累積確率が `p` 以上になる**最小の先頭部分**を残します。残りはマスクします。
 
-| top_p | Effect |
+| top_p | 効果 |
 | --- | --- |
-| 1.0 | Leave the current set intact |
-| 0.9–0.95 | Cover at least 90–95% of the current probability mass |
-| 0.5–0.8 | Restrict the available continuations |
-| &lt;0.5 | Filter aggressively |
+| 1.0 | 現在の集合をそのまま残す |
+| 0.9–0.95 | 現在の確率の少なくとも 90–95% をカバーする |
+| 0.5–0.8 | 使える続きを絞る |
+| &lt;0.5 | 強く絞り込む |
 
-### Top-P vs Top-K {#top-p-vs-top-k}
+### Top-P と Top-K の違い {#top-p-vs-top-k}
 
-At top_p = 0.9, a leader with probability 0.95 clears the threshold on its own. A flat distribution may require many tokens. This assumes a minimum set size of one. In contrast, positive top-K sets an upper limit on the candidate count.
+top_p = 0.9 のとき、確率 0.95 の先頭トークンは1つだけでしきい値を超えます。平らな分布では多くのトークンが必要になることもあります。ここでは、集合の最小サイズを1と考えています。これに対して、正の top-K は候補の数に上限を設けます。
 
-!!! analogy "Everyday analogy"
-    To shortlist applications by votes, you can reserve five places, or take as many leaders as needed to cover at least 90% of the votes. Only the first rule tells you the maximum number of places in advance.
+!!! analogy "身近なたとえ"
+    応募作を投票で絞り込むとします。枠を5つと決めておくこともできますし、得票の 90% 以上をカバーするまで上位から必要なだけ選ぶこともできます。枠の最大数が前もってわかるのは、1つ目のやり方だけです。
 
 ---
 
 ## 2.4 Min-P {#24-min-p}
 
-| Parameter | Type | Default | Disable with |
+| パラメーター | 型 | 既定値 | 無効にする値 |
 | --- | --- | --- | --- |
 | `min_p` | float (0–1) | 0.05 | 0.0 |
 
-Min-P considers the candidates left by earlier filters. It keeps tokens whose probability is at least `min_p` times the highest probability in that set.
+Min-P は、それまでのフィルターが残した候補を対象にします。その集合の中で最も高い確率の `min_p` 倍以上の確率をもつトークンを残します。
 
-### Formula {#_4}
+### 式 {#_4}
 
 ```
 threshold = min_p * max(P(t) for t in candidates)
 candidates = [t for t in candidates if P(t) >= threshold]
 ```
 
-!!! analogy "Everyday analogy"
-    A contest admits entries that scored at least half the winner’s points. If the winner scored 80, the cutoff is 40. If the winner scored 60, 30 is enough. Min-P likewise moves its threshold with the leader.
+!!! analogy "身近なたとえ"
+    あるコンテストでは、優勝者の得点の半分以上をとった作品が入選します。優勝者が80点なら基準は40点です。優勝者が60点なら30点で足ります。Min-P も同じように、先頭に合わせてしきい値が動きます。
 
-### Behavior {#_5}
+### ふるまい {#_5}
 
-| min_p | Effect |
+| min_p | 効果 |
 | --- | --- |
-| 0.0 | Disabled |
-| 0.01–0.05 | Light filtering of low-probability candidates |
-| 0.05–0.1 | Cutoff is 5–10% of the leader’s probability |
-| 0.1–0.3 | More aggressive filtering |
-| &gt;0.5 | At `min_p = 0.7`, tokens need at least 70% of the leader’s probability. Many may qualify when scores are close. |
+| 0.0 | 無効 |
+| 0.01–0.05 | 確率の低い候補を軽く絞る |
+| 0.05–0.1 | 基準は先頭の確率の 5–10% |
+| 0.1–0.3 | より強く絞る |
+| &gt;0.5 | `min_p = 0.7` では、先頭の確率の 70% 以上が必要。スコアが近ければ多くのトークンが残ることもある。 |
 
-> **Example.** At `min_p = 0.1`, a leading probability of 0.6 gives a cutoff of 0.06. With the same settings and a leader at 0.2, the cutoff is 0.02.
+> **例。** `min_p = 0.1` のとき、先頭の確率が 0.6 なら基準は 0.06 です。同じ設定で先頭が 0.2 なら、基準は 0.02 です。
 
 ---
 
-For other selection methods, see the [additional samplers reference](#additional-samplers).
+ほかの選び方については、[追加のサンプラーのリファレンス](#additional-samplers)を見てください。

@@ -1,184 +1,189 @@
-# Using models in production {#vi-modern}
+# 本番環境でモデルを使う {#vi-modern}
 
-For a first reading, start with the [comparison of two prompt versions](#eval-paired-holdout). The remaining sections are useful when choosing a model and releasing an application.
+初めて読むときは、[2つのプロンプトの版の比較](#eval-paired-holdout)から始めてください。残りの節は、モデルを選ぶときやアプリケーションをリリースするときに役立ちます。
 
-## 51. Reasoning Models / Thinking Tokens {#51-reasoning-models}
+## 51. 推論モデルと思考トークン {#51-reasoning-models}
 
-A reasoning model can spend additional tokens on intermediate work before its final answer. Whether those tokens are available depends on the interface. In thinking mode, for example, the DeepSeek API returns `reasoning_content` and `content` separately. Other APIs may expose only the answer or a brief reasoning summary. [DeepSeek API thinking mode](https://api-docs.deepseek.com/guides/thinking_mode/), [reasoning in the OpenAI API](https://developers.openai.com/api/docs/guides/reasoning/)
+推論モデルは、最終的な答えの前に、途中の作業に追加のトークンを使えます。そのトークンを受け取れるかどうかはインターフェースによります。たとえば DeepSeek API の思考モードでは、`reasoning_content` と `content` が別々に返ります。答えだけ、または推論の短い要約だけを返す API もあります。[DeepSeek API の思考モード](https://api-docs.deepseek.com/guides/thinking_mode/)、[OpenAI API での推論](https://developers.openai.com/api/docs/guides/reasoning/)
 
-This distinction matters to the application. If a user requests JSON, parse the final-answer field. When measuring latency, include the time until that field starts arriving.
+この違いはアプリケーションにとって重要です。ユーザーが JSON を求めているなら、最終的な答えのフィールドをパースします。レイテンシを測るときは、そのフィールドが届き始めるまでの時間を含めます。
 
-### Thinking budgets and reasoning controls {#51-thinking-budget}
+### 思考の予算と推論の設定 {#51-thinking-budget}
 
-Some interfaces specify a token budget, others offer effort levels or a mode switch. The supported values, their meaning, and their billing depend on the particular model. Zero is not a universal setting for disabling reasoning.
+トークンの予算を指定するインターフェースもあれば、労力のレベルやモードの切り替えを用意しているものもあります。使える値、その意味、課金のされ方はモデルごとに違います。0 にすれば推論が止まる、という共通の設定はありません。
 
-| What to vary | What to measure |
+| 変えるもの | 測るもの |
 | --- | --- |
-| A smaller and larger supported budget | Accuracy on the same tasks, time to answer, and token usage |
-| Mode on and off, when both are available | Fraction of tasks solved, latency, and incomplete answers |
-| Output-token limit | Whether enough room remains after intermediate tokens to deliver the final answer |
+| 使える範囲で小さい予算と大きい予算 | 同じタスクでの正確さ、答えが出るまでの時間、トークン使用量 |
+| モードのオンとオフ（両方使える場合） | 解けたタスクの割合、レイテンシ、不完全な答え |
+| 出力トークンの上限 | 途中のトークンのあとに、最終的な答えを出すだけの余裕が残るか |
 
-### When to use a reasoning model {#51-when-reasoning}
+### 推論モデルを使うべきとき {#51-when-reasoning}
 
-| Task | How to compare modes |
+| タスク | モードの比べ方 |
 | --- | --- |
-| Math and code | Check the final result by calculation or tests. Compare cost per solved task. |
-| Planning | Specify constraints in advance and verify that the proposed plan meets them. |
-| Extraction and classification | Start with the simpler mode. Check failures and ambiguous examples to see whether extra latency is justified. |
+| 数学とコード | 最終結果を計算やテストで確かめます。解けたタスク1件あたりのコストを比べます。 |
+| 計画 | 制約を先に決め、提案された計画がそれを満たすか確かめます。 |
+| 抽出と分類 | 単純なモードから始めます。失敗例とあいまいな例を調べ、追加のレイテンシに見合うかを判断します。 |
 
-Specify the inputs, the task, and a verifiable result. A long explanation may differ from the computation that actually produced the answer. Often it is more useful to request a particular intermediate result you can verify, such as a formula or a quotation from a document.
+入力、タスク、確かめられる結果を指定してください。長い説明は、実際に答えを出した計算と食い違うことがあります。数式や文書からの引用のように、確かめられる途中結果を求めるほうが役に立つことがよくあります。
 
 ---
 
-## 52. Multimodal models {#52-multimodal}
+## 52. マルチモーダルモデル {#52-multimodal}
 
-A multimodal model can work with **more than one kind of input**, such as text and images. Which inputs it can accept directly depends on the model and interface. When you upload a PDF, the application may send page images, extracted text, or both to the model.
+マルチモーダルモデルは、テキストと画像のように**複数の種類の入力**を扱えます。どの入力を直接受け取れるかは、モデルとインターフェースによります。PDF をアップロードすると、アプリケーションはページの画像、抽出したテキスト、またはその両方をモデルに送ることがあります。
 
-### How images become model inputs {#52-image-tokens}
+### 画像がモデルの入力になるまで {#52-image-tokens}
 
-A model receives numerical representations of an image. One model may account for a grid of patches, another for resized tiles at a particular detail level. Even the same screenshot can incur different costs. [Examples for OpenAI models](https://developers.openai.com/api/docs/guides/images-vision)
+モデルが受け取るのは、画像を数値で表したものです。あるモデルはパッチの格子として数え、別のモデルは特定の詳細度でリサイズしたタイルとして数えます。同じスクリーンショットでも、かかるコストが変わることがあります。[OpenAI のモデルでの例](https://developers.openai.com/api/docs/guides/images-vision)
 
-To estimate the cost of reading labels, start with one photo and a question about its small print. Compare the detail levels supported by your model version. Record the input dimensions, actual API usage, and whether the model read the product code correctly. That gives you an estimate for this camera and task.
+ラベルを読み取るコストを見積もるには、写真を1枚用意し、その小さな文字について質問するところから始めます。使っているモデルのバージョンが対応する詳細度を比べてください。入力の大きさ、API が報告する実際の使用量、モデルが製品コードを正しく読めたかを記録します。それがこのカメラとタスクでの見積もりになります。
 
-!!! analogy "Everyday analogy"
-    A wide shot can show a box’s color. To read its serial number you may need a close-up of the label. Processing cost depends on how the service handles the image. Choose a detail level at which the number is legible.
+!!! analogy "身近なたとえ"
+    引きで撮った写真でも、箱の色はわかります。シリアル番号を読むには、ラベルの接写が必要かもしれません。処理のコストは、サービスが画像をどう扱うかで決まります。番号が読める詳細度を選びましょう。
 
-### Prompting for multimodal tasks {#52-multimodal-prompting}
+### マルチモーダルなタスクのプロンプト {#52-multimodal-prompting}
 
-When working with vision models:
+画像を扱うモデルを使うときは、次の点に気をつけます。
 
-- **Specify where to look.** “Extract the table in the upper-right corner of the image” gives more direction than “extract the data.”
-- **Describe what to look for.** “This screenshot contains a code error. Find the affected line” directs attention to the code rather than the surrounding interface.
-- **Specify the task in text.** The same label can supply a product code, price, or expiration date. Name the field and define the result for illegible text.
-- **Account for limitations.** Vision models can misread small text, confuse digits, or miscount objects. For OCR tasks with demanding accuracy targets, test specialist OCR tools.
+- **どこを見るかを指定する。** 「画像の右上にある表を抽出してください」のほうが、「データを抽出してください」よりも方向がはっきりします。
+- **何を探すかを説明する。** 「このスクリーンショットにはコードのエラーがあります。問題の行を見つけてください」と書けば、周りの画面ではなくコードに注意が向きます。
+- **タスクをテキストで指定する。** 同じラベルから、製品コード、価格、賞味期限のどれでも読み取れます。フィールドを名指しし、読めない文字のときの結果を決めておきます。
+- **限界を考えに入れる。** 画像を扱うモデルは、小さな文字を読み違えたり、数字を取り違えたり、物の数を数え間違えたりします。高い精度が求められる OCR のタスクでは、OCR 専用のツールも試してください。
 
-Before processing a batch, measure representative images at the intended dimensions, detail level, and model version. Use those measurements to [estimate cost](#56-token-economics).
+まとめて処理する前に、想定する大きさ、詳細度、モデルのバージョンで、代表的な画像を測ってください。その測定値を使って[コストを見積もります](#56-token-economics)。
 
-### Beyond text and images: audio and video {#52-audio-video data-toc-label="Audio, video, and vision encoders"}
+### テキストと画像の先へ：音声と動画 {#52-audio-video data-toc-label="音声・動画・画像のエンコーダー"}
 
-A service may accept audio directly or transcribe it and pass text to the model. For video, duration, frame sampling, resolution, and the audio track all matter. The model cannot see an event that occurs entirely between sampled frames.
+サービスによっては、音声を直接受け取ることもあれば、文字起こししてテキストをモデルに渡すこともあります。動画では、長さ、フレームのサンプリング、解像度、音声トラックのすべてが効いてきます。サンプリングしたフレームとフレームの間で完全に終わってしまう出来事は、モデルには見えません。
 
-Check the billing units for the exact version and compare the estimate with usage from a real request. Record model version, date, and sampling settings. There is no universal conversion from minutes of audio or video to text tokens.
+正確なバージョンの課金単位を確かめ、見積もりを実際のリクエストの使用量と比べてください。モデルのバージョン、日付、サンプリングの設定を記録します。音声や動画の分数をテキストのトークン数に換算する共通の方法はありません。
 
 ---
 
-## 53. Evaluation (Evals) {#53-evals}
+## 53. 評価（Evals） {#53-evals}
 
-**Evals** systematically assess prompts and model behavior on a set of test cases. [Benchmarks](#29-benchmark-mmlu-humaneval-gsm8k){.term-link} characterize models on standardized tasks. Evals can target *your particular system* and *the work its users need it to do*.
+**評価（evals）** は、一連のテストケースでプロンプトとモデルの振る舞いを体系的に調べるものです。[ベンチマーク](#29-benchmark-mmlu-humaneval-gsm8k){.term-link}は、標準化されたタスクでモデルの特徴を表します。評価は、*あなたのシステム*と*ユーザーがそれに任せたい仕事*に的を絞れます。
 
-Testing the same records before and after a prompt change reveals which classes improved and which regressed. Save expected results, the evaluation revision, and examples of disagreements.
+プロンプトを変える前と後で同じ記録をテストすると、どの種類のケースが良くなり、どれが悪くなったかがわかります。期待する結果、評価のリビジョン、判定が食い違った例を保存しておきましょう。
 
-### Held-out data and paired prompt comparisons {#eval-paired-holdout}
+### ホールドアウトデータと、プロンプトのペア比較 {#eval-paired-holdout}
 
-Suppose you are choosing the block order for a support-ticket classifier. Use a **development set** to inspect errors, edit instructions, and select examples. Reserve a **holdout test** until you have chosen the final variants and success criterion. Keep messages from one customer about one ticket, along with near-duplicates, in the same split. Otherwise, a prompt can look good on cases you have already studied. To estimate performance on future tickets, hold out a later time period.
+サポートチケットの分類器で、ブロックの順番を選んでいるとします。誤りを調べ、指示を直し、例を選ぶには**開発用セット**を使います。最終的な候補と成功の基準を決めるまでは、**ホールドアウトテスト**に手を付けずに取っておきます。1人の顧客が1つのチケットについて送ったメッセージは、ほぼ重複するものも含めて同じ側に入れます。そうしないと、すでに調べたケースでプロンプトが良く見えてしまいます。今後のチケットでの性能を見積もるには、より後の期間をホールドアウトにします。
 
-Run the same **regression set** before each release and add cases as you discover failures. For example, add yesterday’s ticket where the model mixed up two stores. It is worth checking on every change. Once the team has examined these failures and revised the prompt in response, those examples are familiar. Use previously unseen tickets for the final estimate.
+リリースのたびに同じ**回帰セット**を実行し、失敗が見つかったらケースを追加します。たとえば、モデルが2つの店舗を取り違えた昨日のチケットを足します。これは変更のたびに確かめる価値があります。ただし、チームがその失敗を調べてプロンプトを直したあとでは、それらの例はもう見慣れたものです。最終的な見積もりには、まだ見ていないチケットを使います。
 
-```{.text .ascii-diagram role="img" aria-label="Revise the prompt on development data and rerun regressions. Use the holdout only after fixing both variants and the criterion. Test both on the same records."}
-Split tickets by group, keeping near-duplicates together
+```{.text .ascii-diagram role="img" aria-label="開発用データでプロンプトを直し、回帰チェックを再実行する。ホールドアウトは両方の候補と基準を固定してから使う。両方を同じ記録でテストする。"}
+チケットをグループ単位で分ける（ほぼ重複するものは同じ側へ）
   |
-  +--> Development: revise the prompt <---+
-  |          |                            |
-  |          v                            |
-  |    Regression checks pass? ----- no --+
-  |          |
-  |          v yes
-  |    Freeze both prompts (A and B) and the success criterion
-  |          |
-  v          v
-Holdout --> compare A and B on the same tickets
+  +--> ホールドアウト: 固定するまで使わない
+  |
+  v
++--> 開発用: プロンプトを直す
+|      |
+|      v
+|    回帰チェックに通るか？
+|      |
++------+ いいえ
+       |
+       v はい
+     両方のプロンプト（A と B）と成功の基準を固定する
+       |
+       v
+     ホールドアウトの同じチケットで A と B を比べる
 ```
 
-**Paired comparison.** Run both versions on the same records with identical model and settings. Decide how to count unparseable answers beforehand. Here they count as errors. The following numbers illustrate 100 independent records. Each record contributes to exactly one row. To find the total for a version, add the rows where it was right.
+**ペア比較。** 両方の版を、同じモデルと設定で、同じ記録に対して実行します。パースできない答えをどう数えるかは前もって決めておきます。ここでは誤りとして数えます。次の数字は、独立した100件の記録での例です。各記録はちょうど1つの行に入ります。ある版の合計を出すには、その版が正しかった行を足します。
 
-| Outcome on the same record | Records | Change in correct answers |
+| 同じ記録での結果 | 記録数 | 正解数の変化 |
 | --- | ---: | ---: |
-| Both right | 70 | 0 |
-| Both wrong | 10 | 0 |
-| New version fixed an answer | 15 | +15 |
-| New version introduced an error | 5 | −5 |
+| 両方とも正しい | 70 | 0 |
+| 両方とも誤り | 10 | 0 |
+| 新しい版が答えを直した | 15 | +15 |
+| 新しい版が誤りを生んだ | 5 | −5 |
 
-The old version got 75 right and the new one got 85 right. Accuracy rose from 75% to 85%, a gain of **10 percentage points**. For moderation, examine the five new errors separately. An increase in false approvals can violate an [acceptance criterion](#task-acceptance) even when average accuracy improves.
+古い版は75件、新しい版は85件正解しました。正解率は75%から85%に上がり、**10ポイント**の改善です。モデレーションなら、新しく生まれた5件の誤りを別に調べてください。平均の正解率が上がっても、誤った承認が増えれば[受け入れ条件](#task-acceptance)を破ることがあります。
 
-**First steps · 2/5** · [Trace the missing passage →](#rag-evidence)
+**最初の一歩 · 2/5** · [欠けている一節をたどる →](#rag-evidence)
 
-### Evaluating the evaluation {#eval-verifier-quality}
+### 評価そのものを評価する {#eval-verifier-quality}
 
-A high score is meaningful only if the tests distinguish the promised behavior from something that merely resembles it. Sample accepted and rejected solutions, write down what the task promised, and check each solution against the promise independently of the score. Look for two failure modes. A correct implementation may have been rejected because of an unstated constraint on its internals. A broken one may have passed because all tests missed the same input combination. [One order number in two stores](#agent-independent-verification)
+高いスコアに意味があるのは、約束した振る舞いと、それに似ているだけのものをテストが見分けられる場合だけです。合格した解答と不合格の解答を抜き出し、タスクが何を約束していたかを書き出して、スコアとは別に各解答をその約束と照らし合わせます。探すべき失敗は2種類あります。正しい実装が、内部についての書かれていない制約のせいで不合格になっているかもしれません。壊れた実装が、どのテストも同じ入力の組み合わせを見落としていたせいで合格しているかもしれません。[2つの店舗にある1つの注文番号](#agent-independent-verification)
 
-This applies to public benchmarks as well. In an audit of the public portion of SWE-bench Pro (731 tasks), the authors estimated that about 30% of tasks were problematic, citing issues such as overly strict tests and requirements difficult to infer from the task statement. That estimate applies to the dataset studied. For your own suite, examine specific cases and record the specification, test, and environment versions. If only the verifier changes, rescore the saved solutions and report which scores moved and why. [SWE-bench Pro audit](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)
+これは公開ベンチマークにも当てはまります。SWE-bench Pro の公開部分（731タスク）の監査で、著者らはタスクの約30%に問題があると見積もりました。厳しすぎるテストや、タスクの説明から読み取りにくい要件などが理由として挙げられています。この見積もりは調べたデータセットについてのものです。自分のテスト群では、具体的なケースを調べ、仕様、テスト、環境のバージョンを記録してください。検証器だけが変わったなら、保存した解答を採点し直し、どのスコアがなぜ動いたかを報告します。[SWE-bench Pro の監査](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)
 
-!!! analogy "Everyday analogy"
-    If a scale gives an unexpected weight for a parcel, check the scale as well as the parcel. Try known weights, including two together: the scale might work for a light load and fail for a heavier one. In an evaluation suite, implementations with known behavior play the part of those weights.
+!!! analogy "身近なたとえ"
+    はかりが小包の重さを思いがけない値で示したら、小包だけでなくはかりも確かめます。重さのわかっているおもりを載せてみます。2つ一緒にも載せてみましょう。軽いものなら正しく量れても、重いものだと狂うかもしれないからです。評価のテスト群では、振る舞いのわかっている実装がこのおもりの役をします。
 
-Reference answers and an analysis of discrepancies are enough for this comparison. If a release decision depends on the size of the gain, [estimate uncertainty](#eval-statistics). For open-ended answers, give the judge [explicit scoring criteria](#53-eval-rubrics).
+この比較には、参照解答と食い違いの分析があれば十分です。リリースの判断が改善の大きさにかかっているなら、[不確かさを見積もってください](#eval-statistics)。自由回答の答えには、評価役のモデルに[はっきりした採点基準](#53-eval-rubrics)を渡します。
 
-### Types of evaluation {#53-eval-types}
+### 評価の種類 {#53-eval-types}
 
-| Type | Method | When to use it | Everyday example |
+| 種類 | 方法 | 使いどころ | 身近な例 |
 | --- | --- | --- | --- |
-| **Exact match** | Require equality with the reference | Classification, fact extraction | A multiple-choice test whose correct answer is B |
-| **NLP metrics** (BLEU, ROUGE, token F1) | Compare words or token sequences with a reference | Summarization, translation, extraction | “Returns are allowed” and “Returns are not allowed” share several words despite opposite meanings |
-| **Code execution** | Run generated code against tests | Code generation | A program must pass its unit tests |
-| **LLM-as-a-judge** | Another model evaluates the answer | Open questions, writing quality | An editor reviews a reporter’s story |
-| **Human evaluation** | People assess answers | Final validation and disputed cases | A focus group tests a product |
+| **完全一致** | 参照解答と一致することを求める | 分類、事実の抽出 | 正解が B の選択式テスト |
+| **NLP の指標**（BLEU、ROUGE、トークン F1） | 単語やトークン列を参照解答と比べる | 要約、翻訳、抽出 | 「返品できます」と「返品できません」は意味が逆なのに、多くの語が共通する |
+| **コードの実行** | 生成したコードをテストに通す | コード生成 | プログラムが単体テストに通らなければならない |
+| **LLM-as-a-judge** | 別のモデルが答えを評価する | 自由回答の質問、文章の質 | 編集者が記者の記事を見る |
+| **人による評価** | 人が答えを評価する | 最終確認と判断が割れるケース | フォーカスグループが製品を試す |
 
 ### LLM-as-a-Judge {#53-llm-as-judge}
 
-To evaluate a model’s answer, you can give Chat GPT or Claude the original question, the answer, and the assessment criteria. Ask the judge to apply those criteria and explain its rating. You can also use this approach to compare answers from the same model under different prompts.
+モデルの答えを評価するには、ChatGPT や Claude に元の質問、答え、評価の基準を渡します。評価役（ジャッジ）にその基準を当てはめさせ、評価の理由を説明させます。同じモデルの、異なるプロンプトでの答えを比べるのにも使えます。
 
-**Pitfalls**
+**落とし穴**
 
-- **Length bias.** Model judges may prefer longer, more detailed answers even when a shorter answer is better.
-- **Position bias.** A judge may favor the first or second answer regardless of quality. Across a set of pairs, randomize whose answer appears first. If release depends on a particular comparison, present that pair in both orders. Have a person review it if the winner changes.
-- **Self-preference.** A judge may favor answers generated by a model from its own family.
+- **長さのバイアス。** 評価役のモデルは、短い答えのほうが良い場合でも、長く詳しい答えを好むことがあります。
+- **位置のバイアス。** 評価役は、質に関係なく1番目か2番目の答えをひいきすることがあります。ペアの集まり全体で、どちらの答えを先に置くかをランダムにします。リリースが特定の比較にかかっているなら、そのペアを両方の順番で見せます。勝者が入れ替わるなら人に確認してもらいます。
+- **自己びいき。** 評価役は、自分と同じ系統のモデルが生成した答えをひいきすることがあります。
 
-### Building an evaluation pipeline {#53-eval-practice}
+### 評価の仕組みを作る {#53-eval-practice}
 
-1. **Collect labeled examples** with expected answers. Include common and borderline cases, empty input, and critical failure types. Choose the sample size according to the precision you need and the frequency of rare cases.
-2. **Define metrics.** What matters for this task: accuracy, recall, style, or speed?
-3. **Automate the run.** Write a script that processes the examples and calculates the metrics. Keep the results.
-4. **Save the baseline results.** After changing the prompt or model, rerun the same cases and compare the answers in pairs.
-5. **Keep confirmed failures** in a regression set. After tuning a fix on a known case, check generalization on separate held-out examples.
+1. **ラベル付きの例を集める。** 期待する答えを付けます。よくあるケースと境界のケース、空の入力、重大な失敗の種類を含めます。サンプル数は、必要な精度とまれなケースの頻度に合わせて決めます。
+2. **指標を決める。** このタスクで大事なのは何でしょうか。正確さ、再現率、文体、速さのどれですか。
+3. **実行を自動化する。** 例を処理して指標を計算するスクリプトを書きます。結果は残しておきます。
+4. **基準となる結果を保存する。** プロンプトやモデルを変えたら、同じケースを実行し直し、答えをペアで比べます。
+5. **確認された失敗は回帰セットに残す。** 既知のケースで修正を調整したら、別のホールドアウトの例で一般化できているかを確かめます。
 
 ## 54. Lost in the Middle {#54-lost-in-middle}
 
-In *Lost in the Middle*, the researchers shifted the position of a relevant document in question answering and of a key–value pair in retrieval. For several models, accuracy fell when the needed information appeared in the middle of a long input. The effect varied by task and model. These measurements describe answer accuracy. They do not establish a causal mechanism at the level of individual attention heads. [Liu et al., Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/)
+*Lost in the Middle* では、研究者たちが質問応答で関連する文書の位置を、検索ではキーと値のペアの位置をずらしました。いくつかのモデルで、必要な情報が長い入力の真ん中にあると正確さが下がりました。効果の大きさはタスクとモデルによって違いました。これらの測定は答えの正確さについてのものです。個々のアテンションヘッドの水準での因果的な仕組みを示したわけではありません。[Liu ほか、Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/)
 
-**Testing your own RAG pipeline.** Take a question with a known answer and a set of documents where only one contains it. Move that document to the beginning, middle, and end, keeping the question in the same place. Repeat for several questions and context lengths. Check that each variant fits in the window, then compare accuracy by position. Where to put a classifier instruction needs a [separate experiment](#2).
+**自分の RAG パイプラインで試す。** 答えのわかっている質問と、そのうち1つだけが答えを含む文書の集まりを用意します。質問の位置は変えずに、その文書を先頭、真ん中、末尾へと動かします。いくつかの質問とコンテキストの長さで繰り返します。各パターンがウィンドウに収まることを確かめてから、位置ごとの正確さを比べます。分類器の指示をどこに置くかは[別の実験](#2)が必要です。
 
 ---
 
-## 55. Prompt chaining and task decomposition {#55-prompt-chaining}
+## 55. プロンプトチェーンとタスクの分解 {#55-prompt-chaining}
 
-Prompt chaining breaks a complex task into **a sequence of simpler steps**, each handled by a separate model call. The output of one becomes input to the next.
+プロンプトチェーンは、複雑なタスクを**単純なステップの並び**に分け、それぞれを別々のモデル呼び出しで処理します。1つの出力が次の入力になります。
 
-!!! analogy "Everyday analogy"
-    One person measures a window for curtains, another cuts the fabric, and a third hems it. If the first person swaps height and width, the rest can do their jobs perfectly and still produce curtains that don’t fit. Checking the measurements before cutting saves work, but takes time of its own.
+!!! analogy "身近なたとえ"
+    カーテンを作るのに、1人が窓を測り、別の人が布を切り、3人目がすそを縫います。最初の人が高さと幅を取り違えたら、残りの2人が完璧に仕事をしても、合わないカーテンができあがります。切る前に寸法を確かめれば手戻りは減りますが、その確認にも時間がかかります。
 
-What separate steps give you
+ステップを分けると得られるもの
 
-- **An intermediate result to check.** For example, compare extracted numbers with the source before writing a summary.
-- **Check each step separately.** If step 3 produces the wrong result, check its input against the expected value. If the error came from upstream, work back to the first discrepancy. Fix it and rerun the entire chain.
-- **A choice of models.** Use a less expensive model for simple stages and a stronger one for difficult stages.
-- **Validation between steps.** Check format, quality, or safety before sending the result onward.
+- **確かめられる途中結果。** たとえば、要約を書く前に、抽出した数字を元の資料と比べます。
+- **ステップごとの確認。** ステップ3の結果が間違っていたら、その入力を期待値と比べます。誤りが上流から来ているなら、最初の食い違いまでさかのぼります。それを直してから、チェーン全体を実行し直します。
+- **モデルの選択肢。** 単純な段階には安いモデルを、難しい段階には強いモデルを使います。
+- **ステップ間の検証。** 結果を先に送る前に、形式、質、安全性を確かめます。
 
-### Common patterns {#55-patterns}
+### よくあるパターン {#55-patterns}
 
-| Pattern | How it works | Example |
+| パターン | 仕組み | 例 |
 | --- | --- | --- |
-| **Sequential chain** | Steps run in order | Extract data → classify → compose an answer |
-| **Conditional chain** | A result determines the next step | Detect language → translate if Russian → classify |
-| **Parallel chain** | Run independent steps concurrently, then combine results | Sentiment analysis + entity extraction → final report |
-| **Iterative chain** | Repeat a step with feedback | Generate → check → regenerate if needed |
+| **順次チェーン** | ステップを順番に実行する | データを抽出 → 分類 → 答えを作る |
+| **条件付きチェーン** | 結果によって次のステップが決まる | 言語を判定 → ロシア語なら翻訳 → 分類 |
+| **並列チェーン** | 独立したステップを同時に実行し、結果をまとめる | 感情分析 + 固有表現の抽出 → 最終レポート |
+| **反復チェーン** | フィードバックを受けてステップを繰り返す | 生成 → 確認 → 必要なら再生成 |
 
-### Map-reduce for long documents {#55-map-reduce}
+### 長い文書のための map-reduce {#55-map-reduce}
 
-If a document exceeds the [context window](#11-context-window){.term-link}, one option is map-reduce:
+文書が[コンテキストウィンドウ](#11-context-window){.term-link}に収まらないときの選択肢の1つが map-reduce です。
 
-1. **Split:** divide the document into chunks that fit.
-2. **Map:** process each chunk in a separate call, potentially in parallel.
-3. **Reduce:** aggregate the intermediate results with a final prompt.
+1. **分割（split）：** 文書を、収まる大きさのチャンクに分けます。
+2. **map：** 各チャンクを別々の呼び出しで処理します。並列にもできます。
+3. **reduce：** 最後のプロンプトで途中結果をまとめます。
 
 ```text
 chapters → summarize each chapter with clause references → do the summaries fit together?
@@ -186,35 +191,35 @@ chapters → summarize each chapter with clause references → do the summaries 
                                                 └─ no  → summarize groups and repeat
 ```
 
-!!! analogy "Everyday analogy"
-    To count mentions of “budget” in a 500-page report, give each reader a different set of pages and have them count the mentions on those pages (map). Then add the counts (reduce). The readers can work in parallel. If you also need to explain an overrun, the final step has to connect explanations from different chapters.
+!!! analogy "身近なたとえ"
+    500ページの報告書で「予算」という語が何回出てくるかを数えるには、読み手ごとに別々のページを割り当て、そのページの中で数えてもらいます（map）。そのあと数を足し合わせます（reduce）。読み手は並行して作業できます。予算超過の理由も説明する必要があるなら、最後のステップで別々の章の説明をつなぎ合わせなければなりません。
 
-Even chapter summaries may not fit into a single request for a large book. Combine them in levels, reserving room for each result. If a contract states a rule at the beginning and an exception in an appendix, independent summaries can lose that relationship. Retain source references, test questions that span chunks, and budget for both time and calls.
+大きな本では、章ごとの要約でさえ1回のリクエストに収まらないことがあります。段階的にまとめ、それぞれの結果のための余裕を残しておきます。契約書が冒頭でルールを述べ、付録で例外を述べているなら、独立に作った要約はその関係を失うことがあります。出典への参照を残し、チャンクをまたぐ質問でテストし、時間と呼び出し回数の両方に予算を見込んでください。
 
 ---
 
-## 56. Token economics {#56-token-economics}
+## 56. トークンの経済学 {#56-token-economics}
 
-Application costs depend on rates, input and response length, cache hits, and repeat calls. A useful comparison is cost per successfully completed task.
+アプリケーションのコストは、料金、入力と応答の長さ、キャッシュのヒット、繰り返しの呼び出しで決まります。比べるのに役立つのは、タスクを1件うまく終えるあたりのコストです。
 
-### Ways to manage cost {#56-cost-optimization}
+### コストを抑える方法 {#56-cost-optimization}
 
-Calculate input and output charges separately using the chosen model’s rates. If cached input or reasoning tokens are accounted for separately, use the API’s usage breakdown.
+選んだモデルの料金で、入力と出力の料金を別々に計算します。キャッシュされた入力や推論トークンが別に計上されるなら、API の使用量の内訳を使います。
 
-| What to change | What affects the cost | What else to check |
+| 変えるもの | コストに効くもの | ほかに確かめること |
 | --- | --- | --- |
-| Cache the shared prefix | Part of the input may use a different rate | Cache hit rate |
-| Model or processing mode | Price per unit of work | Accuracy and retries |
-| Asynchronous batch | The service may charge a different rate | Time to completion |
-| Prompt and answer length | Number of billable tokens | Whether required information survives |
-| Response format | Keys and syntax add tokens, but short fields may replace lengthy prose | Token count for the same content |
-| Generation limit | Caps usage for one call | Truncations and the cost of retries |
+| 共通のプレフィックスをキャッシュする | 入力の一部に別の料金が適用されることがある | キャッシュのヒット率 |
+| モデルや処理モード | 作業量あたりの価格 | 正確さとやり直し |
+| 非同期のバッチ | 別の料金が適用されることがある | 完了までの時間 |
+| プロンプトと答えの長さ | 課金されるトークンの数 | 必要な情報が残っているか |
+| 応答の形式 | キーや構文でトークンが増えるが、短いフィールドが長い文章の代わりになることもある | 同じ内容でのトークン数 |
+| 生成の上限 | 1回の呼び出しの使用量に上限をかける | 途中で切れた答えと、やり直しのコスト |
 
-**Before you start.** Use `llama-tokenize` from llama.cpp and the [Q6_K model file](#prompt-order-reproduction). In the model directory run `llama-tokenize -m Qwen3.5-4B-Q6_K.gguf --no-bos --ids -p 'Approved'`. In a `sh` shell, repeat the command with `'{"status":"Approved"}'` as the last argument. Compare the lengths of the ID lists. No server is needed.
+**始める前に。** llama.cpp の `llama-tokenize` と [Q6_K のモデルファイル](#prompt-order-reproduction)を使います。モデルのディレクトリで `llama-tokenize -m Qwen3.5-4B-Q6_K.gguf --no-bos --ids -p 'Approved'` を実行します。`sh` シェルで、最後の引数を `'{"status":"Approved"}'` にしてコマンドを繰り返します。ID のリストの長さを比べてください。サーバーは要りません。
 
-**Counting example.** For a single status, the Qwen3.5-4B tokenizer from `Qwen3.5-4B-Q6_K.gguf` counts one token for `Approved` and five for `{"status":"Approved"}`. These counts exclude the chat template. Here the key and syntax add four tokens. A compact set of fields could use fewer tokens than a multi-line explanation.
+**数えてみた例。** ステータス1つについて、`Qwen3.5-4B-Q6_K.gguf` に入っている Qwen3.5-4B のトークナイザーは、`Approved` を1トークン、`{"status":"Approved"}` を5トークンと数えます。この数にチャットテンプレートは含まれていません。ここではキーと構文で4トークン増えています。コンパクトなフィールドの組なら、何行もの説明よりトークンが少なくて済むことがあります。
 
-**Estimating the cost of a request**
+**リクエストのコストを見積もる**
 
 ```
 Cost = (input_tokens × input_price) + (output_tokens × output_price)
@@ -229,79 +234,79 @@ Illustrative rates invented for this calculation (per million tokens):
   10,000 such requests per day = $100 per day = $3,000 over 30 days
 ```
 
-Compare cost per solved case when [switching models](#57-model-selection), [splitting a request into steps](#55-prompt-chaining) or [caching the prefix](#37-prompt-caching). Measure accuracy again for each variant.
+[モデルを切り替える](#57-model-selection)とき、[リクエストをステップに分ける](#55-prompt-chaining)とき、[プレフィックスをキャッシュする](#37-prompt-caching)ときは、解けたケース1件あたりのコストで比べます。それぞれのパターンで正確さも測り直してください。
 
 ---
 
-## 57. Choosing a model for the task {#57-model-selection}
+## 57. タスクに合ったモデルを選ぶ {#57-model-selection}
 
-Using the most capable model for every request can add cost and latency without improving task quality. Choose the model by measuring the trade-offs that matter to your application.
+すべてのリクエストに最も高性能なモデルを使うと、タスクの質は上がらないまま、コストとレイテンシだけが増えることがあります。アプリケーションにとって大事なトレードオフを測って、モデルを選びましょう。
 
-### A decision framework {#57-decision-framework}
+### 判断の枠組み {#57-decision-framework}
 
-| What to compare | How to compare candidate models |
+| 比べるもの | 候補のモデルの比べ方 |
 | --- | --- |
-| Quality | Use the same requests, reference answers, and acceptance criteria. Inspect errors by task category. |
-| Cost | For an API, count cost per completed task, including retries. For local inference, account for hardware, utilization, and maintenance. |
-| Latency | Measure time to first token and complete answer at target lengths and load. |
-| Privacy and availability | Trace data through services and logs. Check API quotas or the availability of local compute. |
-| Adaptation | Check the tools supported by the exact version: instructions, adapters, fine-tuning, and tool calls. |
+| 質 | 同じリクエスト、参照解答、受け入れ条件を使います。タスクの種類ごとに誤りを調べます。 |
+| コスト | API なら、やり直しを含めて完了したタスク1件あたりのコストを数えます。ローカルの推論なら、ハードウェア、稼働率、保守を考えに入れます。 |
+| レイテンシ | 想定する長さと負荷で、最初のトークンまでの時間と、答え全体までの時間を測ります。 |
+| プライバシーと可用性 | サービスやログの中でデータがどこを通るかをたどります。API のクォータや、ローカルの計算資源が使えるかを確かめます。 |
+| 適応 | その正確なバージョンが対応する手段を確かめます。指示、アダプター、ファインチューニング、ツール呼び出しなどです。 |
 
-**Trying a cascade**
+**カスケードを試す**
 
-1. Start with a fast, inexpensive model.
-2. Measure task quality with [evals](#53-evals){.term-link}.
-3. If quality falls short, try a more capable model.
-4. Production systems often use **routing**: send simpler requests to a small model and harder requests to a larger one.
-
----
-
-## 58. Prompt versioning and lifecycle {#58-prompt-versioning}
-
-Treat a production prompt like code. It evolves, and a change can introduce regressions. Versions let you roll back, identify the edit that caused a problem, run A/B comparisons, and coordinate work across a team.
-
-### Prompt registries and CI/CD {#58-prompt-registry}
-
-A **prompt registry** stores prompts centrally along with metadata:
-
-- **Version:** v1.0, v1.1, v2.0, and so on.
-- **Author and date:** who changed it and when.
-- **Change log:** what changed and why.
-- **Eval results:** quality metrics for each version.
-- **Model:** the model the prompt was designed for.
-
-**Using evals in a release.** Run a paired comparison on the [release regression set](#eval-paired-holdout) for each candidate prompt. Define the allowed accuracy change and maximum critical-error rate beforehand. For example, a confirmed disclosure of another store’s order blocks release even if average accuracy improves. Account for uncertainty and sample size: seeing no errors in ten requests says little about a rare failure. Save the versions, new error examples, and reason for the decision. After CI, continue to [checks on real traffic](#production-rollout).
-
-!!! analogy "Everyday analogy"
-    Before fitting a part, a factory worker checks its diameter with a gauge. An oversized part gets set aside. A crack inside the metal can still slip through. Prompt evaluations before a rollout catch the kinds of failures their checks cover.
-
-A model name can be a moving alias or a specific snapshot. Record the actual revision returned when available. Before switching, compare old and new configurations on the same examples for errors, latency, and cost.
-
-**Tools.** Examples include PromptLayer, LangSmith, Braintrust, or Git plus your own evaluation scripts.
+1. 速くて安いモデルから始めます。
+2. [評価](#53-evals){.term-link}でタスクの質を測ります。
+3. 質が足りなければ、より高性能なモデルを試します。
+4. 本番のシステムでは**ルーティング**がよく使われます。単純なリクエストは小さいモデルへ、難しいリクエストは大きいモデルへ送ります。
 
 ---
 
-## 59. Error handling and fallback strategies {#59-error-handling}
+## 58. プロンプトのバージョン管理とライフサイクル {#58-prompt-versioning}
 
-A customer sees “Could not retrieve order status.” To decide what to do next, the application must know where the request failed and whether the service already carried out the operation.
+本番のプロンプトはコードと同じように扱いましょう。プロンプトは変わっていくもので、変更が回帰を生むことがあります。バージョンがあれば、元に戻す、問題を起こした編集を突き止める、A/B 比較を行う、チームで作業を調整する、といったことができます。
 
-### When to retry and what to tell the user {#59-retry-patterns}
+### プロンプトレジストリと CI/CD {#58-prompt-registry}
 
-| What happened | What the application does |
+**プロンプトレジストリ**は、プロンプトをメタデータとともに一か所で保管します。
+
+- **バージョン：** v1.0、v1.1、v2.0 など。
+- **作成者と日付：** 誰がいつ変えたか。
+- **変更履歴：** 何をなぜ変えたか。
+- **評価の結果：** バージョンごとの質の指標。
+- **モデル：** そのプロンプトが想定しているモデル。
+
+**リリースで評価を使う。** 候補のプロンプトごとに、[リリース用の回帰セット](#eval-paired-holdout)でペア比較を行います。許容する正解率の変化と、重大な誤りの率の上限を前もって決めておきます。たとえば、別の店舗の注文を開示してしまったことが確認されたら、平均の正解率が上がっていてもリリースを止めます。不確かさとサンプル数も考えに入れてください。10件のリクエストで誤りがなかったとしても、まれな失敗についてはほとんど何もわかりません。バージョン、新しい誤りの例、判断の理由を保存します。CI のあとは、[実際のトラフィックでの確認](#production-rollout)に進みます。
+
+!!! analogy "身近なたとえ"
+    工場の作業員は、部品を取り付ける前にゲージで直径を確かめます。大きすぎる部品は脇によけます。それでも金属の内部のひびは見逃されることがあります。ロールアウト前のプロンプトの評価が捕まえられるのは、そのチェックが対象にしている種類の失敗です。
+
+モデル名は、動いていく別名のこともあれば、特定のスナップショットのこともあります。返ってきた実際のリビジョンがわかるなら記録してください。切り替える前に、古い構成と新しい構成を同じ例で比べ、誤り、レイテンシ、コストを確かめます。
+
+**ツール。** PromptLayer、LangSmith、Braintrust、あるいは Git と自作の評価スクリプトの組み合わせなどがあります。
+
+---
+
+## 59. エラー処理とフォールバックの戦略 {#59-error-handling}
+
+顧客に “Could not retrieve order status.”（注文ステータスを取得できませんでした）と表示されました。次にどうするかを決めるには、リクエストがどこで失敗したのか、サービスがすでにその操作を実行したのかを、アプリケーションが知っている必要があります。
+
+### いつやり直し、ユーザーに何を伝えるか {#59-retry-patterns}
+
+| 起きたこと | アプリケーションがすること |
 | --- | --- |
-| The service temporarily rate-limited requests | Honor `Retry-After` when supplied. Increase the delay between attempts and add jitter so clients don’t all return at once. Limit both the number of attempts and total wait. |
-| Paid quota exhausted, invalid key, or access denied | End the request with a clear message. Retrying under the same conditions won’t fix the cause. For some APIs, inspect the body of a 429 response to distinguish causes. |
-| Timeout after sending a command | A read can be retried within budget. Before repeating a write, check the operation result by ID or use the service’s idempotency key. [Ticket example](#tool-idempotency) |
-| Truncated or schema-invalid answer | Inspect the stop reason and validate the object. A bounded regeneration attempt may fix a formatting error. |
-| Plausible answer, questionable order status | Verify the store, number, and status against the system of record. A regex checks number format. Agreement between models cannot establish that the order exists. Report if the source is unavailable. |
-| Model refusal | Return the product’s specified response. If the task is genuinely ambiguous, ask for clarification. A justified refusal ends this branch. |
-| Primary service unavailable | Use a tested fallback only if it is approved for the data and operations and supports the required contract. Otherwise report temporary unavailability. |
+| サービスが一時的にリクエストのレートを制限した | `Retry-After` が返されたら従います。試行の間隔を伸ばし、ジッターを加えて、クライアントが一斉に戻ってこないようにします。試行回数と待ち時間の合計の両方に上限を設けます。 |
+| 有料のクォータを使い切った、キーが無効、またはアクセスが拒否された | わかりやすいメッセージでリクエストを終えます。同じ条件でやり直しても原因は直りません。API によっては、429 応答の本文を見て原因を区別します。 |
+| コマンドを送ったあとのタイムアウト | 読み取りなら予算の範囲でやり直せます。書き込みを繰り返す前に、ID で操作の結果を確かめるか、サービスの冪等キーを使います。[チケットの例](#tool-idempotency) |
+| 途中で切れた答え、またはスキーマに合わない答え | 停止の理由を調べ、オブジェクトを検証します。回数を限った再生成で形式の誤りが直ることがあります。 |
+| もっともらしい答えだが、注文ステータスが疑わしい | 店舗、番号、ステータスを正式な記録と照らし合わせます。正規表現で確かめられるのは番号の形式です。モデル同士の答えが一致しても、注文が存在することは確かめられません。元のデータが使えないときはそう伝えます。 |
+| モデルが拒否した | 製品として決めてある応答を返します。タスクが本当にあいまいなら、確認の質問をします。正当な拒否なら、この分岐はそこで終わりです。 |
+| メインのサービスが使えない | そのデータと操作について承認され、必要な契約を満たす、テスト済みのフォールバックがある場合だけ使います。なければ、一時的に使えないことを伝えます。 |
 
 ---
 
-### Observability after release {#observability-trace}
+### リリース後の可観測性 {#observability-trace}
 
-A model gave the wrong holding period for a pickup order. A **trace** connects the stages of one request through a common `trace_id`. Each stage (span) has its own `span_id`. Its `parent_span_id` identifies the stage that called it. The example uses abbreviated, fictional IDs.
+ある受け取り注文について、モデルが間違った保管期間を答えました。**トレース**は、1つのリクエストの各段階を共通の `trace_id` で結びつけます。各段階（スパン）には固有の `span_id` があります。`parent_span_id` は、その段階を呼び出した段階を示します。例の ID は短くした架空のものです。
 
 | trace_id | span_id | parent_span_id | ms |
 | --- | --- | --- | ---: |
@@ -310,42 +315,42 @@ A model gave the wrong holding period for a pickup order. A **trace** connects t
 | ex-42 | s3 | s1 | 310 |
 | ex-42 | s4 | s1 | 8 |
 
-Span `s1` covers the entire request. All three child spans point to it. The longest is `s3`. Its 310 ms are already included in the parent’s 360 ms. To find the cause of the wrong answer, inspect the details of each stage.
+スパン `s1` はリクエスト全体を表します。3つの子スパンはすべてこれを指しています。最も長いのは `s3` です。その 310 ms は、親の 360 ms にすでに含まれています。間違った答えの原因を探すには、各段階の詳細を調べます。
 
-- **s2. Retrieve policies.** The `lookup_policy` tool found `P1@v3` and `P2@v4` in index `i7`. Only `P1@v3` made it into the prompt.
-- **s3. Generation.** Prompt `pickup-v3`, model revision `m2`, 260 input and 18 output tokens. First token after 140 ms, normal completion.
-- **s4. Validate answer.** Schema passed. Source `P1@v3` gives courier delivery times, but the request concerns pickup. Sent for review.
+- **s2. ポリシーの取得。** `lookup_policy` ツールは、インデックス `i7` で `P1@v3` と `P2@v4` を見つけました。プロンプトに入ったのは `P1@v3` だけでした。
+- **s3. 生成。** プロンプト `pickup-v3`、モデルのリビジョン `m2`、入力260トークン、出力18トークン。最初のトークンは 140 ms 後で、正常に完了しました。
+- **s4. 答えの検証。** スキーマは通りました。出典の `P1@v3` は宅配の日数を示していますが、質問は店頭受け取りについてです。レビューに回されました。
 
-The model completed within the limit. The relevant passage `P2@v4` was found but disappeared while assembling context. Use the trace to reproduce document selection on anonymized data and [check the answer against the source](#rag-evidence). An HTTP 200 alone could not show this. In production, also record attempt IDs for retries. Keep only necessary attributes and define who can read traces and how long they are kept. [Traces, metrics, and logs in OpenTelemetry](https://opentelemetry.io/docs/concepts/observability-primer/)
+モデルは上限内で答えを終えました。関係のある一節 `P2@v4` は見つかっていたのに、コンテキストを組み立てる途中で消えていました。トレースを使って、匿名化したデータで文書の選ばれ方を再現し、[答えを出典と照らし合わせます](#rag-evidence)。HTTP 200 だけでは、このことはわかりませんでした。本番では、やり直しの試行 ID も記録します。必要な属性だけを残し、誰がトレースを読めるか、どのくらいの期間保管するかを決めておきます。[OpenTelemetry のトレース、メトリクス、ログ](https://opentelemetry.io/docs/concepts/observability-primer/)
 
-**Across many requests.** A higher 95th-percentile time to first token (p95 TTFT) means latency increased at the boundary of the slowest 5% of requests. A rising fraction of answers stopped by the token limit signals a completion problem. A falling fraction supported by the source on a labeled sample signals a quality problem. These measures have different denominators and causes. Compare them before and after release by model, prompt, and index version.
+**多数のリクエストを通して見る。** 最初のトークンまでの時間の95パーセンタイル（p95 TTFT）が上がったなら、最も遅い5%のリクエストの境目でレイテンシが増えたということです。トークンの上限で止まった答えの割合が増えるのは、答えを最後まで出せていない問題の兆しです。ラベル付きのサンプルで、出典に裏付けられた答えの割合が下がるのは、質の問題の兆しです。これらの指標は分母も原因も違います。モデル、プロンプト、インデックスのバージョンごとに、リリースの前後で比べてください。
 
-!!! analogy "Everyday analogy"
-    **A parcel tracking number.** For one parcel, you can see which depot accepted it, where it went, and where an address was mixed up. That is a trace. Across parcels, you can count late deliveries and wrong recipients. A faster truck won’t fix a parcel delivered on time to the wrong address.
+!!! analogy "身近なたとえ"
+    **荷物の追跡番号。** 1つの荷物について、どの営業所が受け付け、どこを通り、どこで住所が取り違えられたかがわかります。これがトレースです。たくさんの荷物を通して見れば、遅れた配達や宛先違いの件数を数えられます。速いトラックに替えても、時間どおりに違う宛先へ届いた荷物の問題は直りません。
 
-If you collect these traces with OpenTelemetry, [compare model and tool fields with the GenAI conventions](#otel-reference).
+これらのトレースを OpenTelemetry で集めているなら、[モデルとツールのフィールドを GenAI の規約と比べてください](#otel-reference)。
 
-### Rolling out a change and knowing when to roll back {#production-rollout}
+### 変更をロールアウトし、ロールバックの判断をする {#production-rollout}
 
-Suppose a new version answers order-status questions. In a **shadow deployment**, it receives copies of authorized requests, while customers still see the current version’s answer. The shadow reads data with notifications and writes disabled. Compare both answers with the record for the same store and number as it stood at request time.
+新しい版が注文ステータスの質問に答えるとします。**シャドーデプロイ**では、新しい版は許可されたリクエストのコピーを受け取りますが、顧客には今の版の答えが表示されたままです。シャドーは、通知と書き込みを無効にした状態でデータを読みます。両方の答えを、同じ店舗と番号の、リクエスト時点での記録と比べます。
 
-In a **canary deployment**, the new version serves a small, preselected share of real requests. Agree on stop criteria and minimum observations first. Confirmed disclosure of another store’s status, for example, halts rollout immediately. For cost and latency, wait for enough comparable requests. Track p95 and p99 for first token and full response, the fraction of verified statuses, and cost per successful request. Account for changes in the proportion of long requests.
+**カナリアデプロイ**では、新しい版が実際のリクエストのうち、前もって決めた小さな割合を受け持ちます。停止の基準と最低限の観測数を先に合意しておきます。たとえば、別の店舗のステータスを開示したことが確認されたら、すぐにロールアウトを止めます。コストとレイテンシについては、比べられるリクエストが十分に集まるまで待ちます。最初のトークンと応答全体それぞれの p95 と p99、確認済みのステータスの割合、成功したリクエスト1件あたりのコストを追います。長いリクエストの割合の変化も考えに入れてください。
 
-If a stop criterion triggers, route traffic back to a known compatible combination of prompt, model, and index. Repeat control requests to confirm that both correct answers and service performance have recovered.
+停止の基準に引っかかったら、プロンプト、モデル、インデックスの組み合わせのうち、互換性がわかっているものにトラフィックを戻します。確認用のリクエストを繰り返し、正しい答えとサービスの性能の両方が戻ったことを確かめます。
 
-If the agent requested a support ticket during the canary, check that operation separately. Look up its operation key in the log and match it against the support system. If the response was lost, keep the operation pending reconciliation until its outcome is confirmed. Close an existing ticket only if the service rules allow it and you have the required permissions. [Recovering an operation by its key](#agent-recovery)
+カナリアの間にエージェントがサポートチケットの作成を依頼していたら、その操作は別に確かめます。ログで操作キーを探し、サポートシステムと照らし合わせます。応答が失われていたら、結果が確認できるまで、その操作を照合待ちのままにしておきます。既存のチケットを閉じるのは、サービスのルールで許されていて、必要な権限がある場合だけです。[キーで操作を復旧する](#agent-recovery)
 
 ---
 
-## 60. MCP (Model Context Protocol) {#60-mcp}
+## 60. MCP（Model Context Protocol） {#60-mcp}
 
-MCP (Model Context Protocol) defines how an application exchanges messages with servers. A client can read a **resource** such as a document, supply arguments to a **prompt template**, or call a **tool** such as calendar search.
+MCP（Model Context Protocol）は、アプリケーションがサーバーとメッセージをやりとりする方法を定めています。クライアントは、文書のような**リソース**を読んだり、**プロンプトテンプレート**に引数を渡したり、カレンダー検索のような**ツール**を呼び出したりできます。
 
-### MCP architecture {#60-mcp-architecture}
+### MCP のアーキテクチャ {#60-mcp-architecture}
 
-- **Host:** an application such as an IDE or chat client. It creates clients, manages permissions, and determines which tools and data are available to the model.
-- **Client:** the host component that exchanges messages with one server. Each request carries the protocol version and supported client capabilities.
-- **Server:** provides advertised capabilities such as tools or resources. A server may serve clients from several hosts.
+- **ホスト：** IDE やチャットクライアントのようなアプリケーションです。クライアントを作り、権限を管理し、モデルがどのツールとデータを使えるかを決めます。
+- **クライアント：** 1つのサーバーとメッセージをやりとりする、ホストの構成要素です。各リクエストには、プロトコルのバージョンと、クライアントが対応する機能が含まれます。
+- **サーバー：** ツールやリソースのように、公開している機能を提供します。1つのサーバーが複数のホストのクライアントに応えることもあります。
 
 ```text
 User → Host (IDE or chat) ↔ model
@@ -353,14 +358,14 @@ User → Host (IDE or chat) ↔ model
                  └── Client B ↔ Server B (calendar)
 ```
 
-For example, the model proposes a calendar search. The host checks permission and sends the request to the calendar server through Client B. The server replies, and the host decides how much of the result to pass to the model. In the July 28, 2026 MCP specification, requests are self-contained. A server can advertise its capabilities in response to `server/discover`. [Architecture in the current MCP specification](https://modelcontextprotocol.io/specification/latest/architecture)
+たとえば、モデルがカレンダー検索を提案したとします。ホストは権限を確かめ、クライアント B を通してカレンダーのサーバーにリクエストを送ります。サーバーが応答し、ホストはその結果をどこまでモデルに渡すかを決めます。2026年7月28日版の MCP 仕様では、リクエストはそれだけで完結しています。サーバーは `server/discover` への応答で自分の機能を知らせることができます。[最新の MCP 仕様のアーキテクチャ](https://modelcontextprotocol.io/specification/latest/architecture)
 
-**Why this matters for prompt engineering**
+**プロンプトエンジニアリングにとっての意味**
 
-- **Standard operations.** A client can discover and invoke tools through common operations. Each server still needs a handler that turns a tool request into an operation on its service.
-- **Ecosystem.** Existing MCP servers connect to databases, GitHub, Slack, Google Drive, and file systems, among other services.
-- **Tool descriptions.** The host selects available tools and converts descriptions from the MCP server to the model’s tool-calling format. The [system prompt](#31-system-prompt) guides when the model proposes a call. The application checks permission to execute it.
+- **標準の操作。** クライアントは、共通の操作でツールを見つけて呼び出せます。それでも各サーバーには、ツールのリクエストを自分のサービスでの操作に変換するハンドラーが必要です。
+- **エコシステム。** 既存の MCP サーバーは、データベース、GitHub、Slack、Google Drive、ファイルシステムなどにつながります。
+- **ツールの説明。** ホストは使えるツールを選び、MCP サーバーから来た説明を、モデルのツール呼び出しの形式に変換します。モデルがいつ呼び出しを提案するかは[システムプロンプト](#31-system-prompt)が導きます。実行してよいかの権限はアプリケーションが確かめます。
 
-The integration owner decides whose authority a call uses, how permissions are checked, and what happens on failure. Test load and recovery against the selected service. [Permissions for an order lookup](#agent-tool-identity)
+呼び出しを誰の権限で行うか、権限をどう確かめるか、失敗したらどうするかは、連携の担当者が決めます。選んだサービスに対して、負荷と復旧をテストしてください。[注文の照会に必要な権限](#agent-tool-identity)
 
 ---

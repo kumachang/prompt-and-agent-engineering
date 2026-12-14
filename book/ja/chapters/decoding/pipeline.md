@@ -1,16 +1,16 @@
-# 1. How decoding works {#1}
+# 1. デコードの仕組み {#1}
 
-## 1.1 The generation pipeline {#11}
+## 1.1 生成のパイプライン {#11}
 
-At each step, the model returns **[logits](#logits){.term-link}**, scores for the candidate tokens. Three operations matter during generation:
+各ステップで、モデルは候補のトークンごとのスコアである **[ロジット](#logits){.term-link}** を返します。生成中に効いてくる操作は3つです。
 
-1. Apply biases and any configured score transformations, such as a repetition penalty.
-2. If a [grammar](#4-grammar-gbnf) is active, permit only a token compatible with the prefix already generated.
-3. Select the next token, update the state, and check the stopping conditions.
+1. バイアスと、繰り返しペナルティのような設定済みのスコア変換を適用する。
+2. [文法](#4-grammar-gbnf)が有効なら、すでに生成した書き出しと矛盾しないトークンだけを許す。
+3. 次のトークンを選び、状態を更新して、停止条件を確かめる。
 
-**Example of a mask.** Suppose a grammar permits a digit at this position. The mask excludes invalid continuations and the decoder chooses among the remaining tokens. Stages that need probabilities use softmax.
+**マスクの例。** ある位置で、文法が数字だけを許すとします。マスクは正しくない続きを除外し、デコーダーは残ったトークンの中から選びます。確率が必要な段階ではソフトマックスを使います。
 
-**Further study.** The llama.cpp common sampler can also check a single selected token first. If the grammar rejects it, the sampler restores the scores, applies a mask to the entire set and selects again. [Selection and resampling implementation](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/sampling.cpp)
+**発展。** llama.cpp の共通サンプラーは、先に選んだ1つのトークンだけを確かめることもできます。文法がそれを拒否すると、サンプラーはスコアを元に戻し、全体にマスクをかけて選び直します。[選択と再サンプリングの実装](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/sampling.cpp)
 
 ```text
 logits → ordinary filter chain and selection ─┐
@@ -19,27 +19,27 @@ logits → ordinary filter chain and selection ─┐
                                                        └─ rejected → apply the mask and select again
 ```
 
-The diagram shows validation after a candidate is proposed. If the mask is applied first, selection starts among valid continuations.
+この図は、候補が出たあとで検証する流れを示しています。先にマスクをかける場合は、最初から正しい続きの中で選ぶことになります。
 
-## 1.2 The sampler chain {#12-sampler-chain}
+## 1.2 サンプラーチェーン {#12-sampler-chain}
 
-In the revision examined here, the default ordinary chain has the following order. Names match the `--samplers` option.
+ここで調べたリビジョンでは、通常のチェーンの既定の順番は次のとおりです。名前は `--samplers` オプションと同じです。
 
 ```text
 penalties → dry → top_n_sigma → top_k → typ_p → top_p → min_p → xtc → temperature
 ```
 
-[Top-N-Sigma](#top-n-sigma) uses the spread of the logits. `typ_p` denotes typical sampling. Some stages have no effect at their default settings, for example DRY with a zero multiplier. The application can change the order, model settings can override values, and Mirostat uses a separate branch. [Default order and values](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/common.h#L235-L284)
+[Top-N-Sigma](#top-n-sigma) はロジットのばらつきを使います。`typ_p` は典型サンプリング（typical sampling）を表します。既定の設定では効果のない段階もあります。たとえば倍率が0の DRY です。アプリケーションは順番を変えられますし、モデルの設定が値を上書きすることもあります。Mirostat は別の経路を使います。[既定の順番と値](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/common.h#L235-L284)
 
-**Why does order matter?** Dividing by a positive temperature T preserves rank, so [top-K](#22-top-k) keeps the same candidates, all else equal. [Top-P](#23-top-p-nucleus-sampling) depends on cumulative probability. After candidates are removed, the remaining probabilities are normalized to sum to one.
+**なぜ順番が大事なのでしょうか？** 正の温度 T で割っても順位は変わりません。ほかの条件が同じなら、[top-K](#22-top-k) は同じ候補を残します。[Top-P](#23-top-p-nucleus-sampling) は累積確率に依存します。候補を除いたあと、残った確率は合計が1になるように正規化されます。
 
-Suppose probabilities are 0.60 and 0.40 at T = 1. Set top-P to 0.70 and compare two orders.
+T = 1 での確率が 0.60 と 0.40 だとします。top-P を 0.70 にして、2通りの順番を比べます。
 
-| First step | Second step | Survivors |
+| 1段目 | 2段目 | 残る候補 |
 | --- | --- | --- |
-| T = 0.25 changes probabilities to about 0.835 and 0.165 | The leader alone reaches 0.70 | One token |
-| Top-P = 0.70 needs both tokens because 0.60 < 0.70 | T = 0.25 changes the probabilities of the selected tokens | Two tokens |
+| T = 0.25 で確率はおよそ 0.835 と 0.165 になる | 先頭だけで 0.70 に届く | 1トークン |
+| 0.60 < 0.70 なので、Top-P = 0.70 には両方のトークンが要る | T = 0.25 で、選ばれたトークンの確率が変わる | 2トークン |
 
-Given the probabilities at T = 1, raise each to the power 1/T for the new temperature T > 0 and divide by the sum of those powers. At T = 0.25 the leader gets `0.6⁴ / (0.6⁴ + 0.4⁴) ≈ 0.835`.
+T = 1 での確率から新しい温度 T > 0 での確率を出すには、それぞれを 1/T 乗し、そのべき乗の合計で割ります。T = 0.25 では、先頭のトークンは `0.6⁴ / (0.6⁴ + 0.4⁴) ≈ 0.835` になります。
 
 ---

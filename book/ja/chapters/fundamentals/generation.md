@@ -1,28 +1,28 @@
-# How a model generates text {#ii}
+# モデルがテキストを生成する仕組み {#ii}
 
-## 13. Inference {#13-inference}
+## 13. 推論 {#13-inference}
 
-**Inference** means using a trained model. In ordinary generation the network runs a forward pass with fixed weights to produce logits for the next token. The decoder selects a token. If generation continues, the system appends that token to the sequence for the next step.
+**推論**とは、学習済みのモデルを使うことです。通常の生成では、ネットワークは重みを固定したまま順伝播（フォワードパス）を実行し、次のトークンのロジットを出します。デコーダーがトークンを1つ選びます。生成を続けるなら、システムはそのトークンを系列に追加して次のステップに進みます。
 
-**Two measures of inference performance**
+**推論の性能を測る2つの指標**
 
-- **[Latency](#15-latency-ttft-time-to-first-token){.term-link}** measures how long the answer takes.
-- **[Throughput](#16-throughput-tokenssec){.term-link}** measures how many tokens are generated per second.
+- **[レイテンシ](#15-latency-ttft-time-to-first-token){.term-link}**は、答えが返るまでにかかる時間を測ります。
+- **[スループット](#16-throughput-tokenssec){.term-link}**は、1秒あたりに生成されるトークン数を測ります。
 
 ---
 
-## 14. Prefill / Decode Phases {#14-prefill-decode-phases}
+## 14. プレフィルとデコードの段階 {#14-prefill-decode-phases}
 
-[Inference](#13-inference){.term-link} has two phases:
+[推論](#13-inference){.term-link}には2つの段階があります。
 
-**Prefill.** The server processes the available prompt and, for a model with a KV cache, stores keys and values. With a causal mask, it can compute several positions in parallel. Long inputs can be processed in chunks.
+**プレフィル。** サーバーは手元にあるプロンプトを処理し、KV キャッシュを持つモデルならキーとバリューを保存します。因果マスクがあれば、複数の位置を並列に計算できます。長い入力はいくつかのチャンクに分けて処理できます。
 
-**Decode.** After the first token is chosen, the model processes it with the saved KV cache and returns scores for the next one. This repeats one token at a time.
+**デコード。** 最初のトークンが選ばれると、モデルは保存した KV キャッシュを使ってそのトークンを処理し、次のトークンのスコアを返します。これを1トークンずつ繰り返します。
 
-!!! analogy "Everyday analogy"
-    During an exam, first you read the question and work out what it asks. Then you write the answer. These correspond roughly to prefill and decode.
+!!! analogy "身近なたとえ"
+    試験では、まず問題を読んで何を問われているかを理解します。それから答えを書きます。この2つがおおよそプレフィルとデコードに当たります。
 
-The diagram measures [TTFT](#15-latency-ttft-time-to-first-token) from sending a request to receiving the first token. It includes queueing, data transfer and prompt processing.
+図では、[TTFT](#15-latency-ttft-time-to-first-token) をリクエストを送ってから最初のトークンを受け取るまでとして測っています。そこには待ち行列、データの転送、プロンプトの処理が含まれます。
 
 ```text
 request → queue → prefill → first token → decode → token → … → last token
@@ -33,83 +33,83 @@ request → queue → prefill → first token → decode → token → … → l
 
 ---
 
-## 15. Latency / TTFT (Time to First Token) {#15-latency-ttft-time-to-first-token}
+## 15. レイテンシ / TTFT（最初のトークンまでの時間） {#15-latency-ttft-time-to-first-token}
 
-- **Latency** here is the elapsed time between the request and the complete response.
-- **TTFT** is the time until the first token arrives.
+- ここでの**レイテンシ**は、リクエストから応答が完了するまでの経過時間です。
+- **TTFT** は、最初のトークンが届くまでの時間です。
 
-**In practice.** Measure TTFT for short and long requests, with warm and cold caches. A growing queue can make even a short prompt feel slow.
-
----
-
-## 16. Throughput (tokens/sec) {#16-throughput-tokenssec}
-
-Distinguish the rate seen by one client from total server throughput. If each of four clients receives 25 tokens in one second, the server produced 100 output tokens per second. Report concurrency and count input and output tokens separately when comparing measurements.
-
-!!! analogy "Everyday analogy"
-    A store has four registers. Each serves one customer per minute. The store serves four customers per minute even though an individual transaction still takes a minute.
-
-**Connection to [quantization](#24-quantization-gguf-gptq-awq-exl2).** Quantization reduces weight storage. Its speed effect depends on hardware, format, and the compute kernels available.
+**実際には。** 短いリクエストと長いリクエストについて、キャッシュが温まっている状態と冷えている状態の両方で TTFT を測ってください。待ち行列が伸びると、短いプロンプトでも遅く感じることがあります。
 
 ---
 
-## 17. Batch Size / Continuous Batching {#17-batch-size-continuous-batching}
+## 16. スループット（トークン/秒） {#16-throughput-tokenssec}
 
-**Batch size** here counts requests that the server processes together at a given step.
+1つのクライアントから見た速度と、サーバー全体のスループットを区別してください。4つのクライアントがそれぞれ1秒に25トークンを受け取るなら、サーバーは1秒に100個の出力トークンを生成しています。測定値を比べるときは、同時実行数を報告し、入力トークンと出力トークンを分けて数えます。
 
-With **continuous batching**, a server can admit a new request while others are still running. Suppose there are two slots. Request A finishes after step 2, B takes five steps and C is waiting. A dot marks an idle slot.
+!!! analogy "身近なたとえ"
+    ある店にレジが4台あります。どのレジも1分に1人の客をさばきます。1回の会計には相変わらず1分かかりますが、店全体では1分に4人の客をさばけます。
 
-```{.text .ascii-diagram role="img" aria-label="With fixed batches C waits until step 6, after both A and B have finished. With continuous batching C takes A’s slot at step 3 while B is still running."}
-Step          1 2 3 4 5 6 7 8
+**[量子化](#24-quantization-gguf-gptq-awq-exl2)とのつながり。** 量子化は重みの保存に必要な容量を減らします。速度への効果は、ハードウェア、フォーマット、使える計算カーネルによって変わります。
 
-Fixed batches
-Slot 1        A A . . . C C C
-Slot 2        B B B B B . . .
+---
 
-Continuous batching
-Slot 1        A A C C C . . .
-Slot 2        B B B B B . . .
+## 17. バッチサイズ / 連続バッチ処理 {#17-batch-size-continuous-batching}
+
+ここでの**バッチサイズ**は、あるステップでサーバーがまとめて処理するリクエストの数です。
+
+**連続バッチ処理**では、ほかのリクエストの実行中でも、サーバーは新しいリクエストを受け入れられます。スロットが2つあるとしましょう。リクエスト A はステップ2で終わり、B は5ステップかかり、C は待っています。点は空いているスロットを表します。
+
+```{.text .ascii-diagram role="img" aria-label="固定バッチでは、C は A と B の両方が終わったあとのステップ6まで待つ。連続バッチ処理では、B がまだ動いている間に、C がステップ3で A のスロットを引き継ぐ。"}
+1 2 3 4 5 6 7 8   ステップ
+
+固定バッチ
+A A . . . C C C   スロット 1
+B B B B B . . .   スロット 2
+
+連続バッチ処理
+A A C C C . . .   スロット 1
+B B B B B . . .   スロット 2
 ```
 
-An **asynchronous Batch API** lets you submit, for example, 10,000 records for classification and retrieve the answers later. The server determines how to schedule the work.
+**非同期の Batch API** を使うと、たとえば分類したい10,000件のレコードを送っておき、あとで答えを受け取れます。作業をどう割り振るかはサーバーが決めます。
 
 ---
 
-## 18. Speculative Decoding {#18-speculative-decoding}
+## 18. 投機的デコーディング {#18-speculative-decoding}
 
-A small **draft model** quickly proposes several candidate tokens. A larger target model verifies the proposed tokens together in one pass.
+小さな**ドラフトモデル**が、候補のトークンをいくつかすばやく提案します。大きなターゲットモデルは、提案されたトークンを1回のパスでまとめて検証します。
 
-!!! analogy "Everyday analogy"
-    An assistant drafts a letter. You can scan and approve whole passages at once instead of dictating every word. When the draft goes wrong, you correct it at that point.
+!!! analogy "身近なたとえ"
+    アシスタントが手紙の下書きを作ります。あなたは1語ずつ口述する代わりに、段落ごとにざっと目を通して承認できます。下書きがおかしくなったら、その箇所で直します。
 
-With an exact acceptance and correction algorithm, the target model’s distribution is preserved. The speedup depends on draft cost and acceptance rate. If the target rejects proposals frequently, there may be no gain. [Leviathan et al., Speculative Decoding](https://arxiv.org/abs/2211.17192)
-
----
-
-## 19. Beam Search {#19-beam-search}
-
-Greedy decoding keeps one continuation. At each step, beam search keeps **several partial sequences** with the best cumulative scores. These candidates are called beams. It picks the best answer among the survivors. [Other token selection methods](#sampling){.term-link}
-
-!!! analogy "Everyday analogy"
-    In chess, playing a single move resembles committing to one continuation. Mentally exploring three to five lines several moves ahead is closer to beam search: you keep a shortlist of promising sequences.
-
-Keeping and comparing several prefixes takes extra memory and computation. Test whether the results suit translation or open-ended conversation on examples of the actual task.
+受け入れと修正のアルゴリズムが厳密なら、ターゲットモデルの分布は保たれます。どれだけ速くなるかは、ドラフトのコストと受け入れ率で決まります。ターゲットが提案をたびたび退けるなら、速くならないこともあります。[Leviathan et al., Speculative Decoding](https://arxiv.org/abs/2211.17192)
 
 ---
 
-## 20. Token Probability / Log-Probability {#20-token-probability-log-probability}
+## 19. ビームサーチ {#19-beam-search}
 
-At each step the model produces [logits](#logits). Comparing scores suffices to find the highest-scoring allowed token. For random sampling the decoder obtains a distribution over the remaining candidates.
+貪欲デコーディングは続きを1つだけ持ちます。ビームサーチは各ステップで、累積スコアが最もよい**複数の途中の系列**を残します。これらの候補をビームと呼びます。最後に、生き残った候補の中から最もよい答えを選びます。[ほかのトークン選択の方法](#sampling){.term-link}
 
-**Token probability** is the conditional probability of a particular token given the prefix. Check which distribution the number refers to. In the [rule-order experiment](#_13), for example, scores were recorded before filtering.
+!!! analogy "身近なたとえ"
+    チェスで1手だけを指すのは、1つの続きに決めてしまうことに似ています。3〜5通りの手順を数手先まで頭の中で探るほうがビームサーチに近く、有望な手順の候補リストを持ち続けます。
 
-A **logprob** is the logarithm of a token’s conditional probability given its context. With natural logs, `p = 10⁻⁶` gives `ln(p) ≈ −13.82`, and `10⁻⁷` gives about `−16.12`. Using base 10 would give −6 and −7. Check the base before comparing values. Multiplying probabilities over successive steps corresponds to adding their logarithms.
+複数の接頭辞を持ち続けて比べるには、そのぶんメモリと計算が余計にかかります。翻訳や自由な会話に向いた結果になるかは、実際のタスクの例で試してください。
 
-For a fixed pair of tokens A and B, the probability of starting the response with that pair is `P(A | input) × P(B | input, A)`. To require the model to emit EOS immediately after B, multiply by `P(EOS | input, A, B)` as well. A server stopping at a length limit is a different event.
+---
 
-!!! analogy "Everyday analogy"
-    Two maps can give the same distances in miles and kilometers. The numbers differ, but their ordering stays the same. Likewise, within one log scale, the more probable token has the larger logprob.
+## 20. トークンの確率 / 対数確率 {#20-token-probability-log-probability}
 
-A high probability for the word “delivered” tells you about a text continuation. The delivery service’s record tells you whether a particular order was delivered.
+各ステップで、モデルは[ロジット](#logits)を出します。許可されたトークンの中でスコアが最も高いものを見つけるだけなら、スコアを比べれば十分です。ランダムなサンプリングでは、デコーダーは残った候補についての分布を求めます。
+
+**トークンの確率**とは、接頭辞が与えられたときに特定のトークンが来る条件付き確率です。その数値がどの分布を指しているかを確かめてください。たとえば[ルールの順番の実験](#_13)では、フィルターをかける前のスコアを記録しました。
+
+**logprob（対数確率）** は、文脈が与えられたときのトークンの条件付き確率の対数です。自然対数なら、`p = 10⁻⁶` は `ln(p) ≈ −13.82`、`10⁻⁷` は約 `−16.12` になります。底を10にすると −6 と −7 です。値を比べる前に底を確かめてください。連続するステップの確率を掛け合わせることは、その対数を足し合わせることに対応します。
+
+固定した2つのトークン A と B について、応答がこの2つで始まる確率は `P(A | input) × P(B | input, A)` です。B のすぐあとに EOS を出すことまで求めるなら、さらに `P(EOS | input, A, B)` を掛けます。サーバーが長さの上限で止まるのは、これとは別の出来事です。
+
+!!! analogy "身近なたとえ"
+    2つの地図が、同じ距離をマイルとキロメートルで示しているとします。数値は違っても、大小の順番は同じです。同じように、1つの対数スケールの中では、確率の高いトークンほど logprob も大きくなります。
+
+「delivered」（配達済み）という単語の確率が高いことからわかるのは、テキストの続きについてです。特定の注文が配達されたかどうかは、配送サービスの記録が教えてくれます。
 
 ---

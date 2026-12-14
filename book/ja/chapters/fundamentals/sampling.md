@@ -1,28 +1,28 @@
-# Choosing the next token {#sampling}
+# 次のトークンを選ぶ {#sampling}
 
-[Logits](#logits) rank the candidates. Random sampling needs probabilities, which [softmax](#softmax) can compute after filtering.
+[ロジット](#logits)は候補に順位を付けます。ランダムなサンプリングには確率が必要で、フィルターをかけたあとに[ソフトマックス](#softmax)で計算できます。
 
-## Greedy decoding and random sampling {#greedy-sampling}
+## 貪欲デコーディングとランダムなサンプリング {#greedy-sampling}
 
-A token is a piece of text, such as a word, part of a word or punctuation mark. At each step the model assigns scores to possible continuations. A filter can exclude some candidates. The decoder picks the next token from those that remain.
+トークンとは、単語、単語の一部、句読点などのテキストの断片です。各ステップで、モデルは続きになりうる候補にスコアを付けます。フィルターが一部の候補を除くこともあります。デコーダーは残った候補から次のトークンを選びます。
 
-**Greedy decoding** takes the token with the highest final score. With fixed scores and a single leader the choice is unambiguous. In long texts this can lead to repetition.
+**貪欲デコーディング**は、最終スコアがいちばん高いトークンを選びます。スコアが決まっていて首位が1つなら、選択は一通りに決まります。長い文章では、これが繰り返しにつながることがあります。
 
-**Random sampling** draws a token according to the final probabilities.
+**ランダムなサンプリング**は、最終的な確率にしたがってトークンを抽選します。
 
-!!! analogy "Everyday analogy"
-    Two dishes remain on the menu. If their final probabilities are 0.8 and 0.2, a random draw occasionally serves the second. With those same scores, greedy always serves the first.
+!!! analogy "身近なたとえ"
+    メニューに料理が2品残っています。最終的な確率が 0.8 と 0.2 なら、くじ引きではときどき2品目が出てきます。同じスコアでも、貪欲なら必ず1品目が出てきます。
 
-**First steps · 4/5** · [Find out why the JSON was cut short →](#11-temperature00-top_k1-grammar)
+**最初の一歩 · 4/5** · [JSON が途中で切れた理由を調べる →](#11-temperature00-top_k1-grammar)
 
-## How filters affect the choice {#sampling_1}
+## フィルターが選択に与える影響 {#sampling_1}
 
-Each filter works on the candidates that survived the preceding stages.
+各フィルターは、それより前の段階を通り抜けた候補に対して働きます。
 
-- **[Temperature](#21-temperature){.term-link}** changes how sharply the leaders stand out.
-- **[Top-K](#22-top-k){.term-link}** retains at most the K highest-ranked tokens.
-- **[Top-P](#23-top-p-nucleus-sampling){.term-link}** keeps the beginning of the probability-ranked list until it covers mass p, such as 0.95.
-- **[Min-P](#24-min-p){.term-link}** excludes tokens whose probability is too small relative to the leader.
-- **[Repeat penalty](#51-repeat-penalty){.term-link}** penalizes tokens that have already appeared.
+- **[温度](#21-temperature){.term-link}**は、上位の候補がどれだけ際立つかを変えます。
+- **[Top-K](#22-top-k){.term-link}**は、順位が上位のトークンを最大 K 個まで残します。
+- **[Top-P](#23-top-p-nucleus-sampling){.term-link}**は、確率の高い順に並べたリストの先頭から、確率の合計が p（たとえば 0.95）に達するまでを残します。
+- **[Min-P](#24-min-p){.term-link}**は、首位と比べて確率が小さすぎるトークンを除きます。
+- **[繰り返しペナルティ](#51-repeat-penalty){.term-link}**は、すでに出てきたトークンにペナルティを科します。
 
-Next, [compare two filter orders](#91) or [start writing a prompt](#task-acceptance).
+次は、[2つのフィルターの順番を比べる](#91)か、[プロンプトを書き始めましょう](#task-acceptance)。

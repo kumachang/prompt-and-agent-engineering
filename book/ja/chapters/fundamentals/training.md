@@ -1,23 +1,23 @@
-# Training and adapting a model {#iii}
+# モデルの学習と適応 {#iii}
 
-For a first reading, focus on [the task a model learns during training](#pretraining-next-token) and [how instruction examples change its answers](#21-instruction-tuning-instruction-following). Then move on to [defining your own task](#task-acceptance). The adaptation methods below are useful when choosing or fine-tuning a model.
+最初に読むときは、[モデルが学習中に取り組むタスク](#pretraining-next-token)と、[指示の例によって答えがどう変わるか](#21-instruction-tuning-instruction-following)に絞ってください。そのあと[自分のタスクの定義](#task-acceptance)に進みます。この先の適応の方法は、モデルを選ぶときやファインチューニングするときに役立ちます。
 
-## Learning to predict the next token {#pretraining-next-token}
+## 次のトークンの予測を学ぶ {#pretraining-next-token}
 
-During autoregressive **pretraining**, a model learns to continue text. The text itself supplies the target tokens, a form of *self-supervised learning*. Suppose “Snow falls tonight” is exactly three tokens. The **inputs** for computing loss are the first two tokens (“Snow”, “falls”). The **targets** are the tokens following them (“falls”, “tonight”). The probabilities below are illustrative.
+自己回帰型の**事前学習**では、モデルはテキストの続きを書くことを学びます。目標となるトークンはテキストそのものが与えます。これは*自己教師あり学習*の一種です。「Snow falls tonight」がちょうど3トークンだとしましょう。損失を計算するための**入力**は、最初の2トークン（「Snow」「falls」）です。**目標**は、それぞれの次に来るトークン（「falls」「tonight」）です。下の確率は説明のための例です。
 
-| Visible at this position | Actual next token | Probability assigned to it | Loss in bits |
+| この位置で見えているもの | 実際の次のトークン | そのトークンに割り当てた確率 | 損失（ビット） |
 | --- | --- | --- | --- |
 | Snow | falls | 1/2 | −log₂(1/2) = 1 |
 | Snow falls | tonight | 1/8 | −log₂(1/8) = 3 |
 
-Even if the model would have preferred “melts” in the first position, it sees the true prefix “Snow falls” at the second training position. This is *teacher forcing*. A causal mask allows both positions to be computed in one pass without looking ahead at the next token.
+1つ目の位置でモデルが「melts」（溶ける）のほうを選びたかったとしても、2つ目の学習位置では本当の接頭辞「Snow falls」を見ます。これを*教師強制（teacher forcing）*と呼びます。因果マスクがあるので、次のトークンを先に見ることなく、両方の位置を1回のパスで計算できます。
 
-With one known target token, the loss at a position is `−log p`, where `p` is the probability assigned to that token. A lower probability gives a larger loss. This is cross-entropy for a known target, or negative log-likelihood (NLL). During training the optimizer uses the loss gradient to adjust model weights.
+目標のトークンが1つわかっているとき、ある位置の損失は `−log p` です。ここで `p` はそのトークンに割り当てた確率です。確率が低いほど損失は大きくなります。これは、目標がわかっている場合の交差エントロピー、つまり負の対数尤度（NLL）です。学習中、オプティマイザーは損失の勾配を使ってモデルの重みを調整します。
 
-**From loss to [perplexity](#12-perplexity).** With base-2 logarithms the mean loss in the table is `(1 + 3) / 2 = 2` bits. Raising 2 to that power gives 4. With natural logarithms the mean loss is `ln 4` nats. The inverse operation gives the same result, `exp(ln 4) = 4`. [Causal language modeling](https://huggingface.co/docs/transformers/tasks/language_modeling), [calculating perplexity](https://huggingface.co/docs/transformers/perplexity)
+**損失から[パープレキシティ](#12-perplexity)へ。** 底が2の対数を使うと、表の平均損失は `(1 + 3) / 2 = 2` ビットです。2をその値で累乗すると4になります。自然対数なら、平均損失は `ln 4` ナットです。逆の演算をすると同じ結果 `exp(ln 4) = 4` が得られます。[Causal language modeling](https://huggingface.co/docs/transformers/tasks/language_modeling), [calculating perplexity](https://huggingface.co/docs/transformers/perplexity)
 
-**What changes in SFT and generation?** Supervised fine-tuning can use instruction–reference answer pairs. After “Name the precipitation in ‘Snow falls tonight,’” the target answer might be “snow.” In completion-only training, the question tokens supply context while the loss is computed on answer tokens. At ordinary inference time, there is no reference target or weight update. The decoder selects a new token, which joins the prefix for the next step. [SFT modes](https://huggingface.co/docs/trl/sft_trainer)
+**SFT と生成では何が変わるのでしょうか？** 教師ありファインチューニング（SFT）では、指示と模範解答の組を使えます。「Name the precipitation in ‘Snow falls tonight’」（「Snow falls tonight」に出てくる降水の種類を答えよ）のあとの目標の答えは「snow」かもしれません。答えの部分だけで学習する方式（completion-only）では、質問のトークンは文脈を与えるだけで、損失は答えのトークンについて計算します。通常の推論のときには、模範となる目標も重みの更新もありません。デコーダーが新しいトークンを選び、それが次のステップの接頭辞に加わります。[SFT modes](https://huggingface.co/docs/trl/sft_trainer)
 
 ```text
 position             1                  2
@@ -27,164 +27,167 @@ target from corpus   falls              tonight
 loss                 −log₂ P(falls)     −log₂ P(tonight)   (each given its prefix)
 ```
 
-!!! analogy "Everyday analogy"
-    **A strip of paper covering a dictation exercise.** A student sees “Snow” and bets on possible continuations. The teacher reveals the actual word, “falls.” The smaller the bet on it, the larger the loss. For the next bet, the student sees “Snow falls.” When writing a story independently, the student instead continues from the words they themselves have written.
+!!! analogy "身近なたとえ"
+    **書き取り練習を覆う紙の帯。** 生徒は「Snow」を見て、続きになりそうな言葉に賭けます。先生が実際の単語「falls」を見せます。その単語に賭けた量が少ないほど、損失は大きくなります。次の賭けでは、生徒は「Snow falls」を見ます。自分で物語を書くときは、生徒は代わりに自分が書いた言葉から続けます。
 
 ---
 
-## 21. Instruction Tuning / Instruction Following {#21-instruction-tuning-instruction-following}
+## 21. インストラクションチューニング / 指示への追従 {#21-instruction-tuning-instruction-following}
 
-A base model learns to continue text. A question may elicit an answer, another question in a list, or some other plausible continuation. **Instruction tuning** is additional training that teaches the model to follow instructions.
+ベースモデルはテキストの続きを書くことを学びます。質問を与えると、答えが返ることもあれば、リストの次の質問や、ほかのもっともらしい続きが返ることもあります。**インストラクションチューニング**は、指示に従うことをモデルに教える追加の学習です。
 
-**For prompt engineering.** With a chat-tuned model, use the message format it saw during training. [Applying a chat template](#30-prompt-template-chat-template)
+**プロンプトエンジニアリングにとっての意味。** チャット向けにチューニングされたモデルには、学習中に見たメッセージ形式を使ってください。[チャットテンプレートを適用する](#30-prompt-template-chat-template)
 
 ---
 
 ## 22. RLHF / DPO / PPO {#22-rlhf-dpo-ppo}
 
-Suppose two answers address the same question. A reviewer prefers the one that states the product return policy correctly. Such a preference pair can be used in different ways.
+同じ質問に対する2つの答えがあるとします。レビュー担当は、商品の返品ポリシーを正しく述べているほうを選びます。このような選好のペアには、いくつかの使い方があります。
 
-- In classical **RLHF**, human comparisons train a reward model. It scores new responses, and a reinforcement learning algorithm such as **PPO** updates the model that produces them.
-- **DPO** directly adjusts how strongly the policy favors the chosen answer over the rejected one, relative to a reference model. Labeled preference pairs suffice for this objective, without a separate reward model or an RL loop that generates fresh responses. [DPO paper](https://arxiv.org/abs/2305.18290)
+- 古典的な **RLHF** では、人間による比較で報酬モデルを学習させます。報酬モデルが新しい応答にスコアを付け、**PPO** のような強化学習のアルゴリズムが、応答を生成するモデルを更新します。
+- **DPO** は、参照モデルと比べて、方策が選ばれた答えを退けられた答えよりどれだけ強く好むかを直接調整します。この目的関数には、ラベル付きの選好ペアがあれば十分です。別の報酬モデルも、新しい応答を生成する強化学習のループも要りません。[DPO paper](https://arxiv.org/abs/2305.18290)
 
-!!! analogy "Everyday analogy"
-    You could train a judge on diners’ preferences and then have the judge score new dishes. Or you could show the cook pairs of recipes and indicate which one the diners preferred each time. Both approaches depend on what the diners valued.
+!!! analogy "身近なたとえ"
+    客の好みをもとに審査員を育て、その審査員に新しい料理を採点させることもできます。あるいは、料理人にレシピのペアを見せて、そのたびに客がどちらを好んだかを伝えることもできます。どちらのやり方も、客が何を重視したかに左右されます。
 
-Preference tuning changes typical answers and refusals. An individual request can still produce an error.
+選好によるチューニングは、典型的な答えや断り方を変えます。それでも、個々のリクエストで誤りが出ることはあります。
 
 ---
 
-## 23. Fine-Tuning / LoRA / QLoRA {#23-fine-tuning-lora-qlora}
+## 23. ファインチューニング / LoRA / QLoRA {#23-fine-tuning-lora-qlora}
 
-**Fine-tuning** is additional training on specialized data.
+**ファインチューニング**は、特化したデータで行う追加の学習です。
 
-- **Full fine-tuning** updates all trainable base-model weights. The weights, gradients, optimizer state, and intermediate computations all need memory. A small model may fit on one device. For a large one, device requirements depend on size, precision, sequence lengths, and available memory.
-- **LoRA (low-rank adaptation)** trains low-rank updates for selected layers while freezing the base weights. Adapter size depends on rank, layer count, and matrix dimensions.
-- **QLoRA** trains adapters on top of frozen quantized weights. Its authors demonstrated adapter training for a 65-billion-parameter model on one 48 GB GPU. Requirements also depend on sequence length and batch size. [Dettmers et al., QLoRA](https://arxiv.org/abs/2305.14314)
+- **フルファインチューニング**は、ベースモデルの学習可能な重みをすべて更新します。重み、勾配、オプティマイザーの状態、途中の計算結果のすべてにメモリが必要です。小さなモデルなら1台のデバイスに収まるかもしれません。大きなモデルで必要なデバイスは、サイズ、精度、系列の長さ、使えるメモリによって決まります。
+- **LoRA（低ランク適応）**は、ベースの重みを凍結したまま、選んだ層について低ランクの更新を学習します。アダプターの大きさは、ランク、層の数、行列の次元によって決まります。
+- **QLoRA** は、凍結して量子化した重みの上でアダプターを学習します。著者らは、650億パラメーターのモデルのアダプターを 48 GB の GPU 1台で学習できることを示しました。必要なリソースは、系列の長さとバッチサイズにも左右されます。[Dettmers et al., QLoRA](https://arxiv.org/abs/2305.14314)
 
-In a linear layer with LoRA, the same input `x` follows two paths. The base matrix `W` stays frozen. Training updates `A` and `B`. For simplicity, set the adapter scale to 1. Disabling a separate adapter leaves just the upper path.
+LoRA を使う線形層では、同じ入力 `x` が2つの経路をたどります。ベースの行列 `W` は凍結されたままです。学習で更新されるのは `A` と `B` です。簡単にするため、アダプターのスケールを1とします。独立したアダプターを無効にすると、上の経路だけが残ります。
 
-```{.text .ascii-diagram role="img" aria-label="One path applies the frozen matrix W to the input. The other applies A and then B. The layer adds the two outputs."}
-           +--> W (frozen) ----> W x ------+
+```{.text .ascii-diagram role="img" aria-label="一方の経路では、凍結した行列 W を入力に適用する。もう一方では A を、続いて B を適用する。層は2つの出力を足す。"}
+           +--> W -------------> W x ------+
            |                               |
-Input x ---+                               +--> (+) --> output
+      x ---+                               +--> (+) --> 出力
            |                               |
            +--> A --> B -------> B (A x) --+
-                trainable matrices
+                学習する行列
+
+x: 入力
+W: 凍結（学習しない）
 ```
 
-First define expected answers and checks. Supply a current source if information is missing. If the model misunderstands the format, clarify the instruction and give examples. When the same error persists across representative cases, consider testing fine-tuning. Instructions and in-context examples remain useful after adaptation.
+まず、期待する答えとチェックを決めてください。情報が足りないなら、最新の情報源を与えます。モデルが形式を誤解するなら、指示をはっきりさせ、例を示します。代表的なケース全体で同じ誤りが続くときに、ファインチューニングを試すことを検討してください。適応したあとも、指示とコンテキスト内の例は役に立ちます。
 
 ---
 
-## 24. Quantization (GGUF, GPTQ, AWQ, EXL2) {#24-quantization-gguf-gptq-awq-exl2}
+## 24. 量子化（GGUF、GPTQ、AWQ、EXL2） {#24-quantization-gguf-gptq-awq-exl2}
 
-Quantization reduces the precision of numerical representations such as model weights to save memory and potentially speed up inference.
+量子化は、モデルの重みなどの数値表現の精度を下げて、メモリを節約し、推論を速くできる可能性がある手法です。
 
-| Format or method | Purpose |
+| フォーマットや手法 | 目的 |
 | --- | --- |
-| GGUF | A container for weights and metadata. Tensors can have different types, including F16 and quantized types. |
-| GPTQ | Post-training weight quantization with an approximation of the error |
-| AWQ | Weight quantization informed by activation statistics |
-| EXL2 | ExLlamaV2 format with flexible bit rates |
+| GGUF | 重みとメタデータを入れるコンテナ。テンソルごとに F16 や量子化型など異なる型を持てる。 |
+| GPTQ | 誤差の近似を使った、学習後の重みの量子化 |
+| AWQ | 活性化の統計を参考にした重みの量子化 |
+| EXL2 | ビットレートを柔軟に選べる ExLlamaV2 のフォーマット |
 
-Labels such as Q8, Q5, and Q4 refer to families of schemes with different precision. Actual size and speed also depend on scale factors, the mix of tensor types, and available compute kernels.
+Q8、Q5、Q4 のようなラベルは、精度の違う方式の系統を指します。実際のサイズや速度は、スケール係数、テンソルの型の組み合わせ、使える計算カーネルにも左右されます。
 
-!!! analogy "Everyday analogy"
-    Rounding board lengths to the nearest centimeter makes a materials list simpler. That precision might be enough for a shelf but leave a joint that doesn’t fit. Check the actual job the measurements will be used for.
+!!! analogy "身近なたとえ"
+    板の長さをセンチメートル単位で丸めると、材料の一覧は簡単になります。棚を作るにはその精度で十分でも、継ぎ目が合わなくなるかもしれません。その寸法を実際に使う作業で確かめてください。
 
-Compare original and quantized versions on identical inputs, especially code and tasks requiring exact values. Measure memory and latency on the target hardware.
-
----
-
-## 25. Distillation {#25-distillation}
-
-In distillation, a student learns to reproduce a teacher model’s behavior. Classical distillation uses the teacher’s probability distribution. In sequence-level distillation, the student trains on complete answers generated by the teacher. The latter requires only prompt–answer pairs. [Kim and Rush, Sequence-Level Knowledge Distillation](https://aclanthology.org/D16-1139/)
+元のバージョンと量子化したバージョンを、同じ入力で比べてください。特にコードや、正確な値が必要なタスクで比べます。メモリとレイテンシは、実際に使うハードウェアで測ります。
 
 ---
 
-## 26. Mixture of Experts (MoE) {#26-mixture-of-experts-moe}
+## 25. 蒸留 {#25-distillation}
 
-In a mixture-of-experts architecture, the model contains several expert subnetworks, but only a subset is active for each token at an expert layer. This supports a large total parameter count with a lower computation cost per token.
-
-!!! analogy "Everyday analogy"
-    A large hospital has many specialists. Each patient visits the two or three they need. The hospital has broad expertise, but a small team handles each case.
-
-In Mixtral 8×7B, the router in each MoE layer selects two of eight experts for each token. Shared layers also do work. Active parameter count, memory needed for all weights, and measured latency are distinct quantities. [Mixtral architecture](https://arxiv.org/abs/2401.04088)
+蒸留では、生徒モデルが教師モデルの振る舞いを再現するように学習します。古典的な蒸留では、教師の確率分布を使います。系列レベルの蒸留では、生徒は教師が生成した完全な答えで学習します。後者に必要なのはプロンプトと答えの組だけです。[Kim and Rush, Sequence-Level Knowledge Distillation](https://aclanthology.org/D16-1139/)
 
 ---
 
-## 27. Catastrophic Forgetting {#27-catastrophic-forgetting}
+## 26. 専門家の混合（MoE） {#26-mixture-of-experts-moe}
 
-When training on new data degrades capabilities learned earlier, the model exhibits **catastrophic forgetting**. This matters during [fine-tuning](#23-fine-tuning-lora-qlora){.term-link}.
+専門家の混合（mixture of experts）のアーキテクチャでは、モデルの中に専門家と呼ばれる複数のサブネットワークがあります。ただし、エキスパート層で各トークンに対して動くのは、その一部だけです。これにより、パラメーターの総数を大きくしながら、トークンあたりの計算コストを抑えられます。
 
-**What [LoRA](#23-fine-tuning-lora-qlora) changes.** The base weights stay fixed during adapter training. An active adapter changes the layer’s output, so earlier skills can deteriorate. If the adapter is separate and the base model is unchanged, disabling it restores the original model. [Experiments on forgetting with LoRA](https://arxiv.org/abs/2405.09673)
+!!! analogy "身近なたとえ"
+    大きな病院には多くの専門医がいます。患者はそれぞれ、必要な2〜3人の専門医にかかります。病院全体は幅広い専門知識を持っていますが、1人の患者を担当するのは小さなチームです。
 
-Compare the model with and without the adapter on two validation sets. Use one for the new task of classifying tickets and the other for the earlier skill of extracting order numbers. If extraction gets worse, add other examples of that task to training and rerun the comparison on the same validation sets. Reserve separate examples of both tasks for the [final evaluation](#eval-paired-holdout).
-
----
-
-## 28. Overfitting / Underfitting {#28-overfitting-underfitting}
-
-- **Overfitting.** The model performs well on training examples but noticeably worse on unseen examples from the same distribution.
-- **Underfitting.** The model has learned too little of the underlying pattern and struggles even on training examples.
-
-!!! analogy "Everyday analogy"
-    A student recognizes memorized practice questions but struggles when they are rephrased. This gap between familiar and fresh tasks resembles overfitting. If even the familiar questions are hard, check how much of the material the student has learned.
-
-**Distinguishing overfitting from a change in the data.** Suppose a model [fine-tuned](#23-fine-tuning-lora-qlora) on short tickets in Russian makes mistakes in production. First test it on an independent sample of similar tickets with the same settings. A large gap from training performance suggests overfitting. If it does well on the new sample but fails mostly on long bilingual tickets, check how the mix of requests has changed. Both problems can occur together. [Conditions for comparing datasets](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting)
+Mixtral 8×7B では、各 MoE 層のルーターが、トークンごとに8つの専門家のうち2つを選びます。共有の層も処理を行います。動くパラメーターの数、すべての重みに必要なメモリ、測定したレイテンシは、それぞれ別の量です。[Mixtral architecture](https://arxiv.org/abs/2401.04088)
 
 ---
 
-## 29. Benchmarks: MMLU, HumanEval, GSM8K, and others {#29-benchmark-mmlu-humaneval-gsm8k}
+## 27. 破滅的忘却 {#27-catastrophic-forgetting}
 
-Standardized tests measure different model capabilities:
+新しいデータで学習したせいで、以前に身につけた能力が落ちることを、**破滅的忘却**と呼びます。これは[ファインチューニング](#23-fine-tuning-lora-qlora){.term-link}のときに問題になります。
 
-| Benchmark | What it measures |
+**[LoRA](#23-fine-tuning-lora-qlora) で何が変わるか。** アダプターを学習している間、ベースの重みは固定されています。有効なアダプターは層の出力を変えるので、以前のスキルが落ちることはあります。アダプターが独立していて、ベースモデルが変わっていないなら、アダプターを無効にすれば元のモデルに戻ります。[Experiments on forgetting with LoRA](https://arxiv.org/abs/2405.09673)
+
+アダプターのあるモデルとないモデルを、2つの検証セットで比べてください。1つはチケットを分類するという新しいタスク用、もう1つは注文番号を取り出すという以前のスキル用です。取り出しの成績が下がったら、そのタスクの別の例を学習に加え、同じ検証セットで比較をやり直します。[最終的な評価](#eval-paired-holdout)のために、両方のタスクについて別の例を取っておいてください。
+
+---
+
+## 28. 過学習 / 学習不足 {#28-overfitting-underfitting}
+
+- **過学習。** モデルは学習用の例ではよい成績を出しますが、同じ分布から取った見たことのない例では目に見えて成績が落ちます。
+- **学習不足。** モデルが根底にあるパターンをほとんど学んでおらず、学習用の例でさえうまくいきません。
+
+!!! analogy "身近なたとえ"
+    生徒は、暗記した練習問題なら見ればわかりますが、言い回しを変えられると苦戦します。見慣れた問題と初めての問題の間にあるこの差は、過学習に似ています。見慣れた問題でさえ難しいなら、生徒が教材をどれだけ身につけたかを確かめてください。
+
+**過学習とデータの変化を見分ける。** ロシア語の短いチケットで[ファインチューニング](#23-fine-tuning-lora-qlora)したモデルが、本番で誤りを出すとします。まず、同じ設定で、似たチケットの独立したサンプルで試してください。学習時の成績から大きく差があれば、過学習が疑われます。新しいサンプルではうまくいくのに、主に長い2言語混じりのチケットで失敗するなら、リクエストの構成がどう変わったかを確かめてください。両方の問題が同時に起きることもあります。[Conditions for comparing datasets](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting)
+
+---
+
+## 29. ベンチマーク: MMLU、HumanEval、GSM8K など {#29-benchmark-mmlu-humaneval-gsm8k}
+
+標準化されたテストは、モデルのさまざまな能力を測ります。
+
+| ベンチマーク | 測るもの |
 | --- | --- |
-| MMLU | Knowledge in 57 subjects, from physics to law |
-| HumanEval | Python code generation |
-| GSM8K | Grade-school math word problems |
-| HellaSwag | Commonsense completion |
-| ARC | Science reasoning |
-| TruthfulQA | Truthfulness on questions that invite common misconceptions |
+| MMLU | 物理学から法学まで57分野の知識 |
+| HumanEval | Python のコード生成 |
+| GSM8K | 小学校レベルの算数の文章題 |
+| HellaSwag | 常識にもとづく文の補完 |
+| ARC | 科学的な推論 |
+| TruthfulQA | よくある誤解を誘う質問に対する真実性 |
 
-**In practice.** A benchmark gives a broad indication of capability. A higher MMLU score does not tell you which model generates valid JSON more reliably on *your* inputs. Test on your own data.
+**実際には。** ベンチマークは能力のおおまかな目安になります。MMLU のスコアが高くても、*あなたの*入力に対してどちらのモデルがより確実に正しい JSON を生成するかはわかりません。自分のデータで試してください。
 
-**Further benchmarks used in 2024–2025**
+**2024〜2025年に使われているほかのベンチマーク**
 
-| Benchmark | What it measures |
+| ベンチマーク | 測るもの |
 | --- | --- |
-| GPQA | Graduate-level questions in physics, chemistry, and biology |
-| MATH / AMC | Challenging competition mathematics |
-| SWE-bench | Fixing real issues from GitHub repositories |
-| LiveBench | Refreshes tasks to reduce overlap with training data |
-| Chatbot Arena | Collects participants’ paired preferences on answers to their prompts |
-| IFEval | Compliance with checkable instructions |
-| BigCodeBench | Code generation using libraries and APIs |
+| GPQA | 物理学、化学、生物学の大学院レベルの問題 |
+| MATH / AMC | 難しい競技数学 |
+| SWE-bench | GitHub リポジトリの実際の issue の修正 |
+| LiveBench | タスクを更新し続け、学習データとの重なりを減らす |
+| Chatbot Arena | 参加者が自分のプロンプトへの答えを2つ比べた選好を集める |
+| IFEval | チェック可能な指示への準拠 |
+| BigCodeBench | ライブラリや API を使うコード生成 |
 
-**Benchmark saturation.** If almost every candidate solves 99 of 100 tasks, total scores offer little help in choosing a model. Inspect which tasks each model misses and add difficult examples from your service. There is no universal 90% threshold. Sample size, variation in scores, and the differences that matter for your task all count.
+**ベンチマークの飽和。** ほぼすべての候補が100問中99問を解けるなら、合計スコアはモデル選びにあまり役立ちません。各モデルがどの問題を落としているかを調べ、自分のサービスから難しい例を加えてください。どんな場合にも通用する90%の基準はありません。サンプルの大きさ、スコアのばらつき、自分のタスクにとって意味のある差のすべてが関わります。
 
-**Data contamination.** A task seen during training can inflate the apparent ability to solve new tasks. Fresh questions reduce this risk. Arena users may still pose familiar questions. For your own system, keep a separate holdout set and monitor overlap with tuning data. [LiveBench](https://arxiv.org/abs/2406.19314), [Chatbot Arena](https://arxiv.org/abs/2403.04132)
+**データ汚染。** 学習中に見たタスクがあると、新しいタスクを解く能力が実際より高く見えることがあります。新しい質問を使えばこのリスクは減ります。それでも Arena の利用者が、よく知られた質問を投げることはあります。自分のシステムでは、別のホールドアウトセットを取っておき、チューニング用データとの重なりを監視してください。[LiveBench](https://arxiv.org/abs/2406.19314), [Chatbot Arena](https://arxiv.org/abs/2403.04132)
 
 ---
 
-## 29a. How training data shapes model behavior {#29a-training-data data-toc-label="29a. Training data"}
+## 29a. 学習データがモデルの振る舞いをどう形作るか {#29a-training-data data-toc-label="29a. 学習データ"}
 
-Training data influences which languages, facts, problem-solving styles, and biases a model reproduces. A specific response also depends on the architecture, training objective, preference tuning, available context, and decoding.
+学習データは、モデルがどの言語、事実、問題の解き方、偏りを再現するかに影響します。個々の応答は、アーキテクチャ、学習の目的、選好によるチューニング、利用できるコンテキスト、デコーディングにも左右されます。
 
-**Terms to know**
+**知っておきたい用語**
 
-- A **knowledge cutoff** states a time boundary for training knowledge. It does not imply complete knowledge of earlier events. A current fact can still reach the model in the prompt or from an external source.
-- A **tokenization tax** is the extra context space a particular tokenizer uses for comparable text. Compare token counts for translations of the same messages. Results depend on the language, corpus, and tokenizer. The token count alone does not measure answer quality.
-- **Data contamination** occurs when [benchmark](#29-benchmark-mmlu-humaneval-gsm8k) test examples enter the training set. This overlap can inflate estimates of performance on new tasks. A match alone cannot establish whether the model recalled a stored answer.
-- **Data bias.** If particular political views, cultural contexts, or writing styles dominate training material, a model can reproduce their patterns. Those patterns reflect the data and training process.
+- **ナレッジカットオフ**は、学習した知識の時間的な境界を示します。それ以前の出来事をすべて知っているという意味ではありません。最新の事実は、プロンプトや外部の情報源からモデルに届くこともあります。
+- **トークン化の税**とは、特定のトークナイザーが同程度のテキストに対して余分に使うコンテキストの容量です。同じメッセージの翻訳どうしでトークン数を比べてください。結果は言語、コーパス、トークナイザーによって変わります。トークン数だけでは答えの質は測れません。
+- **データ汚染**は、[ベンチマーク](#29-benchmark-mmlu-humaneval-gsm8k)のテスト例が学習セットに入り込むと起こります。この重なりがあると、新しいタスクでの性能の見積もりが実際より高くなることがあります。一致しているというだけでは、モデルが覚えていた答えを思い出したのかどうかは確かめられません。
+- **データの偏り。** 特定の政治的な見方、文化的な背景、文体が学習データの大半を占めていると、モデルはそのパターンを再現することがあります。そうしたパターンは、データと学習の過程を反映したものです。
 
-**In practice**
+**実際には**
 
-- Compare prompts in your working languages on the same tasks. Record input length, errors, and cost.
-- For current facts, supply a dated source and verify the answer against it. One error does not establish whether the model saw the fact during training.
+- 業務で使う言語ごとに、同じタスクでプロンプトを比べてください。入力の長さ、誤り、コストを記録します。
+- 最新の事実については、日付の付いた情報源を与え、答えをそれと照らし合わせて確かめます。誤りが1つあっただけでは、モデルが学習中にその事実を見たかどうかはわかりません。
 
-A bigger corpus does not guarantee that a specific answer is true. Ground facts the user relies on in an available source and check that it supports the conclusion. [Grounding answers in evidence](#39-grounding)
+コーパスが大きくても、特定の答えが正しいとは限りません。ユーザーが頼りにする事実は、利用できる情報源に根拠を置き、その情報源が結論を裏づけているかを確かめてください。[答えを証拠に根拠づける](#39-grounding)
 
 ---

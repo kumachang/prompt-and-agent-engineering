@@ -1,16 +1,16 @@
-# A pre-release prompt checklist {#14-}
+# リリース前のプロンプトのチェックリスト {#14-}
 
-<span id="15"></span>Decide which features the model extracts and which decisions can be implemented in code. Then compare the old and new prompts on the same records.
+<span id="15"></span>どの特徴をモデルに取り出させ、どの判定をコードで実装できるかを決めます。そのうえで、古いプロンプトと新しいプロンプトを同じ記録で比べます。
 
-- Have you defined the expected labels for approval, rejection, and an unknown feature?
-- After applying the chat template and length limit, can the model see both the rule and the record?
-- When testing order, did you keep the block text, separators, message roles, and response format fixed?
-- Did you record the model and runtime versions, decoding settings, and seeds used for random sampling?
-- Did you count unparseable output, false approvals, and false rejections separately?
-- How often did the system approve a record that required human review? How often did it return `null` when the evidence supported an automatic decision?
-- Are there records with exactly one blocking feature, with none, and with incomplete data?
-- Did you report the number of examples and the denominator of each metric? Repeating one record with different seeds measures variability for that particular record.
+- 許可、拒否、特徴が不明な場合のそれぞれについて、期待するラベルを決めましたか？
+- チャットテンプレートと長さの上限を当てはめた後でも、モデルにはルールと記録の両方が見えていますか？
+- 順番を試すとき、ブロックの文面、区切り、メッセージのロール、応答の形式を固定しましたか？
+- モデルとランタイムのバージョン、デコーディングの設定、ランダムなサンプリングに使ったシードを記録しましたか？
+- 解析できない出力、誤った許可、誤った拒否を別々に数えましたか？
+- 人のレビューが必要な記録を、システムはどのくらい許可してしまいましたか？ 根拠から自動で判定できるのに `null` を返したのはどのくらいでしたか？
+- 止める理由となる特徴がちょうど1つの記録、1つもない記録、データが不完全な記録はそろっていますか？
+- 例の数と、各指標の分母を報告しましたか？ 1件の記録をシードを変えて繰り返しても、測れるのはその記録についてのばらつきだけです。
 
-<span id="16"></span>If both the block order and the explanatory sentence changed, one changed label cannot tell you the cause. Revisit the [four experimental variants](#2).
+<span id="16"></span>ブロックの順番と説明の一文の両方が変わっていたら、ラベルが1つ変わっただけでは原因はわかりません。[実験の4つの版](#2)に立ち返ってください。
 
-<span id="17"></span>Keep the chosen prompt with the reference answers and run conditions. Continue to the [first agent task](#agent-development) or consult the [classification examples](#9_1) and [prompt structure reference](#appendix-a_1) for a specific case.
+<span id="17"></span>選んだプロンプトは、基準となる答えと実行条件と一緒に保管します。[最初のエージェントのタスク](#agent-development)に進むか、個別のケースについては[分類の例](#9_1)と[プロンプトの構成のリファレンス](#appendix-a_1)を参照してください。

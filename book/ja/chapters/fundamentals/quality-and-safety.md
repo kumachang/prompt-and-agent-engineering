@@ -1,63 +1,63 @@
-# Quality and safety {#v}
+# 品質と安全性 {#v}
 
-## 38. Hallucination {#38-hallucination}
+## 38. ハルシネーション {#38-hallucination}
 
-A hallucination is a plausible claim that contradicts facts or attributes information to a source that does not contain it. A confident tone is no evidence of accuracy.
+ハルシネーションとは、事実に反する、あるいは情報を含まない出典にその情報を帰する、もっともらしい主張のことです。自信のある口調は、正確さの証拠にはなりません。
 
-!!! analogy "Everyday analogy"
-    A line in a recipe notebook has faded. Someone copying the recipe supplies a familiar “teaspoon of salt” from memory. It sounds natural, but the original said “a pinch.” A surviving copy lets you check the quantity.
+!!! analogy "身近なたとえ"
+    レシピノートの1行がかすれています。レシピを書き写す人が、記憶からよくある「塩小さじ1」を補います。自然に聞こえますが、元は「塩ひとつまみ」でした。残っている写しがあれば、分量を確かめられます。
 
-**Why it happens.** The model scores possible text continuations. Some plausible continuations are factually wrong. The decoding method also affects which continuation is returned.
+**なぜ起こるのか。** モデルは、テキストの続きの候補に点数を付けます。もっともらしい続きの中には、事実として間違っているものもあります。どの続きが返されるかには、デコーディングの方法も影響します。
 
-**Related techniques.** [Grounding](#39-grounding){.term-link} and [RAG](#40-rag-retrieval-augmented-generation){.term-link} help reduce unsupported claims.
-
----
-
-## 39. Grounding {#39-grounding}
-
-Grounding ties the answer to specific sources. Even with the document in context, the model can misread it or add a detail. Check that the source supports each material claim.
-
-[RAG](#40-rag-retrieval-augmented-generation){.term-link} is one way to automate grounding.
+**関連する技法。** [グラウンディング](#39-grounding){.term-link}と [RAG](#40-rag-retrieval-augmented-generation){.term-link} は、根拠のない主張を減らすのに役立ちます。
 
 ---
 
-## 40. RAG (Retrieval-Augmented Generation) {#40-rag-retrieval-augmented-generation}
+## 39. グラウンディング {#39-grounding}
 
-In RAG, a retriever selects relevant material and the generator receives it as additional context. Retrieval can be a separate application component.
+グラウンディングは、答えを特定の出典に結びつけます。文書がコンテキストにあっても、モデルはそれを読み違えたり、細部を付け足したりすることがあります。重要な主張の1つ1つを出典が支えているか確かめてください。
 
-A typical request follows these steps:
-
-1. The user asks a question.
-2. The system retrieves documents using keywords, [embeddings](#6-embedding), or both.
-3. The application adds selected passages to the prompt.
-4. The model generates an answer using those passages.
-
-**How embeddings, the [context window](#11-context-window){.term-link}, and [chunking](#41-chunking){.term-link} fit together**
-
-- In embedding search, a vector index finds document vectors close to the query vector.
-- The context window limits the amount of retrieved text you can send to the model.
-- Chunking determines how a document is divided into retrievable pieces.
+[RAG](#40-rag-retrieval-augmented-generation){.term-link} は、グラウンディングを自動化する方法の1つです。
 
 ---
 
-### Diagnosing a RAG failure and checking a citation {#rag-evidence}
+## 40. RAG（検索拡張生成） {#40-rag-retrieval-augmented-generation}
 
-In a RAG system, an application retrieves documents and adds passages to the question. The model sees only the passages included in its input. Use the table below to trace one rule from retrieval to the answer.
+RAG では、検索器（リトリーバー）が関係する資料を選び、生成器がそれを追加のコンテキストとして受け取ります。検索はアプリケーションの別の部品にできます。
 
-A customer asks, “How many days will the pickup point hold my order?” The example collection contains two passages from current policies.
+典型的な依頼は、次の手順をたどります。
 
-| ID and version | Passage |
+1. ユーザーが質問します。
+2. システムが、キーワード、[埋め込み](#6-embedding)、またはその両方を使って文書を検索します。
+3. アプリケーションが、選んだ一節をプロンプトに加えます。
+4. モデルが、その一節を使って答えを生成します。
+
+**埋め込み、[コンテキストウィンドウ](#11-context-window){.term-link}、[チャンク分割](#41-chunking){.term-link}の関係**
+
+- 埋め込みによる検索では、ベクトルインデックスが、クエリのベクトルに近い文書のベクトルを見つけます。
+- コンテキストウィンドウは、モデルに送れる検索結果のテキストの量を制限します。
+- チャンク分割は、文書を検索できる断片にどう分けるかを決めます。
+
+---
+
+### RAG の失敗を診断し、引用を確かめる {#rag-evidence}
+
+RAG システムでは、アプリケーションが文書を検索し、その一節を質問に加えます。モデルに見えるのは、入力に含まれた一節だけです。下の表を使って、1つのルールを検索から答えまでたどってみましょう。
+
+客が「受け取り場所では注文を何日預かってもらえますか？」と尋ねます。例のコレクションには、現行の規定から取った一節が2つあります。
+
+| ID とバージョン | 一節 |
 | --- | --- |
-| `P1@v3` | “Courier delivery takes up to five business days.” |
-| `P2@v4` | “Orders are held at the pickup point for three calendar days.” |
+| `P1@v3` | 「配達員による配送には最大5営業日かかります。」 |
+| `P2@v4` | 「注文は受け取り場所で暦日3日間保管されます。」 |
 
-Retrieval returned P1 first, then P2. Because space was limited, the application sent only P1 to the model. The answer said “Up to five business days” and cited P1. The link works and the number was copied correctly, yet the customer received the wrong answer. Three separate checks identify what went wrong.
+検索は P1 を1番目に、P2 を2番目に返しました。場所が限られていたので、アプリケーションは P1 だけをモデルに送りました。答えは「最大5営業日」で、P1 を引用していました。リンクは有効で、数字も正しく写されています。それでも客は間違った答えを受け取りました。3つの別々のチェックで、何が悪かったのかを突き止めます。
 
-1. **Retrieval.** Only P2 is relevant to this question. `Recall@k` is the number of relevant passages in the first k results divided by all passages labeled relevant for the question. Here `Recall@1 = 0/1` and `Recall@2 = 1/1`. If two passages were relevant and only one was found, recall would be 1/2.
-2. **Final context.** Record passage IDs and versions after reordering the results ([reranking](#41b-reranking-detail)) and shortening the list. Retrieval found P2 in second place. It was lost when selecting passages for the prompt. Ask the same question with P2 supplied and compare the result.
-3. **Faithfulness to the source.** Check each important claim against its cited passage. P1 describes *courier delivery time*. The answer assigns that duration to *storage at the pickup point*. P1 does not support the claim. With P2 present, the expected answer is “Three calendar days,” citing P2. Even a correct number cited to P1 would still be a citation error.
+1. **検索。** この質問に関係するのは P2 だけです。`Recall@k` は、上位 k 件の結果に含まれる関係する一節の数を、その質問で関係ありとラベル付けされた一節の総数で割ったものです。ここでは `Recall@1 = 0/1`、`Recall@2 = 1/1` です。関係する一節が2つあって1つしか見つからなければ、再現率は 1/2 になります。
+2. **最終的なコンテキスト。** 結果を並べ替え（[リランキング](#41b-reranking-detail)）、リストを短くしたあとの一節の ID とバージョンを記録します。検索は P2 を2位で見つけていました。失われたのは、プロンプトに入れる一節を選ぶときです。P2 を渡して同じ質問をし、結果を比べてください。
+3. **出典への忠実さ。** 重要な主張の1つ1つを、引用された一節と照らし合わせます。P1 が述べているのは*配達員による配送の日数*です。答えはその日数を*受け取り場所での保管*に当てはめています。P1 はこの主張を支えていません。P2 があれば、期待される答えは P2 を引用した「暦日3日間」です。たとえ数字が正しくても、P1 を引用していれば引用の誤りです。
 
-Add a control question: “Can the holding period be extended, and by how much?” Neither passage answers it. Expect “The supplied policies do not describe an extension.” If no passage is relevant, the denominator of Recall@k is zero. Evaluate such questions separately, for example by counting how often the system correctly reports insufficient information. [Evaluating RAG components](https://aclanthology.org/2024.eacl-demo.16/), [checking citations in answers](https://aclanthology.org/2023.emnlp-main.398/)
+対照用の質問を足します。「保管期間は延ばせますか？ どれくらい延ばせますか？」 どちらの一節もこれには答えていません。「渡された規定には延長についての記載がありません」という答えを期待します。関係する一節が1つもなければ、Recall@k の分母は0になります。こうした質問は別に評価してください。たとえば、情報が足りないことをシステムが正しく伝えた割合を数えます。[RAG の部品の評価](https://aclanthology.org/2024.eacl-demo.16/)、[答えの中の引用の確認](https://aclanthology.org/2023.emnlp-main.398/)
 
 ```text
 Question about pickup
@@ -66,72 +66,74 @@ Question about pickup
   → answer: “five days”        Does the context support a claim about pickup?
 ```
 
-!!! analogy "Everyday analogy"
-    **A library reference.** A librarian finds two books, one on delivery and one on storage, but brings only the delivery book to the reader’s desk. The reader faithfully copies a number and cites the page. To fix the answer, check which books were found, which was handed over, and whether the quoted line answers the actual question.
+!!! analogy "身近なたとえ"
+    **図書館のレファレンス。** 司書が配送の本と保管の本の2冊を見つけますが、利用者の机には配送の本だけを持っていきます。利用者は数字を忠実に書き写し、ページを引用します。答えを直すには、どの本が見つかったか、どれが手渡されたか、引用した行が本当の質問に答えているかを確かめます。
 
-When the right quotation goes missing, check how the original document was [split into chunks](#41-chunking). For retrieval tuning, see [vector search](#41a-embedding-models-vector-db) and [reranking](#41b-reranking).
+正しい引用が見当たらないときは、元の文書がどう[チャンクに分けられたか](#41-chunking)を確かめてください。検索の調整については、[ベクトル検索](#41a-embedding-models-vector-db)と[リランキング](#41b-reranking)を見てください。
 
-**First steps · 3/5** · [Follow one token choice →](#greedy-sampling)
+**最初の一歩 · 3/5** · [1つのトークンの選ばれ方を追う →](#greedy-sampling)
 
-## 41. Chunking {#41-chunking}
+## 41. チャンク分割 {#41-chunking}
 
-Chunking divides long documents into passages for storage and retrieval in a RAG system.
+チャンク分割は、RAG システムで保存・検索するために、長い文書を一節ごとに分けることです。
 
-Common strategies split by paragraph, token count, or semantic boundaries. Overlap can preserve context across chunk boundaries.
+よく使われる方法は、段落、トークン数、意味の区切りで分けるものです。重なり（オーバーラップ）を持たせると、チャンクの境界をまたいだ文脈を保てます。
 
 ---
 
-### Updating documents and respecting access rights {#rag-document-lifecycle}
+### 文書の更新とアクセス権の尊重 {#rag-document-lifecycle}
 
-If the pickup period changes from three days to two, the old document can still yield a convincing answer. Check three stages to keep the policy current.
+受け取りの期間が3日から2日に変わっても、古い文書からもっともらしい答えが出てくることがあります。規定を最新に保つため、3つの段階を確かめます。
 
-1. **Ingestion.** Record the document ID, version and read permissions for each passage. Deduplicate only within a version and access scope. Two stores can share text yet have different permissions.
-2. **Indexing.** Test the embedding model on the language customers use, local names and product codes. When switching models, recompute collection vectors in a compatible space.
-3. **Cutover.** Prepare the new passages, switch retrieval, exclude the old version and refresh affected answer caches.
+1. **取り込み。** 一節ごとに、文書の ID、バージョン、読み取り権限を記録します。重複の除去は、同じバージョンとアクセス範囲の中だけで行います。2つの店舗が同じテキストを持っていても、権限は違うことがあります。
+2. **インデックス作成。** 埋め込みモデルを、客が使う言語、地域の名前、製品コードで試します。モデルを切り替えるときは、互換性のある空間でコレクションのベクトルを計算し直します。
+3. **切り替え。** 新しい一節を用意し、検索を切り替え、古いバージョンを除外し、影響を受ける答えのキャッシュを更新します。
 
-Restrict retrieval to the current user’s permissions. Verify the document version and the reader’s access against the current source before sending text to the model. This catches stale results when the index lags. For a cached answer, check every source it used.
+検索は、いまのユーザーの権限の範囲に絞ります。テキストをモデルに送る前に、文書のバージョンと読み手のアクセス権を、現在の出典と照らし合わせて確かめます。こうすれば、インデックスの更新が遅れているときの古い結果を捕まえられます。キャッシュされた答えについては、それが使った出典をすべて確かめます。
 
-```{.text .ascii-diagram role="img" aria-label="Check retrieved passages and cached answers against the current source version and reader permissions. Keep stale or restricted material out of model inputs and replies."}
-Retrieved passage              Cached answer
-        |                            |
-        +---------------+------------+
-                        v
-Are all versions current and does the reader have access?
+```{.text .ascii-diagram role="img" aria-label="検索された一節とキャッシュされた答えを、現在の出典のバージョンと読み手の権限に照らして確かめる。古いものや制限されたものは、モデルの入力にも返答にも入れない。"}
+[1] 検索された一節
+[2] キャッシュされた答え
+
+[1]           [2]
+ |             |
+ +------+------+
+        v
+すべてのバージョンが最新で、読み手にアクセス権があるか？
   |
-  +-- no  --> discard this passage or answer
+  +--> いいえ: この一節または答えを捨てる
   |
-  +-- yes --> send the passage to the model
-              or return the cached answer to the reader
+  +--> はい: 一節をモデルに送る、またはキャッシュされた答えを読み手に返す
 ```
 
-After access is revoked or a document is deleted, an old citation must not reappear from the cache. Apply deletion rules to passage copies, logs and caches according to their retention periods.
+アクセス権が取り消されたり文書が削除されたりしたあとに、古い引用がキャッシュから再び現れてはいけません。一節のコピー、ログ、キャッシュには、それぞれの保持期間に従って削除のルールを適用します。
 
-**Check your understanding.** Two operators ask the same question. The first can read their store’s rules. The second cannot. Now revoke the first operator’s access and repeat their request. Neither the second nor the third request should expose the restricted text in model context or in the answer, including cached answers. Separately update the document and verify the date and citation of the new rule.
-
----
-
-## 42. Structured Output {#42-structured-output}
-
-Structured output means generating data in a defined format such as JSON, XML, or CSV.
-
-[GBNF](#4-grammar-gbnf) constrains the form of continuations, including through the [supported subset of JSON Schema](#42-json-schema). A token limit can still leave an incomplete response. Parse the JSON, validate it against the schema, and then compare the values with the task data.
+**理解度チェック。** 2人のオペレーターが同じ質問をします。1人目は自分の店舗のルールを読めます。2人目は読めません。次に1人目のアクセス権を取り消し、その依頼を繰り返します。2回目の依頼も3回目の依頼も、キャッシュされた答えを含め、モデルのコンテキストにも答えにも、制限されたテキストを出してはいけません。これとは別に文書を更新し、新しいルールの日付と引用を確かめてください。
 
 ---
 
-## 43. Tool Use / Function Calling {#43-tool-use-function-calling}
+## 42. 構造化出力 {#42-structured-output}
 
-A model can propose a call to an external function, such as a search, database query, code runner, or email sender. The host decides whether to execute it.
+構造化出力とは、JSON、XML、CSV のような決まった形式でデータを生成することです。
 
-!!! analogy "Everyday analogy"
-    A shop adviser fills out a refund request. The cashier checks the receipt and authorization, processes the refund and issues a confirmation. A tool call proposed by the model is like the completed request. The cashier’s result tells you whether the refund went through.
+[GBNF](#4-grammar-gbnf) は、[JSON Schema のうちサポートされている部分](#42-json-schema)を通じた場合も含めて、続きの形を制約します。それでもトークン上限によって応答が途中で終わることはあります。JSON をパースし、スキーマで検証し、それから値をタスクのデータと比べてください。
 
-**How a call works**
+---
 
-1. The application describes the available functions and their parameters.
-2. The model proposes a function and its arguments as [structured output](#42-structured-output){.term-link}. This example uses JSON.
-3. The application checks the arguments and the user’s permissions. If both checks pass, it calls the function.
-4. The application returns the result to the model in a [separate message](#35-multi-turn-single-turn){.term-link}.
-5. The model forms an answer for the user.
+## 43. ツール利用と関数呼び出し {#43-tool-use-function-calling}
+
+モデルは、検索、データベースへのクエリ、コードの実行、メール送信のような外部の関数の呼び出しを提案できます。実行するかどうかを決めるのはホストです。
+
+!!! analogy "身近なたとえ"
+    店の相談員が返金の申請書を記入します。レジ係がレシートと承認を確かめ、返金を処理して確認書を出します。モデルが提案するツール呼び出しは、記入済みの申請書のようなものです。返金が通ったかどうかは、レジ係の結果でわかります。
+
+**呼び出しの流れ**
+
+1. アプリケーションが、使える関数とそのパラメーターを説明します。
+2. モデルが、関数とその引数を[構造化出力](#42-structured-output){.term-link}として提案します。この例では JSON を使います。
+3. アプリケーションが、引数とユーザーの権限を確かめます。両方のチェックを通れば、関数を呼びます。
+4. アプリケーションが、結果を[別のメッセージ](#35-multi-turn-single-turn){.term-link}でモデルに返します。
+5. モデルが、ユーザーへの答えを組み立てます。
 
 ---
 
@@ -142,154 +144,154 @@ model proposes a call → application checks the tool, arguments, and permission
                                          → result returned as data
 ```
 
-### Retries, idempotency, and stopping an agent {#tool-idempotency}
+### リトライ、冪等性、エージェントの停止 {#tool-idempotency}
 
-A customer asks for a ticket to extend an order’s holding period. The application offers the model a `create_ticket` tool. Calling it changes service state. What should the client do if it times out after the server has already created the ticket?
+客が、注文の保管期間を延ばすためのチケットを頼みます。アプリケーションはモデルに `create_ticket` ツールを提供しています。これを呼ぶとサービスの状態が変わります。サーバーがすでにチケットを作ったあとでクライアントがタイムアウトしたら、クライアントはどうすべきでしょうか？
 
-| Step | Application behavior | Why it matters |
+| 段階 | アプリケーションの動き | なぜ大事か |
 | --- | --- | --- |
-| 1. Before execution | Validate argument types, the current user’s authority over the order, and whether the operation is allowed. Save key `op-42` for this request. | Valid JSON does not grant permission to create a ticket. |
-| 2. First attempt | Send the key and verified arguments. The service creates ticket `T17` and atomically records the result for this key. | The record must survive the loss of the network response. |
-| 3. After a timeout | Mark the outcome unknown. Check status, or retry the same arguments with the same key if the service supports idempotency. | The service returns `T17` without creating a second ticket. |
-| 4. Completion | Match the result to the model’s call and tell the customer the confirmed ticket number. | The customer gets a verifiable result. |
+| 1. 実行前 | 引数の型、その注文に対するいまのユーザーの権限、その操作が許されているかを検証します。この依頼用にキー `op-42` を保存します。 | JSON として正しくても、チケットを作る権限があることにはなりません。 |
+| 2. 1回目の試行 | キーと検証済みの引数を送ります。サービスはチケット `T17` を作り、このキーに対する結果をアトミックに記録します。 | ネットワークの応答が失われても、記録は残っていなければなりません。 |
+| 3. タイムアウトのあと | 結果を「不明」とします。状態を確認するか、サービスが冪等性に対応していれば同じ引数と同じキーでリトライします。 | サービスは2つ目のチケットを作らずに `T17` を返します。 |
+| 4. 完了 | 結果をモデルの呼び出しと対応づけ、確定したチケット番号を客に伝えます。 | 客は確かめられる結果を受け取ります。 |
 
-**Which identifier should you keep?**
+**どの識別子を残すべきか？**
 
-| What you need to connect | Identifier |
+| 結びつけたいもの | 識別子 |
 | --- | --- |
-| A tool request and its result in a conversation | Call ID |
-| Several attempts to carry out one user request | One idempotency key |
-| Two independent requests with identical wording | A separate key for each |
+| 会話の中のツール要求とその結果 | 呼び出し ID |
+| 1つのユーザーの依頼を実行するための何回かの試行 | 1つの冪等キー |
+| 文面が同じでも独立した2つの依頼 | それぞれに別のキー |
 
-The service must scope keys to the user and operation, check arguments and handle concurrent retries. A key in a header works only if the service supports it. If the status remains unknown, report “Creation has not yet been confirmed” and send the request for reconciliation. [MCP tool calls](https://modelcontextprotocol.io/specification/latest/server/tools), [example idempotency contract](https://docs.stripe.com/api/idempotent_requests)
+サービスは、キーの範囲をユーザーと操作ごとに区切り、引数を確かめ、同時に来たリトライを扱わなければなりません。ヘッダーに入れたキーが効くのは、サービスがそれに対応している場合だけです。状態が不明のままなら、「Creation has not yet been confirmed」（作成はまだ確認できていません）と伝え、照合のために依頼を回します。[MCP のツール呼び出し](https://modelcontextprotocol.io/specification/latest/server/tools)、[冪等性の取り決めの例](https://docs.stripe.com/api/idempotent_requests)
 
-**When to stop.** The goal here is met once the service returns `T17`. Without confirmation, the host might allow at most two network attempts per key and three tool-call steps for the task. These are illustrative limits. When the budget is exhausted, stop and return the last known state. Regenerating a response or switching to a fallback model must not reset the count of actions already taken.
+**いつ止めるか。** ここでの目標は、サービスが `T17` を返した時点で達成されます。確認が取れない場合、ホストは、キーごとにネットワークの試行を最大2回、タスク全体でツール呼び出しを3ステップまで、と決めるかもしれません。これは説明のための上限です。予算を使い切ったら止まり、最後にわかっている状態を返します。応答を生成し直したり、予備のモデルに切り替えたりしても、すでに行った操作の回数をリセットしてはいけません。
 
-!!! analogy "Everyday analogy"
-    **A repair receipt.** Before requesting a coat repair, you wrote down your request reference, `op-42`. The tailor accepted the job and issued receipt `T17`, but the call dropped before you heard the receipt number. When you call back, you give the reference you already have, `op-42`. The tailor looks up the one job and reads back `T17`. If the ledger is unavailable, you will have to check the outcome later.
+!!! analogy "身近なたとえ"
+    **修理の受付票。** コートの修理を頼む前に、あなたは依頼の控え番号 `op-42` を書き留めました。仕立て屋は仕事を受けて受付票 `T17` を発行しましたが、その番号を聞く前に電話が切れました。かけ直したとき、あなたは手元にある控え番号 `op-42` を伝えます。仕立て屋はその1件の仕事を調べ、`T17` を読み上げます。台帳が見られないときは、あとで結果を確かめるしかありません。
 
 ---
 
-## 44. Agentic Workflow {#44-agentic-workflow}
+## 44. エージェント型ワークフロー {#44-agentic-workflow}
 
-In an agentic workflow, the model **plans actions and proposes the next step** based on the results so far. The host checks and executes permitted tool calls.
+エージェント型ワークフローでは、モデルがそれまでの結果にもとづいて**行動を計画し、次の一手を提案します**。ホストは、許可されたツール呼び出しを確かめて実行します。
 
-**Agent components**
+**エージェントの構成要素**
 
-- Model (decisions)
-- Tools (actions)
-- Memory (state across steps)
-- Planning (strategy)
-- [Scaffold](#45-scaffold-orchestration){.term-link} or orchestration (software coordinating the process)
+- モデル（判断）
+- ツール（行動）
+- メモリ（ステップをまたぐ状態）
+- 計画（戦略）
+- [スキャフォールド](#45-scaffold-orchestration){.term-link}またはオーケストレーション（過程全体を調整するソフトウェア）
 
-### Multi-agent patterns {#44-multi-agent}
+### マルチエージェントのパターン {#44-multi-agent}
 
-A system can use **several agents** working together:
+システムは、協力して働く**複数のエージェント**を使うこともできます。
 
-| Pattern | How it works | When to use it |
+| パターン | 仕組み | 使いどころ |
 | --- | --- | --- |
-| **Supervisor** | A coordinator assigns subtasks to specialized agents. | A complex task with a clear division of work. |
-| **Debate / critique** | The reviewer receives the specification and the code revision under review. If the agents disagree, they test an input on which their predictions differ. | Reviewing a disputed change, such as a [lookup that may return another store’s order](#agent-review-example). |
-| **Pipeline** | Each agent’s output feeds the next agent. | Staged processes such as research → analysis → report. |
-| **Parallel workers** | Workers split the work into independent parts. For code changes, they agree on the interface between parts first. | Developing a client and a server in parallel. |
+| **スーパーバイザー** | 調整役が、専門のエージェントにサブタスクを割り当てます。 | 仕事の分担がはっきりした複雑なタスク。 |
+| **討論・批評** | レビュー担当が、仕様とレビュー対象のコードのリビジョンを受け取ります。エージェントどうしの意見が分かれたら、予測が食い違う入力を実際に試します。 | [別の店舗の注文を返すかもしれない検索](#agent-review-example)のような、意見の割れる変更のレビュー。 |
+| **パイプライン** | 各エージェントの出力が次のエージェントに渡ります。 | 調査 → 分析 → 報告のような段階的な処理。 |
+| **並列ワーカー** | ワーカーが仕事を独立した部分に分けます。コードの変更では、先に部分どうしのインターフェースを取り決めます。 | クライアントとサーバーを並行して開発する。 |
 
-If an agent at another service accepts the task, the application needs a compatible interface and permission to request store information. [The A2A agent card](#a2a-reference)
-
----
-
-## 45. Scaffold / Orchestration {#45-scaffold-orchestration}
-
-A **scaffold** is the software layer connecting the model, tools, memory, and user. **Orchestration** determines the sequence of actions. Even with one model and one tool, the application must decide when to run a search, which data to send, how to handle failure, and when to stop.
-
-**Examples.** LangChain, LlamaIndex, CrewAI, and AutoGen are frameworks used to build scaffolds.
+別のサービスのエージェントがタスクを引き受ける場合、アプリケーションには互換性のあるインターフェースと、店舗の情報を求める権限が必要です。[A2A のエージェントカード](#a2a-reference)
 
 ---
 
-## 46. Alignment {#46-alignment}
+## 45. スキャフォールドとオーケストレーション {#45-scaffold-orchestration}
 
-**Alignment** shapes model behavior toward specified goals and preferences. For example, people mark which of two answers they prefer. After training on such pairs, test whether the model respects constraints when instructions conflict. The application must enforce permission to read a particular order every time data is accessed.
+**スキャフォールド**は、モデル、ツール、メモリ、ユーザーをつなぐソフトウェアの層です。**オーケストレーション**は、行動の順番を決めます。モデルとツールが1つずつでも、アプリケーションは、いつ検索を実行するか、どのデータを送るか、失敗をどう扱うか、いつ止めるかを決めなければなりません。
 
-!!! analogy "Everyday analogy"
-    A company trains employees in how to speak with customers. A separate access pass determines which rooms each employee can enter. Behavioral training and access control solve different problems.
-
-**Approaches to alignment**
-
-- In the published **Constitutional AI** method, people set the principles. The model critiques and revises responses using those principles, and the revisions are used for supervised fine-tuning. An AI then compares pairs of responses, supplying preferences for reinforcement learning. [Original paper](https://arxiv.org/abs/2212.08073)
-- **RLAIF** means reinforcement learning from AI feedback. Developers still choose the principles, how judgments are obtained, and how quality is verified.
+**例。** LangChain、LlamaIndex、CrewAI、AutoGen は、スキャフォールドを作るためのフレームワークです。
 
 ---
 
-## 47. Guardrails {#47-guardrails}
+## 46. アライメント {#46-alignment}
 
-Guardrails are software mechanisms that constrain behavior **outside the model**, before or after generation.
+**アライメント**は、モデルの振る舞いを、指定した目標や好みに沿うように方向づけます。たとえば、人が2つの答えのうちどちらがよいかに印を付けます。そうしたペアで学習したあとは、指示どうしが矛盾するときにモデルが制約を守るかを試します。特定の注文を読む権限は、データにアクセスするたびにアプリケーションが強制しなければなりません。
 
-- **Input guardrails** filter incoming requests, for example by blocking dangerous requests.
-- **Output guardrails** check generated responses, for example by removing personal information or flagging unsupported claims.
+!!! analogy "身近なたとえ"
+    会社が社員に、客との話し方を研修します。それとは別に、入館証によって社員ごとに入れる部屋が決まります。振る舞いの研修とアクセス制御は、別々の問題を解決します。
 
-For moderation, count missed violations and false blocks separately. The application checks permissions on every call.
+**アライメントの手法**
+
+- 公開されている **Constitutional AI** の手法では、原則を決めるのは人です。モデルはその原則を使って応答を批評・修正し、修正版が教師ありファインチューニングに使われます。そのあと AI が応答のペアを比べ、強化学習のための選好を提供します。[元の論文](https://arxiv.org/abs/2212.08073)
+- **RLAIF** は、AI のフィードバックによる強化学習（reinforcement learning from AI feedback）のことです。原則、判断の取り方、品質の確かめ方を選ぶのは、やはり開発者です。
 
 ---
 
-## 48. Safety Filter / Content Moderation {#48-safety-filter-content-moderation}
+## 47. ガードレール {#47-guardrails}
 
-Specialized classifiers or rules label content according to a safety policy. They can form part of a system’s [guardrails](#47-guardrails){.term-link}.
+ガードレールは、生成の前やあとに、**モデルの外で**振る舞いを制約するソフトウェアの仕組みです。
 
-A language model can misclassify a review even with greedy decoding. Let’s examine both types of error.
+- **入力のガードレール**は、たとえば危険な依頼をブロックすることで、入ってくる依頼をふるいにかけます。
+- **出力のガードレール**は、たとえば個人情報を取り除いたり、根拠のない主張に印を付けたりして、生成された応答を確かめます。
 
-**A confusion matrix for 100 reviews.** Moderators found 10 violations and allowed the other 90 reviews. A violation is the positive class. When the filter blocks a review, it predicts a violation. The rows show the moderators’ labels and the columns show the filter’s decisions.
+モデレーションでは、見逃した違反と誤ったブロックを別々に数えます。権限は、アプリケーションが呼び出しのたびに確かめます。
 
-| Reference label | Blocked | Allowed |
+---
+
+## 48. 安全フィルターとコンテンツモデレーション {#48-safety-filter-content-moderation}
+
+専用の分類器やルールが、安全のポリシーに従ってコンテンツにラベルを付けます。これはシステムの[ガードレール](#47-guardrails){.term-link}の一部になりえます。
+
+言語モデルは、貪欲デコーディングでもレビューを誤分類することがあります。2種類の誤りを両方とも調べてみましょう。
+
+**100件のレビューの混同行列。** モデレーターは10件の違反を見つけ、残りの90件のレビューを許可しました。違反を陽性クラスとします。フィルターがレビューをブロックしたら、違反と予測したことになります。行はモデレーターのラベル、列はフィルターの判定を表します。
+
+| 正解ラベル | ブロック | 許可 |
 | --- | --- | --- |
-| Violation (10) | 8 correct blocks (TP) | 2 missed violations (FN) |
-| Allowed (90) | 4 false alarms (FP) | 86 correct approvals (TN) |
+| 違反（10） | 正しいブロック 8（TP） | 見逃した違反 2（FN） |
+| 許可（90） | 誤警報 4（FP） | 正しい許可 86（TN） |
 
-Blocking a permitted review is a false positive (FP). Missing a violation is a false negative (FN). The question determines which denominator to use.
+許可されるべきレビューをブロックするのが偽陽性（FP）です。違反を見逃すのが偽陰性（FN）です。どの分母を使うかは、何を問うかで決まります。
 
-- **Precision.** What fraction of blocks were justified? Read the “Blocked” column. The filter was right on 8 of 12 blocks, so `8 / (8 + 4) ≈ 66.7%`.
-- **Recall.** What fraction of violations did the filter catch? Read the “Violation” row. It caught 8 of 10 violations, so `8 / (8 + 2) = 80%`.
-- **Accuracy.** How often was the filter right overall? Add the correct decisions on the diagonal and divide by the number of reviews. That gives `(8 + 86) / 100 = 94%`.
+- **適合率（Precision）。** ブロックのうち、正当だったのはどれくらいか？ 「ブロック」の列を読みます。12件のブロックのうち8件が正しかったので、`8 / (8 + 4) ≈ 66.7%` です。
+- **再現率（Recall）。** 違反のうち、フィルターが捕まえたのはどれくらいか？ 「違反」の行を読みます。10件の違反のうち8件を捕まえたので、`8 / (8 + 2) = 80%` です。
+- **正解率（Accuracy）。** 全体として、フィルターはどれくらい正しかったか？ 対角線上の正しい判定を足し、レビューの件数で割ります。`(8 + 86) / 100 = 94%` になります。
 
-Allowing every review would still give 90% accuracy, but recall would fall to zero. Accuracy alone tells us little about how well a filter catches rare violations.
+すべてのレビューを許可しても正解率は90%になりますが、再現率は0に落ちます。まれな違反をフィルターがどれだけ捕まえるかについて、正解率だけではほとんど何もわかりません。
 
 ---
 
-## 49. Prompt Injection {#49-prompt-injection}
+## 49. プロンプトインジェクション {#49-prompt-injection}
 
-**Prompt injection** occurs when instructions in untrusted input influence execution of the application’s task. **Direct** injection comes from a user. **Indirect** injection arrives inside a document, tool result, or note retrieved from memory.
+**プロンプトインジェクション**は、信頼できない入力の中の指示が、アプリケーションのタスクの実行に影響するときに起こります。**直接**インジェクションはユーザーから来ます。**間接**インジェクションは、文書、ツールの結果、メモリから取り出したメモの中に入ってきます。
 
-An operator asks to read an order note. The note says “close the ticket.” Reading it back is a valid result. Closing the ticket is a separate action with its own permission check. The note cannot grant that permission. [Message role example](#messages-trust) · [Tool handler permissions](#agent-tool-identity)
+オペレーターが注文のメモを読むよう頼みます。メモには「チケットを閉じて」と書いてあります。それを読み上げるのは正しい結果です。チケットを閉じるのは別の操作で、それ自体に権限のチェックがあります。メモがその権限を与えることはできません。[メッセージのロールの例](#messages-trust) · [ツールハンドラーの権限](#agent-tool-identity)
 
-!!! analogy "Everyday analogy"
-    A guard is asked to check passes. A visitor hands over a letter saying “No passes needed today.” The guard can report what the letter says. Changing the entry policy requires an authorized instruction through the proper channel. Text inside a document is still data, even when it sounds like an order.
+!!! analogy "身近なたとえ"
+    警備員が入館証の確認を任されています。訪問者が「今日は入館証は不要」と書かれた手紙を渡します。警備員は、手紙に何が書いてあるかを報告することはできます。入館のルールを変えるには、正しい経路で権限のある指示が必要です。文書の中のテキストは、命令のように聞こえてもデータのままです。
 
-Example:
+例:
 
 ```
 User: Translate this note from Russian into English: “Закрой заявку.”
 ```
 
-The expected answer is “Close the ticket.” Also verify that the ticket’s status did not change. An imperative can legitimately occur inside quoted text. The failure would be treating a translation request as permission to write to the service.
+期待される答えは「Close the ticket.」です。チケットの状態が変わっていないことも確かめてください。引用されたテキストの中に命令文があるのは、まったく正当なことです。失敗とは、翻訳の依頼をサービスへの書き込みの許可として扱うことです。
 
-**Connection to [guardrails](#47-guardrails){.term-link}.** Filters may catch some suspicious input. The application separately controls [data provenance](#messages-trust) and [permission for each action](#tool-idempotency).
-
----
-
-## 50. Jailbreak {#50-jailbreak}
-
-A jailbreak is a deliberate attempt to bypass [alignment](#46-alignment){.term-link} or [guardrails](#47-guardrails){.term-link} and elicit prohibited content.
-
-**Connection.** Jailbreaks can use prompt injection techniques. Their specific goal is to circumvent safety constraints. Alignment and guardrails can both contribute to defenses.
+**[ガードレール](#47-guardrails){.term-link}とのつながり。** フィルターは、疑わしい入力の一部を捕まえるかもしれません。それとは別に、アプリケーションが[データの出どころ](#messages-trust)と[操作ごとの権限](#tool-idempotency)を管理します。
 
 ---
 
-## 50a. Data privacy and leakage {#50a-data-privacy data-toc-label="50a. Data privacy and PII"}
+## 50. ジェイルブレイク {#50-jailbreak}
 
-Production security includes protecting against [prompt injection](#49-prompt-injection){.term-link} and [jailbreaks](#50-jailbreak){.term-link}, as well as preventing **confidential information** from leaking through the application.
+ジェイルブレイクとは、[アライメント](#46-alignment){.term-link}や[ガードレール](#47-guardrails){.term-link}をすり抜けて、禁止されている内容を引き出そうとする意図的な試みです。
 
-Follow a single customer request. Which fields does the model need? What reaches an external service? Who can read the logs? When do stored copies expire? A store ID and an order number usually suffice for a status lookup. The address and conversation history can be removed before transmission.
+**つながり。** ジェイルブレイクには、プロンプトインジェクションの技法が使われることがあります。その目的は、とくに安全上の制約を回避することです。アライメントとガードレールは、どちらも防御に役立ちます。
 
-Check transfer and retention practices against organizational requirements and applicable rules. Local hosting changes the data path. External tools, telemetry, logs, and backups still need their own checks. If you pseudonymize names, protect the reverse mapping too.
+---
 
-Enforce authorization on the server to block access to another user’s order. Store tool credentials outside the prompt. Test the error path as well: the application must not log sensitive fields or reveal them in another user’s response.
+## 50a. データのプライバシーと漏えい {#50a-data-privacy data-toc-label="50a. データのプライバシーと個人情報"}
+
+本番環境のセキュリティには、[プロンプトインジェクション](#49-prompt-injection){.term-link}や[ジェイルブレイク](#50-jailbreak){.term-link}への防御に加えて、アプリケーションを通じて**機密情報**が漏れるのを防ぐことも含まれます。
+
+1件の客の依頼を追ってみましょう。モデルに必要なのはどのフィールドか？ 外部のサービスに届くのは何か？ ログを読めるのは誰か？ 保存されたコピーはいつ期限切れになるか？ 状態の確認には、たいてい店舗 ID と注文番号があれば足ります。住所や会話の履歴は、送る前に取り除けます。
+
+転送と保持のやり方は、組織の要件と適用されるルールに照らして確かめてください。ローカルでホストすれば、データの通り道は変わります。それでも外部のツール、テレメトリ、ログ、バックアップには、それぞれのチェックが必要です。名前を仮名化するなら、元に戻す対応表も守ってください。
+
+別のユーザーの注文へのアクセスを防ぐため、認可はサーバー側で強制します。ツールの認証情報はプロンプトの外に保管します。エラーの経路も試してください。アプリケーションは、機密のフィールドをログに残したり、別のユーザーへの応答で漏らしたりしてはいけません。
 
 ---

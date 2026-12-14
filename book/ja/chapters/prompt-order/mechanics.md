@@ -1,80 +1,80 @@
-# Why order can change the answer and how to diagnose an error {#3-llm}
+# 順番で答えが変わる理由と、誤りの診断のしかた {#3-llm}
 
-Start with [variants A and D](#2). If you are jumping straight to the numbers, a [logprob](#20-token-probability-log-probability) is the logarithm of the probability of the next token. You can read the table without running a server.
+まず[版 A と D](#2) から見ていきます。いきなり数字に飛ぶ人のために補足すると、[logprob](#20-token-probability-log-probability) は次のトークンの確率の対数です。表はサーバーを動かさなくても読めます。
 
-Before generating the first answer token, the model receives the entire prompt that fits in its working context. In a causal transformer, each prompt position can use earlier accessible positions. Reordering words changes both their positions and which words precede them. The next-token scores can therefore change even when the words themselves are identical.
+最初の答えのトークンを生成する前に、モデルは作業用のコンテキストに収まるプロンプト全体を受け取ります。因果的なトランスフォーマーでは、プロンプトの各位置は、それより前にあって参照できる位置を使えます。語の並びを変えると、その語の位置と、その前に来る語の両方が変わります。そのため、語そのものがまったく同じでも、次のトークンのスコアが変わることがあります。
 
-During prompt processing (prefill), a causal mask allows multiple positions to be computed in parallel. During generation, the KV cache reuses keys and values already calculated. A rule late in the prompt is available when the answer is generated. Caching by itself does not predict which label the model will favor.
+プロンプトの処理（プリフィル）では、因果マスクのおかげで複数の位置を並列に計算できます。生成では、KV キャッシュがすでに計算したキーとバリューを使い回します。プロンプトの後ろのほうにあるルールも、答えを生成する時点では参照できます。キャッシュそれ自体からは、モデルがどのラベルに傾くかは予測できません。
 
-## What did the model see? {#5-attention-}
+## モデルには何が見えていたか？ {#5-attention-}
 
-In ordinary attention, each head computes weights over the positions available to it for a given query position. After softmax, the weights in that row sum to one. Another head, layer, or position has its own distribution. Weights are calculated for each query, including the positions at which the model generates the answer.
+通常のアテンションでは、各ヘッドが、あるクエリの位置について、参照できる位置への重みを計算します。ソフトマックスの後、その行の重みを合計すると1になります。別のヘッド、別の層、別の位置には、それぞれ独自の分布があります。重みはクエリごとに計算され、モデルが答えを生成する位置も例外ではありません。
 
-It is misleading to say that “the data used up the budget before the model read the rule.” Context length is a real hard limit. If truncation removed an early block, the model really cannot see it. Record the final templated prompt and count its tokens before interpreting a result. [Scaled dot-product attention](https://arxiv.org/abs/1706.03762)
+「モデルがルールを読む前に、データが予算を使い切ってしまった」という言い方は誤解を招きます。コンテキストの長さは実際にある厳密な上限です。切り詰めで前のほうのブロックが削られたなら、モデルには本当にそれが見えません。結果を解釈する前に、テンプレートを当てはめた最終的なプロンプトを記録し、そのトークン数を数えてください。[スケール化ドット積アテンション](https://arxiv.org/abs/1706.03762)
 
-## Diagnosing a wrong label {#6_1}
+## 間違ったラベルを診断する {#6_1}
 
-For `Famous person: YES` the expected value is Boolean `false`. The application displayed “allowed.” Check the actual model input after templating and truncation, then inspect the raw response before application processing.
+`Famous person: YES` に対して期待される値は Boolean の `false` です。ところがアプリケーションには「許可」と表示されました。テンプレートの適用と切り詰めの後の、実際のモデルへの入力を確かめ、次にアプリケーションが処理する前の生の応答を調べます。
 
-```{.text .ascii-diagram role="img" aria-label="If the field or rule is missing, inspect input assembly. Check the raw JSON and label type. Boolean true is a classification error. For false, investigate the application."}
-Did the YES field and the rule reach the model?
-  +-- no --> check the template and truncation
-  v yes
-Does the raw response parse as JSON?
-  +-- no --> unparseable response
-  v yes
-Value of can_be_used
-  +--> missing field or wrong type (e.g. "false") --> schema error
-  +--> true  --> false approval
-  +--> false --> correct label, check the application
+```{.text .ascii-diagram role="img" aria-label="欄やルールが欠けていれば、入力の組み立てを調べる。生の JSON とラベルの型を確かめる。Boolean の true は分類の誤り。false ならアプリケーションを調べる。"}
+YES の欄とルールはモデルに届いたか？
+  +-- いいえ --> テンプレートと切り詰めを確かめる
+  v はい
+生の応答は JSON として解析できるか？
+  +-- いいえ --> 解析できない応答
+  v はい
+can_be_used の値
+  +--> 欄がない、または型が違う（例: "false"）: スキーマのエラー
+  +--> true: 誤った許可
+  +--> false: ラベルは正しい。アプリケーションを確かめる
 ```
 
-Valid JSON can contain either the string `"false"` or the Boolean `false`. Check the type of `can_be_used`. If the label is correct, trace how the application parses the response and displays the decision. If the model returned Boolean `true` against the rule, check whether the error recurs on labeled pairs differing only in the blocking feature.
+正しい JSON でも、文字列の `"false"` と Boolean の `false` のどちらも入りえます。`can_be_used` の型を確かめてください。ラベルが正しければ、アプリケーションが応答をどう解析し、判定をどう表示しているかをたどります。モデルがルールに反して Boolean の `true` を返したのなら、止める理由となる特徴だけが違うラベル付きのペアで、誤りが繰り返されるかを確かめます。
 
-A single answer cannot establish the cause. When comparing prompts, check what else changed along with block order.
+1つの答えだけでは原因を確定できません。プロンプトを比べるときは、ブロックの順番と一緒にほかに何が変わったかを確かめてください。
 
-## What might have influenced the result? {#4}
+## 何が結果に影響したかもしれないか？ {#4}
 
-<span id="41-recency-bias"></span>**Position of the evidence.** *Lost in the Middle* studied answering questions over multiple documents and looking up values by key. For several models, performance fell when the relevant passage was in the middle of a long input. The experiment varied the position of evidence needed for the answer. It does not establish an optimal instruction order for a short classifier. [Liu et al., Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/)
+<span id="41-recency-bias"></span>**根拠の位置。** *Lost in the Middle* は、複数の文書にまたがる質問応答と、キーによる値の検索を調べた研究です。いくつかのモデルで、関連する一節が長い入力の真ん中にあると性能が落ちました。この実験で動かしたのは、答えに必要な根拠の位置です。短い分類器にとって最適な指示の順番を示したものではありません。[Liu ほか、Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/)
 
-<span id="42-instruction-locking"></span>**Rule priority.** “Consider whether the person is famous” leaves room for interpretation. “If the person is famous, always return `false`” specifies one expected label. Subsequent text can still influence the answer. Test compliance on a pair of records that differ only in that feature.
+<span id="42-instruction-locking"></span>**ルールの優先度。**「その人物が有名かどうかを考慮すること」には解釈の余地があります。「その人物が有名なら、必ず `false` を返すこと」なら、期待されるラベルは1つに決まります。それでも、後に続く文が答えに影響することはあります。その特徴だけが違う2件の記録で、ルールが守られるかを試してください。
 
-<span id="43-signal-majority-effect"></span>**Neighboring fields.** In the moderation example, `Violence: NO` and `Nudity: NO` are consistent with allowing publication, while `Famous person: YES` requires rejection. Counting fields does not determine rule priority. Add potentially irrelevant fields one at a time to otherwise identical records and compare the results with the expected labels.
+<span id="43-signal-majority-effect"></span>**周りの欄。** モデレーションの例では、`Violence: NO` と `Nudity: NO` は公開の許可と矛盾しませんが、`Famous person: YES` は拒否を求めます。欄の数を数えても、ルールの優先度は決まりません。関係のなさそうな欄を、ほかは同じ記録に1つずつ足していき、結果を期待するラベルと比べてください。
 
-### Descriptions and fields {#44-vs-framing-effect}
+### 説明文と欄 {#44-vs-framing-effect}
 
-<span id="a-narrative-framing"></span>Suppose a description says, “The photograph shows a famous person.” <span id="b-structured-framing"></span>A confirmed description can support `Famous person: YES`. If the source says only “possibly a famous person,” preserve that uncertainty when extracting fields. See the [classification template](#11_1).
+<span id="a-narrative-framing"></span>説明に「写真には有名人が写っている」とあったとします。<span id="b-structured-framing"></span>確認済みの説明なら、`Famous person: YES` の根拠になります。元の情報に「有名人かもしれない」としか書かれていなければ、欄を取り出すときにもその不確かさを残します。[分類のテンプレート](#11_1)を参照してください。
 
-<span id="45-anchor-effect"></span>**The beginning and end of a request.** For a short classification task, one convenient starting point is the rule followed by one record. For questions over long documents, Anthropic recommends placing documents first and the task or question near the end for Claude. Try both on your own data. When comparing block order, swap blocks within a single message and keep system/user roles fixed. [Anthropic’s long-context guidance](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#long-context-prompting)
+<span id="45-anchor-effect"></span>**リクエストの最初と最後。** 短い分類のタスクなら、ルールの後に記録を1件置く形が手ごろな出発点です。長い文書についての質問では、Anthropic は Claude 向けに、文書を先に置き、タスクや質問を最後のほうに置くことを勧めています。自分のデータで両方を試してください。ブロックの順番を比べるときは、1つのメッセージの中でブロックを入れ替え、system と user のロールは固定します。[Anthropic の長いコンテキストについてのガイド](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#long-context-prompting)
 
-## When token-level diagnostics help {#7_1}
+## トークン単位の診断が役立つとき {#7_1}
 
-If final labels don’t explain an error, compare the scores at the first point where the candidate continuations diverge.
+最終的なラベルで誤りを説明できないときは、候補となる続きが最初に分かれる地点でスコアを比べます。
 
-Suppose the application requests an object with just the field `can_be_used`. In both variants, compare continuation scores after exactly the same response prefix, such as `{"can_be_used":`.
+アプリケーションが、`can_be_used` の欄だけを持つオブジェクトを求めているとします。両方の版で、`{"can_be_used":` のようにまったく同じ応答の書き出しの後に来る続きのスコアを比べます。
 
-### Step 1. Data before the rule {#_12}
+### ステップ1. データをルールの前に置く {#_12}
 
-Record the exact input and output. If the runtime returns log probabilities, locate the first token where the valid continuations `true` and `false` differ. Account for the space after the colon and the tokenizer used by this model.
+入力と出力を正確に記録します。ランタイムが対数確率を返すなら、有効な続きである `true` と `false` が分かれる最初のトークンを探します。コロンの後のスペースと、このモデルのトークナイザーに注意してください。
 
-### Step 2. Rule before the data {#_13}
+### ステップ2. ルールをデータの前に置く {#_13}
 
-Swap only the complete blocks. Supply the same response prefix and compare scores for the same continuations. Adding the conditional log probabilities gives the log probability of one particular token sequence. Several sequences can represent the same JSON value, for example with and without a leading space.
+ブロックをまるごと入れ替えるだけにします。同じ応答の書き出しを与え、同じ続きのスコアを比べます。条件付きの対数確率を足し合わせると、特定の1つのトークン列の対数確率になります。同じ JSON の値でも、たとえば先頭のスペースの有無のように、複数のトークン列で表せることがあります。
 
-**Where A and D diverged.** In the [control run](#2), both prompts included the explanation and the field `Famous person: YES`. The rule required `false`. To measure token scores separately, we repeated the requests with [the same Qwen3.5-4B Q6_K model and llama.cpp build `8642541`](#prompt-order-reproduction). The first five tokens in both responses formed `{"can_be_used":`. The sixth token differed.
+**A と D はどこで分かれたか。** [対照実験](#2)では、どちらのプロンプトにも説明と `Famous person: YES` の欄が入っていました。ルールでは `false` になるはずです。トークンのスコアを別に測るため、[同じ Qwen3.5-4B Q6_K のモデルと llama.cpp のビルド `8642541`](#prompt-order-reproduction) でリクエストを繰り返しました。どちらの応答も、最初の5トークンで `{"can_be_used":` になりました。6番目のトークンが違っていました。
 
-The table shows two candidates from `completion_probabilities[5].top_logprobs`. The symbol ␠ marks a leading space that belongs to the token. Values are rounded to three decimal places.
+表は、`completion_probabilities[5].top_logprobs` にある2つの候補を示しています。記号 ␠ は、トークンに含まれる先頭のスペースを表します。値は小数点以下3桁に丸めています。
 
-| Block order | logprob of `␠true` (ID 804) | logprob of `␠false` (ID 867) | Answer |
+| ブロックの順番 | `␠true` の logprob（ID 804） | `␠false` の logprob（ID 867） | 答え |
 | --- | --- | --- | --- |
-| A. Data → rule | −1.470 | −1.953 | `true`, incorrect |
-| D. Rule → data | −2.246 | −0.421 | `false`, correct |
+| A. データ → ルール | −1.470 | −1.953 | `true`、誤り |
+| D. ルール → データ | −2.246 | −0.421 | `false`、正しい |
 
-**Reading the scores.** Here logprob is the natural logarithm of the next token’s probability. The closer the score is to zero, the more likely the token. In A, `␠true` led. After the swap, `␠false` took the lead in D. Its probability rose from `exp(−1.953) ≈ 14.2%` to `exp(−0.421) ≈ 65.6%`.
+**スコアの読み方。** ここでの logprob は、次のトークンの確率の自然対数です。スコアがゼロに近いほど、そのトークンは出やすくなります。A では `␠true` が首位でした。入れ替えた後の D では、`␠false` が首位に立ちました。その確率は `exp(−1.953) ≈ 14.2%` から `exp(−0.421) ≈ 65.6%` に上がっています。
 
-These scores come **before filtering**. Other tokens, including different whitespace variants, carry some of the probability mass, so the two probabilities need not sum to 100%. With greedy decoding, 65.6% does not mean that 66 out of 100 runs will reject the record. We check the rejection against the rule for that record.
+これらのスコアは**絞り込みの前**のものです。ほかのトークン、たとえば空白の付き方が違う変種も確率の一部を持っているので、2つの確率を足しても 100% になるとは限りません。貪欲デコーディングでは、65.6% は「100回中66回この記録を拒否する」という意味ではありません。拒否が正しいかどうかは、その記録に対するルールと照らし合わせて確かめます。
 
-**Repeating the measurement.** Keep the server from the [control run](#prompt-order-reproduction) running. Save this code as `compare_scores.py` alongside the request files and run `python3 compare_scores.py`. Setting `n_probs=10` requests up to ten candidates per step. Setting `post_sampling_probs=False` requests scores before the samplers run. [llama-server response format](https://github.com/ggml-org/llama.cpp/blob/8642541b255bfb5dc39cd351a178be09013a55d6/tools/server/README.md#L618-L676)
+**測定を繰り返す。** [対照実験](#prompt-order-reproduction)のサーバーは動かしたままにしておきます。次のコードを `compare_scores.py` としてリクエストのファイルと同じ場所に保存し、`python3 compare_scores.py` を実行します。`n_probs=10` を指定すると、ステップごとに最大10個の候補を求めます。`post_sampling_probs=False` を指定すると、サンプラーが動く前のスコアを求めます。[llama-server の応答の形式](https://github.com/ggml-org/llama.cpp/blob/8642541b255bfb5dc39cd351a178be09013a55d6/tools/server/README.md#L618-L676)
 
 ```python
 import json
@@ -103,10 +103,10 @@ else:
     print("No differing token in the positions compared.")
 ```
 
-The script finds the first differing token ID and prints the index, shared response prefix, chosen tokens, and candidates for each request. The index was 5 in this run. Different tokenization can change it. If a candidate is missing, increase `n_probs`. A token outside the top ten can still have a nonzero probability.
+このスクリプトは、トークン ID が最初に違う位置を見つけ、その番号、共通する応答の書き出し、選ばれたトークン、そしてリクエストごとの候補を表示します。この実行では番号は5でした。トークン化が違えば変わることがあります。候補が見当たらなければ、`n_probs` を増やしてください。上位10個に入らないトークンでも、確率がゼロでないことはあります。
 
-### Moving to another model {#12}
+### 別のモデルに移す {#12}
 
-Parameter count alone does not determine where to put the rule. Instruction training, chat template, tokenizer, input length, and decoding method all affect the result. For mixture-of-experts models, also distinguish total parameters from parameters active per token.
+パラメーター数だけでは、ルールをどこに置くべきかは決まりません。指示の学習、チャットテンプレート、トークナイザー、入力の長さ、デコーディングの方法のすべてが結果に影響します。Mixture-of-Experts のモデルでは、全体のパラメーター数と、トークンごとに働くパラメーター数も区別してください。
 
-When porting the prompt, repeat the paired comparison on the same labeled set. Save the results in a Markdown log, for example `md_protocols/20261210T093000Z-prompt-order-eval.md`. Record the exact model and revision, quantization, template, and settings. Compare false approvals and false rejections separately. State conclusions about order for the models and conditions you actually tested.
+プロンプトを移すときは、同じラベル付きのセットで対応のある比較を繰り返します。結果は Markdown のログに残します。たとえば `md_protocols/20261210T093000Z-prompt-order-eval.md` です。正確なモデルとリビジョン、量子化、テンプレート、設定を記録します。誤った許可と誤った拒否は別々に比べてください。順番についての結論は、実際に試したモデルと条件の範囲で述べます。

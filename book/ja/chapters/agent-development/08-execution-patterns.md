@@ -1,16 +1,16 @@
-# Picking up the work when your agent becomes unavailable {#agent-execution}
+# エージェントが使えなくなったときに作業を引き継ぐ {#agent-execution}
 
-For this handoff, take the project as it stood before acceptance. The directory already contains `orders.py` with the A-17 lookup bug and `test_orders.py` with the [first four tests](#agent-script-parity). You have reproduced the bug. You asked Claude Code to fix the lookup. While you were replying to support, the client reported that you had hit your usage limit. The agent’s last message was “I’ll check the condition in `find_status`.” Did it save a change? Did it run the tests? The conversation leaves both questions open.
+この引き継ぎでは、受け入れの前の時点のプロジェクトを使います。ディレクトリには、A-17 の検索バグが残った `orders.py` と、[最初の4つのテスト](#agent-script-parity)が入った `test_orders.py` がすでにあります。あなたはバグを再現し、Claude Code に検索の修正を頼みました。サポートに返信しているあいだに、クライアントが利用上限に達したと知らせてきました。エージェントの最後のメッセージは「`find_status` の条件を確認します」でした。変更は保存されたのでしょうか？ テストは実行されたのでしょうか？ 会話からは、どちらもわかりません。
 
-## What to save while the agent is available {#agent-handoff}
+## エージェントが使えるうちに何を残すか {#agent-handoff}
 
-**Before you start.** Use a separate copy with four tests. Keep the five-test version for the next chapters. The Git variant needs a baseline commit. To simulate two sessions, use two terminals and hand over only the files and the journal entry.
+**始める前に。** テストが4つの、別のコピーを使います。テストが5つの版は、この後の章のために取っておきます。Git を使うやり方では、基準となるコミットが必要です。2つのセッションを再現するには、ターミナルを2つ使い、ファイルとログの記録だけを引き渡します。
 
-For a small fix, it makes sense to stay in the same session while it is available and already has the evidence it needs. As soon as the agent reproduces the failure, ask it to record the command and actual result in its Markdown session log in `md_protocols/`. Add another entry when a file changes, a check finishes, or the agent reaches a question only you can answer. A few lines at each of these points let you pick up the work after an unexpected interruption.
+小さな修正なら、セッションが使えて、必要な証拠がすでにそろっているうちは、同じセッションで続けるのが理にかなっています。エージェントが失敗を再現したらすぐに、コマンドと実際の結果を `md_protocols/` にある Markdown のセッションログに記録してもらいます。ファイルが変わったとき、チェックが終わったとき、あなたにしか答えられない問いにエージェントが行き当たったときにも、記録を1つ足します。こうした節目ごとに数行ずつ残しておけば、思わぬ中断のあとでも作業を再開できます。
 
-## One Markdown log per session {#agent-work-journal}
+## セッションごとに Markdown のログを1つ {#agent-work-journal}
 
-Here is what you find in `md_protocols/20261210T101500Z-order-status-claude.md` after the interruption. Filenames, times, and revisions in these examples are illustrative. Search for `order-status` in the filenames to find all the records for this task. [Directory and naming conventions](#agent-project-records)
+中断のあと、`md_protocols/20261210T101500Z-order-status-claude.md` には次の内容が残っています。この例のファイル名、時刻、リビジョンは説明のためのものです。ファイル名で `order-status` を検索すれば、このタスクの記録がすべて見つかります。[ディレクトリと名前の付け方の決まり](#agent-project-records)
 
 ```markdown
 # Order status in the selected store
@@ -26,19 +26,19 @@ python3 orders.py --store depot --number A-17 → “Ready for pickup,” exit 0
 Next: check whether find_status tests the store when selecting a row.
 ```
 
-## Resuming work {#agent-resume-journal}
+## 作業を再開する {#agent-resume-journal}
 
-If your allowance renews soon and the fix can wait, you can return to the same session. If the fix is due today, choose an available client approved for the project’s code. During provider maintenance, check which service the alternative uses. A different interface may still rely on the same unavailable service or the same account with an exhausted quota.
+利用枠がもうすぐ戻り、修正を待てるなら、同じセッションに戻ってかまいません。今日中に直す必要があるなら、プロジェクトのコードに使ってよいと認められている、今使えるクライアントを選びます。提供元のメンテナンス中なら、代わりのクライアントがどのサービスを使っているかを確かめます。画面が違っても、同じ使えないサービスや、利用枠を使い切った同じアカウントに頼っているかもしれません。
 
-Suppose Codex is available to you. If the previous agent still has a command running, let it finish or stop it before handing over write access. Open the same working directory. If the new session runs elsewhere, it also needs the local changes, including new files and the log itself. A branch name alone gives it only what is in the repository it can reach. If the original directory is unavailable, start from the last copy you can access and establish what works there.
+Codex が使えるとします。前のエージェントがまだコマンドを実行中なら、書き込みの権限を渡す前に、終わるのを待つか止めるかします。同じ作業ディレクトリを開きます。新しいセッションが別の場所で動くなら、新しいファイルやログそのものも含め、ローカルの変更も渡す必要があります。ブランチ名だけでは、新しいセッションが手に入れられるのは、たどり着けるリポジトリにあるものだけです。元のディレクトリが使えないなら、アクセスできる最後のコピーから始め、そこで何が動くのかを確かめます。
 
-If the client is new to the project, start with the [project orientation prompt](#agent-session-warmup). Then give it the assignment for the interrupted task:
+そのクライアントがプロジェクトに初めて触れるなら、[プロジェクトを把握するためのプロンプト](#agent-session-warmup)から始めます。そのうえで、中断したタスクを割り当てます。
 
-> Read `md_protocols/20261210T101500Z-order-status-claude.md`. Inspect `git status --short --branch`, `git rev-parse --short HEAD`, and `git diff HEAD -- orders.py`. Leave the files as they are for now. Run both lookup commands from the log and reply in the chat with a short Markdown list of the actual statuses and anything that still needs fixing.
+> `md_protocols/20261210T101500Z-order-status-claude.md` を読んでください。`git status --short --branch`、`git rev-parse --short HEAD`、`git diff HEAD -- orders.py` を確認してください。ファイルは今のところそのままにしておいてください。ログにある2つの検索コマンドを実行し、実際のステータスと、まだ直す必要があることを、短い Markdown のリストにしてチャットで返してください。
 
-**If you started in an empty directory without Git**, replace the Git commands with a request to compare `find_status` with the [original listing](#agent-order-example). Check whether it compares both the store and the number. Run the same two lookups. Record the path to the working copy in place of the branch and commit.
+**Git のない空のディレクトリから始めた場合は**、Git のコマンドの代わりに、`find_status` を[元のコード](#agent-order-example)と比べるよう頼みます。店舗と番号の両方を比べているかを確かめます。同じ2つの検索を実行します。ブランチとコミットの代わりに、作業コピーのパスを記録します。
 
-Suppose the diff already contains the store comparison and both commands now return the expected statuses. The first agent saved the fix. Ask the new agent to run the tests and record the result in its own Markdown session log at `md_protocols/20261210T110000Z-order-status-codex.md`. If Passage still gets the other store’s status, ask it to continue from the failure it just reproduced. In the first case, the next entry would read:
+差分にはすでに店舗の比較が入っていて、2つのコマンドがどちらも期待どおりのステータスを返したとします。最初のエージェントは修正を保存していたわけです。新しいエージェントにテストを実行してもらい、その結果を自分の Markdown のセッションログ `md_protocols/20261210T110000Z-order-status-codex.md` に記録してもらいます。Passage にまだもう一方の店舗のステータスが出るなら、今再現した失敗から続けるよう頼みます。最初の場合なら、次の記録は次のようになります。
 
 ```markdown
 # 11:00 UTC · Codex · Checked the edit from the interrupted session
@@ -48,7 +48,7 @@ Repeated both commands from 10:15. Passage → “Shipped,” Depot → “Ready
 python3 -m unittest -v test_orders — four checks passed. The change is ready for review.
 ```
 
-!!! analogy "Everyday analogy"
-    In the morning you found a puddle under the kitchen sink, wrote down “drain trap leaks,” and tightened the joint before you got called away. That evening you dry the trap and run water through it. If no new drops appear, you can leave the joint alone. The note tells you where you started. Running water tells you how far you got. After a session drops, inspecting the current file and looking up A-17 again does the same job.
+!!! analogy "身近なたとえ"
+    朝、台所の流しの下に水たまりを見つけ、「排水トラップから漏れている」とメモして、呼ばれて出かける前に継ぎ目を締めました。夕方、トラップを拭いて乾かし、水を流してみます。新しいしずくが出なければ、継ぎ目はそのままでかまいません。メモからは、どこから始めたかがわかります。水を流せば、どこまで進んだかがわかります。セッションが切れたあとに今のファイルを調べ、A-17 をもう一度検索するのも、これと同じことです。
 
-You can safely repeat an order lookup. If the session dropped after sending a request to **create a ticket**, first find out whether the service accepted it. [Recovering after a lost response](#agent-recovery) · [Delivering a larger change across several sessions](#agent-multi-session)
+注文の検索は、繰り返しても問題ありません。**チケットを作る**リクエストを送ったあとでセッションが切れたのなら、まずサービスがそれを受け付けたかどうかを確かめます。[レスポンスが失われたあとの復旧](#agent-recovery) · [大きな変更を複数のセッションに分けて届ける](#agent-multi-session)

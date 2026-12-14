@@ -1,106 +1,106 @@
-# Reference: document retrieval and protocols {#technology-reference}
+# リファレンス: 文書の検索とプロトコル {#technology-reference}
 
-If an answer disagrees with a document, start by [checking the citation](#rag-evidence). This reference supports the next two decisions: how to configure retrieval, and how to connect observability or an external service.
+答えが文書と食い違うときは、まず[引用を確かめる](#rag-evidence)ところから始めます。このリファレンスは、その次の2つの判断を助けます。検索をどう設定するか、そしてオブザーバビリティや外部サービスをどうつなぐかです。
 
-## 41a. Embedding models and vector databases {#41a-embedding-models-vector-db data-toc-label="41a. Embedding models and vector databases"}
+## 41a. 埋め込みモデルとベクトルデータベース {#41a-embedding-models-vector-db data-toc-label="41a. 埋め込みモデルとベクトルデータベース"}
 
-[RAG](#40-rag-retrieval-augmented-generation) can use lexical search, vector search, or both. For retrieval with dense [vectors](#6-embedding), choose how to encode documents and queries, where to store the vectors, and how to measure similarity.
+[RAG](#40-rag-retrieval-augmented-generation) では、語彙による検索、ベクトル検索、またはその両方を使えます。密な[ベクトル](#6-embedding)で検索するなら、文書とクエリをどうエンコードするか、ベクトルをどこに保存するか、類似度をどう測るかを選びます。
 
-### Embedding models {#41a-embedding-models}
+### 埋め込みモデル {#41a-embedding-models}
 
-A retrieval embedding model learns to place related queries and passages near one another in vector space. Many systems use a separate model for this step.
+検索用の埋め込みモデルは、関連するクエリと一節をベクトル空間の中で近くに置くように学習しています。多くのシステムでは、この段階に専用のモデルを使います。
 
-The dimensions below come from model cards checked on December 10, 2026. Vectors with the same number of coordinates can still belong to incompatible spaces. When changing models, check that the query and document encoders are compatible and measure Recall@k on queries with known relevant passages.
+下の次元数は、2026年12月10日に確認したモデルカードによるものです。座標の数が同じベクトルでも、互いに互換性のない空間に属していることがあります。モデルを変えるときは、クエリ用と文書用のエンコーダーに互換性があるかを確かめ、関連する一節がわかっているクエリで Recall@k を測ってください。
 
-| Model | Dimensions | Details |
+| モデル | 次元数 | 詳細 |
 | --- | ---: | --- |
-| `text-embedding-3-small` / `text-embedding-3-large` | 1,536 / 3,072 by default | The API supports shorter embeddings for these models. [OpenAI documentation](https://developers.openai.com/api/docs/guides/embeddings) |
-| `voyage-3` | 1,024 | Multilingual retrieval. [Voyage AI documentation](https://docs.voyageai.com/docs/embeddings) |
-| `BAAI/bge-m3` | 1,024 | Also supports retrieval representations other than its dense vector. [BGE-M3 model card](https://huggingface.co/BAAI/bge-m3) |
-| `intfloat/e5-mistral-7b-instruct` | 4,096 | Format the search query with an instruction describing the task. [E5-Mistral model card](https://huggingface.co/intfloat/e5-mistral-7b-instruct) |
-| `embed-multilingual-v3.0` | 1,024 | The `light` variant of the same generation has 384 dimensions. [Cohere reference](https://docs.cohere.com/docs/cohere-embed) |
+| `text-embedding-3-small` / `text-embedding-3-large` | 既定で 1,536 / 3,072 | これらのモデルでは、API でより短い埋め込みも指定できます。[OpenAI のドキュメント](https://developers.openai.com/api/docs/guides/embeddings) |
+| `voyage-3` | 1,024 | 多言語の検索。[Voyage AI のドキュメント](https://docs.voyageai.com/docs/embeddings) |
+| `BAAI/bge-m3` | 1,024 | 密なベクトル以外の検索用表現にも対応しています。[BGE-M3 のモデルカード](https://huggingface.co/BAAI/bge-m3) |
+| `intfloat/e5-mistral-7b-instruct` | 4,096 | 検索クエリには、タスクを説明する指示を付けた形式を使います。[E5-Mistral のモデルカード](https://huggingface.co/intfloat/e5-mistral-7b-instruct) |
+| `embed-multilingual-v3.0` | 1,024 | 同じ世代の `light` 版は 384 次元です。[Cohere のリファレンス](https://docs.cohere.com/docs/cohere-embed) |
 
-**Similarity metrics**
+**類似度の指標**
 
-- **Cosine similarity** is the cosine of the angle between two nonzero vectors and lies in [−1, 1]. The unit vectors (1, 0) and (−1, 0) have similarity −1. Normalizing length leaves direction unchanged.
-- **Dot product** takes both direction and length into account. For unit vectors it equals cosine similarity. Check whether your search service reports raw similarity, distance, or a transformed score.
-- **Euclidean distance** is the ordinary distance between points. Smaller values mean closer points.
+- **コサイン類似度**は、ゼロでない2つのベクトルがなす角のコサインで、[−1, 1] の範囲に入ります。単位ベクトル (1, 0) と (−1, 0) の類似度は −1 です。長さを正規化しても向きは変わりません。
+- **内積**は、向きと長さの両方を考慮します。単位ベクトルどうしなら、コサイン類似度と等しくなります。使っている検索サービスが返すのが生の類似度なのか、距離なのか、変換したスコアなのかを確かめてください。
+- **ユークリッド距離**は、点と点のふつうの距離です。値が小さいほど近い点です。
 
-**In practice.** When comparing embedding models, measure how often the required passage appears in the top k results for your queries. If retrieval finds it but the prompt omits it, check the subsequent [passage selection](#rag-evidence).
+**実務では。** 埋め込みモデルを比べるときは、必要な一節が自分のクエリの上位 k 件に入る頻度を測ります。検索では見つかっているのにプロンプトに入っていないなら、その後の[一節の選び方](#rag-evidence)を確かめてください。
 
-### Vector databases {#41a-vector-db}
+### ベクトルデータベース {#41a-vector-db}
 
-Vector search finds nearest neighbors, for example the ten passages whose vectors are closest to a question vector. You can use an index library, a dedicated store, or an extension to an existing database. PostgreSQL with pgvector supports both similarity search and field equality checks.
+ベクトル検索は最近傍を探します。たとえば、質問のベクトルに最も近いベクトルを持つ10個の一節です。インデックスのライブラリ、専用のストア、既存のデータベースの拡張のどれでも使えます。PostgreSQL と pgvector の組み合わせなら、類似度検索とフィールドの一致チェックの両方ができます。
 
-| Store or library | Type | Characteristics |
+| ストアまたはライブラリ | 種類 | 特徴 |
 | --- | --- | --- |
-| FAISS | Vector index library | Save and load CPU indexes with `write_index` and `read_index`. Move GPU indexes to the CPU before writing them. The application supplies server access and transactions. [FAISS documentation](https://github.com/facebookresearch/faiss/wiki/Index-IO%2C-cloning-and-hyper-parameter-tuning) |
-| Chroma | Embeddable database | A straightforward option for prototypes and small projects |
-| Pinecone | Cloud service | Managed service that handles administration and scaling |
-| Qdrant | Open-source server | Implemented in Rust, with filtering and an emphasis on performance |
-| Weaviate | Open-source server | Embedding model integrations and hybrid search |
-| pgvector | PostgreSQL extension | Can use your existing PostgreSQL database |
+| FAISS | ベクトルインデックスのライブラリ | CPU のインデックスは `write_index` と `read_index` で保存・読み込みします。GPU のインデックスは、書き出す前に CPU へ移します。サーバーとしてのアクセスやトランザクションはアプリケーションが用意します。[FAISS のドキュメント](https://github.com/facebookresearch/faiss/wiki/Index-IO%2C-cloning-and-hyper-parameter-tuning) |
+| Chroma | 組み込み型のデータベース | プロトタイプや小さなプロジェクトで手軽に使える選択肢 |
+| Pinecone | クラウドサービス | 管理とスケーリングを引き受けるマネージドサービス |
+| Qdrant | オープンソースのサーバー | Rust で実装され、フィルタリングを備え、性能を重視 |
+| Weaviate | オープンソースのサーバー | 埋め込みモデルとの連携とハイブリッド検索 |
+| pgvector | PostgreSQL の拡張 | 既存の PostgreSQL データベースを使える |
 
-**Example of [RAG](#40-rag-retrieval-augmented-generation) with dense vectors.** Split documents into [chunks](#41-chunking), encode them, and index the vectors. Encode the query in a compatible space, retrieve nearby chunks, and select context for the model.
+**密なベクトルを使った [RAG](#40-rag-retrieval-augmented-generation) の例。** 文書を[チャンク](#41-chunking)に分け、エンコードし、ベクトルをインデックスに入れます。クエリを互換性のある空間でエンコードし、近いチャンクを取り出して、モデルに渡すコンテキストを選びます。
 
 ---
 
-## 41b. Reranking and hybrid search {#41b-reranking}
+## 41b. リランキングとハイブリッド検索 {#41b-reranking}
 
-If irrelevant passages rank highly or retrieval misses product codes, compare two changes: reranking the retrieved candidates and adding keyword search.
+関係のない一節が上位に来る、あるいは検索が製品コードを取りこぼすなら、2つの変更を比べます。取り出した候補をリランキングすることと、キーワード検索を加えることです。
 
-### Reranking {#41b-reranking-detail}
+### リランキング {#41b-reranking-detail}
 
-After initial retrieval, a **reranker** scores the candidate passages again in the context of the query.
+最初の検索のあと、**リランカー**がクエリを踏まえて候補の一節をもう一度採点します。
 
-- A **bi-encoder** computes query and document vectors separately. Document vectors can be prepared during indexing.
-- A **cross-encoder** processes the query together with each candidate. This can improve ranking but costs an extra computation per pair.
+- **バイエンコーダー**は、クエリと文書のベクトルを別々に計算します。文書のベクトルはインデックス作成のときに用意しておけます。
+- **クロスエンコーダー**は、クエリと各候補をまとめて処理します。順位が良くなることがありますが、ペアごとに追加の計算がかかります。
 
-!!! analogy "Everyday analogy"
-    A first assistant quickly selects 20 articles from the catalog by topic. An expert then reads those 20 with your actual question in mind and chooses the five best matches. The assistant resembles a bi-encoder retriever and the expert a cross-encoder reranker.
+!!! analogy "身近なたとえ"
+    1人目のアシスタントが、カタログからテーマで20本の記事を手早く選びます。次に専門家が、あなたの実際の質問を念頭にその20本を読み、最も合う5本を選びます。アシスタントはバイエンコーダーによる検索に、専門家はクロスエンコーダーによるリランカーに当たります。
 
-**Examples of rerankers** include Cohere Rerank, BGE Reranker, Jina Reranker, and Voyage Rerank.
+**リランカーの例**には、Cohere Rerank、BGE Reranker、Jina Reranker、Voyage Rerank があります。
 
-For example, a reranker might choose five passages from 50 candidates. It cannot recover a relevant passage missing from the original 50. Measure top-result quality and added latency on real queries.
+たとえば、リランカーが50件の候補から5件の一節を選ぶとします。最初の50件に入っていない関連する一節は、リランカーには取り戻せません。上位の結果の質と、増えるレイテンシを実際のクエリで測ってください。
 
-### Hybrid search {#41b-hybrid-search}
+### ハイブリッド検索 {#41b-hybrid-search}
 
-Hybrid search combines vector and lexical results. For example, BM25 ranks documents by matching terms, taking into account term frequencies and document length. Exact field equality is a separate check.
+ハイブリッド検索は、ベクトル検索と語彙による検索の結果を組み合わせます。たとえば BM25 は、一致する語で文書を順位付けし、語の出現頻度と文書の長さを考慮します。フィールドの完全一致は、それとは別のチェックです。
 
-| Search method | Strengths | Limitations |
+| 検索方法 | 得意なこと | 限界 |
 | --- | --- | --- |
-| **Semantic (embedding)** | Synonyms, paraphrases, and similar meanings | Can miss exact matches, rare terms, and document numbers |
-| **Lexical (BM25)** | Matching rare terms, names, and codes in the index | Can miss paraphrases. The analyzer determines how codes split into terms |
-| **Hybrid** | Combines rankings based on words and meaning | Requires a ranking combination rule. Measure the benefit on real requests. |
+| **意味（埋め込み）** | 同義語、言い換え、似た意味 | 完全一致、まれな語、文書番号を取りこぼすことがある |
+| **語彙（BM25）** | インデックス内のまれな語、名前、コードの一致 | 言い換えを取りこぼすことがある。コードがどう語に分かれるかはアナライザーで決まる |
+| **ハイブリッド** | 語にもとづく順位と意味にもとづく順位を組み合わせる | 順位を組み合わせるルールが要る。実際のリクエストで効果を測ること。 |
 
-**Example.** Find product `ZX-81` in a catalog that also contains `ZX-18`. For an exact lookup, normalize both codes the same way and compare the entire field. In full-text search the [analyzer](https://www.elastic.co/docs/reference/text-analysis/analysis-standard-analyzer) may split `ZX-81` into `zx` and `81`. Compare the position of the correct product under exact, lexical, and vector search.
+**例。** `ZX-18` も載っているカタログで、製品 `ZX-81` を探します。完全一致で引くなら、両方のコードを同じ方法で正規化し、フィールド全体を比べます。全文検索では、[アナライザー](https://www.elastic.co/docs/reference/text-analysis/analysis-standard-analyzer)が `ZX-81` を `zx` と `81` に分けることがあります。完全一致、語彙、ベクトルの各検索で、正しい製品が何位に来るかを比べてください。
 
-**In practice.** Measure candidate recall before reranking and top-result quality afterward. A reranker can promote only a passage it was given.
+**実務では。** リランキングの前には候補の再現率を、後には上位の結果の質を測ります。リランカーが上位に上げられるのは、渡された一節だけです。
 
 ---
 
-## What an A2A agent card contains {#a2a-reference}
+## A2A のエージェントカードに書かれていること {#a2a-reference}
 
-**A2A (Agent2Agent)** is an open protocol for communication between agents. For example, support could ask a pickup-counter agent to find an order’s holding period. In A2A 1.0, an `Agent Card` describes capabilities and lists `supportedInterfaces`. Each interface specifies its address, protocol binding, and version. The client chooses a compatible interface. Even when the card’s signature is verified, the service must separately authorize access to the particular store’s task. [Changes in A2A 1.0](https://a2a-protocol.org/latest/whats-new-v1/)
+**A2A（Agent2Agent）**は、エージェントどうしが通信するためのオープンなプロトコルです。たとえば、サポートが受け取り窓口のエージェントに、注文の保管期間を調べてもらうといった使い方です。A2A 1.0 では、`Agent Card` が機能を説明し、`supportedInterfaces` を並べます。各インターフェースには、アドレス、プロトコルのバインディング、バージョンが書かれています。クライアントは互換性のあるインターフェースを選びます。カードの署名を検証できても、その店舗のタスクへのアクセスを認可するかどうかは、サービスが別に判断しなければなりません。[A2A 1.0 での変更点](https://a2a-protocol.org/latest/whats-new-v1/)
 
-Look in `skills` for the tasks the agent offers. To check for streaming responses, see whether the card declares `capabilities.streaming = true`. [Agent Card fields](https://a2a-protocol.org/latest/specification/)
+エージェントが提供するタスクは `skills` を見ます。ストリーミングの応答に対応しているかは、カードが `capabilities.streaming = true` を宣言しているかで確かめます。[Agent Card のフィールド](https://a2a-protocol.org/latest/specification/)
 
-!!! analogy "Everyday analogy"
-    A directory lists a pickup counter’s address and services, so you can find the right window. To collect a particular parcel, you still need an ID or pickup code.
+!!! analogy "身近なたとえ"
+    案内板には受け取り窓口の場所とサービスが書いてあるので、正しい窓口を見つけられます。それでも特定の荷物を受け取るには、身分証か受け取りコードが必要です。
 
-## Fields to look for in an OpenTelemetry trace {#otel-reference}
+## OpenTelemetry のトレースで見るフィールド {#otel-reference}
 
-**Reading an agent trace in OpenTelemetry.** Pick one operator request. Follow the agent step, model call and tool call within that trace.
+**OpenTelemetry でエージェントのトレースを読む。** オペレーターのリクエストを1つ選びます。そのトレースの中で、エージェントのステップ、モデルの呼び出し、ツールの呼び出しをたどります。
 
-| Field | What to check |
+| フィールド | 確かめること |
 | --- | --- |
-| `span_id` | Which individual call are you inspecting? |
-| `gen_ai.operation.name` | Which operation ran? Look for `chat` for a chat model or `execute_tool` for a tool. |
-| `gen_ai.usage.input_tokens` | If available, does the count match the model's usage report? |
+| `span_id` | どの呼び出しを見ているか |
+| `gen_ai.operation.name` | どの操作が実行されたか。チャットモデルなら `chat`、ツールなら `execute_tool` を探します。 |
+| `gen_ai.usage.input_tokens` | 取れる場合、その数はモデルの使用量レポートと一致するか |
 
-Record the conventions version used by your library. Inspect the exported data to confirm that the calls are linked and that credentials and customer data are absent. [OpenTelemetry GenAI conventions](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md)
+ライブラリが使っている規約のバージョンを記録します。エクスポートしたデータを見て、呼び出しがつながっていること、認証情報と顧客データが含まれていないことを確かめてください。[OpenTelemetry の GenAI 規約](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md)
 
-Open the search span in the trace tree. Its start and end times give its duration. Its parent reference takes you to the call that started the search. If you have only exported records, find the span in the same trace whose `span_id` matches the search span’s parent ID. [Example of parent and child spans](https://opentelemetry.io/docs/concepts/signals/traces/#traces)
+トレースのツリーで検索のスパンを開きます。開始時刻と終了時刻から所要時間がわかります。親への参照をたどると、検索を始めた呼び出しに行き着きます。エクスポートした記録しかない場合は、同じトレースの中で、`span_id` が検索スパンの親 ID と一致するスパンを探します。[親スパンと子スパンの例](https://opentelemetry.io/docs/concepts/signals/traces/#traces)
 
-!!! analogy "Everyday analogy"
-    A mechanic’s work order lists “diagnostics, 10:00–10:20” and a separate entry for “battery check, 10:03–10:08, part of diagnostics.” The second entry tells you how long the check took and which job it belonged to. Its own entry number helps you find it in the log.
+!!! analogy "身近なたとえ"
+    整備工場の作業指示書に「診断 10:00〜10:20」とあり、別の行に「バッテリー点検 10:03〜10:08、診断の一部」とあります。2行目を見れば、点検にかかった時間と、それがどの作業に属していたかがわかります。その行自身の番号は、記録の中でそれを見つける手がかりになります。

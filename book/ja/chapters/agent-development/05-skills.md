@@ -1,12 +1,12 @@
-# When to turn a check into a skill {#agent-skills}
+# 確認手順をスキルにするとき {#agent-skills}
 
-For a one-time check, a command is enough. When the same procedure recurs across tasks, package it as a **skill**: describe when to use it and what results to provide. We already have [five automated lookup tests](#agent-regression-suite).
+一度きりの確認なら、コマンドで十分です。同じ手順がタスクをまたいで何度も出てくるなら、それを**スキル**としてまとめます。いつ使うのか、どんな結果を出すのかを書いておくものです。手元にはすでに[5つの自動化された検索テスト](#agent-regression-suite)があります。
 
-## What belongs in SKILL.md {#agent-skill-authoring}
+## SKILL.md に何を書くか {#agent-skill-authoring}
 
-**Before you start.** Run the [five tests](#agent-regression-suite) first with `python3 -m unittest -v test_orders`. You can follow the procedure manually. To check automatic discovery, use a client that supports skills.
+**始める前に。** まず `python3 -m unittest -v test_orders` で[5つのテスト](#agent-regression-suite)を実行します。手順は手で追ってもかまいません。自動で見つけてもらえるかを確かめるには、スキルに対応したクライアントを使います。
 
-Consider a skill called `check-orders`. In the Agent Skills format, it has a directory, a `SKILL.md` file, and a small set of metadata. The `name` value matches the directory name. The agent client uses the `description` to decide which tasks the skill fits. Examples, references, or scripts can sit alongside it. Try the following file with `orders.py` and `test_orders.py` from the main exercise.
+`check-orders` というスキルを考えます。Agent Skills の形式では、スキルはディレクトリ1つ、`SKILL.md` ファイル1つ、少しのメタデータでできています。`name` の値はディレクトリ名と一致させます。エージェントクライアントは `description` を見て、そのスキルがどのタスクに合うかを判断します。例、参考資料、スクリプトを同じ場所に置くこともできます。次のファイルを、本編の演習の `orders.py` と `test_orders.py` と一緒に試してみてください。
 
 ```markdown
 ---
@@ -26,28 +26,32 @@ description: Checks order lookup after changes to store filtering, number compar
    If a different test failed, repeat the command using that test’s inputs as well.
 ```
 
-The rule “check both stores after a change” applies across the project. The `check-orders` skill specifies when to run the commands, in what order and how to verify the result. A tool executes the commands. Local Python is enough here. If you need an external tool, you can connect it to the client via MCP. [How MCP works](#60-mcp) · [Agent Skills specification](https://agentskills.io/specification)
+「変更のあとは両方の店舗を確かめる」というルールは、プロジェクト全体に当てはまります。`check-orders` スキルは、いつコマンドを実行するか、どの順番で実行するか、結果をどう確かめるかを定めます。コマンドを実行するのはツールです。ここではローカルの Python で足ります。外部のツールが必要なら、MCP でクライアントにつなげられます。[MCP の仕組み](#60-mcp) · [Agent Skills の仕様](https://agentskills.io/specification)
 
-```{.text .ascii-diagram role="img" aria-label="Within the harness, project rules and skill instructions guide the choice of action. A local command and a tool connected via MCP are two ways to act."}
-                  Agent harness
+```{.text .ascii-diagram role="img" aria-label="作業環境の中では、プロジェクトのルールとスキルの指示が、行動の選択を導く。行動の手段は、ローカルのコマンドと MCP でつないだツールの2つ。"}
+エージェントの作業環境（ハーネス）
 
-   AGENTS.md                       SKILL.md
-   project rules                   steps for
-   for every task                  checking lookup
-         |                              |
-         +--------------+---------------+
-                        v
-                  Choose a tool
-                 /             \
-  Local command                 External tool
-  python3 -m unittest           via MCP if needed
++-- AGENTS.md
+|   どのタスクにも効くプロジェクトのルール
+|
++-- SKILL.md
+|   検索を確かめる手順
+|
+v
+ツールを選ぶ
+|
++--> ローカルのコマンド
+|    python3 -m unittest
+|
++--> 外部のツール
+     必要なら MCP 経由
 ```
 
-## Using a skill in Claude Code {#agent-skill-discovery}
+## Claude Code でスキルを使う {#agent-skill-discovery}
 
-To try `check-orders` in a local **Claude Code** session, put the file at `.claude/skills/check-orders/SKILL.md` and open the project in the client. After changing the lookup, invoke the skill with `/check-orders`. Its description matters when the agent selects a skill on its own. Suppose you pick up the work tomorrow in a different client and `/check-orders` is missing. For this task, give the agent the path to `SKILL.md` and ask it to follow the steps. If you expect to use it regularly, check where that client discovers project skills. [Skills in Claude Code](https://code.claude.com/docs/en/skills)
+ローカルの **Claude Code** セッションで `check-orders` を試すには、ファイルを `.claude/skills/check-orders/SKILL.md` に置き、クライアントでプロジェクトを開きます。検索を変更したあと、`/check-orders` でスキルを呼び出します。エージェントが自分でスキルを選ぶときには、説明文（description）が効いてきます。明日、別のクライアントで作業を再開したら、`/check-orders` がなかったとします。そのタスクでは、`SKILL.md` のパスをエージェントに渡して、その手順に従うよう頼みます。今後も使うつもりなら、そのクライアントがプロジェクトのスキルをどこから見つけるのかを調べておきます。[Claude Code のスキル](https://code.claude.com/docs/en/skills)
 
-With progressive loading, the client initially exposes a catalog of names and short descriptions. When a skill is selected, it provides the main instructions. The agent reads supporting files as needed, so dozens of long procedures do not fill the context window on every task. Execution depends on the available tools, permissions, and installed environment. If test data is unavailable, state which case remains to be verified. [Tests for the exercise](#agent-regression-suite) · [Adding skill support to a client](https://agentskills.io/client-implementation/adding-skills-support)
+段階的な読み込み（progressive loading）では、クライアントは最初に、名前と短い説明の一覧だけを見せます。スキルが選ばれると、本体の指示を渡します。補助のファイルはエージェントが必要に応じて読むので、何十もある長い手順が、タスクのたびにコンテキストウィンドウを埋めることはありません。実際に実行できるかどうかは、使えるツール、権限、インストールされた環境で決まります。テストデータが手に入らないなら、どのケースがまだ確かめられていないかを明記します。[演習のテスト](#agent-regression-suite) · [クライアントにスキル対応を追加する](https://agentskills.io/client-implementation/adding-skills-support)
 
 ```text
 available skill descriptions → does the task match?
@@ -55,22 +59,22 @@ available skill descriptions → does the task match?
                               └─ no  → handle the task normally
 ```
 
-| Request used to check the skill | Expected behavior |
+| スキルを試すための依頼 | 期待する動き |
 | --- | --- |
-| “After changing the lookup, check the same number in two stores.” | Follow the procedure and report the statuses and the result for a missing order. |
-| “I fixed a comma. Show me what changed.” | Show the change. Run the full order checks if requested or required by project rules. |
-| “What does ‘Ready for pickup’ mean?” | Explain the status. The request asks for neither a lookup change nor a test. |
+| 「検索を変更したので、同じ番号を2つの店舗で確かめてください」 | 手順に従い、両店舗のステータスと、見つからない注文に対する結果を報告する。 |
+| 「カンマを1つ直しました。何が変わったか見せてください」 | 変更を見せる。注文のチェック一式を実行するのは、頼まれたときか、プロジェクトのルールで必要なときだけ。 |
+| 「『Ready for pickup』はどういう意味ですか？」 | ステータスを説明する。この依頼は検索の変更もテストも求めていない。 |
 
-## What to check before updating a skill {#agent-skill-provenance}
+## スキルを更新する前に確かめること {#agent-skill-provenance}
 
-Suppose the author of `check-orders` moves its commands from `SKILL.md` into `scripts/check_orders.py`. The menu name stays the same. The new code runs only if the client permits and executes the command that invokes the script.
+`check-orders` の作者が、コマンドを `SKILL.md` から `scripts/check_orders.py` に移したとします。メニューに出る名前は変わりません。新しいコードが動くのは、スクリプトを呼び出すコマンドをクライアントが許可して実行したときだけです。
 
-1. Identify the repository the installed copy came from and the revision that was reviewed. Compare the entire skill directory with the proposed revision, including the script and dependencies. Pinning a revision makes the choice reproducible. Compare any hash with a value from a trusted source.
-2. Read the changed command. If a simple lookup suddenly needs a networking library, a production credential, or permission to edit orders, determine which agreed task requires that access. Check the origin of a new package and what it installs. A name that matches a model suggestion is insufficient.
-3. Try the update on fictional orders in the exercise directory without production credentials. Record the revision and the two stores’ responses in a Markdown log for the skill update in `md_protocols/`. For an MCP server, likewise check the source, version, and actual startup command. [Where permissions are checked](#agent-tool-identity) · [Contents of an Agent Skills directory](https://agentskills.io/specification)
+1. インストールされているコピーがどのリポジトリから来たのか、レビューしたのはどのリビジョンなのかを特定します。スクリプトと依存関係も含めて、スキルのディレクトリ全体を提案されたリビジョンと比べます。リビジョンを固定しておけば、その選択を再現できます。ハッシュを比べるときは、信頼できる出どころの値と比べます。
+2. 変わったコマンドを読みます。単純な検索が急にネットワークのライブラリ、本番の認証情報、注文を編集する権限を必要とするようになったら、合意したどのタスクがそのアクセスを必要とするのかを突き止めます。新しいパッケージの出どころと、それが何をインストールするかを確かめます。名前がモデルの提案と一致している、というだけでは足りません。
+3. 本番の認証情報を使わずに、演習ディレクトリの架空の注文で更新を試します。リビジョンと2つの店舗の応答を、`md_protocols/` にあるスキル更新用の Markdown のログに記録します。MCP サーバーについても同じように、出どころ、バージョン、実際の起動コマンドを確かめます。[権限はどこで確かめられるか](#agent-tool-identity) · [Agent Skills のディレクトリの中身](https://agentskills.io/specification)
 
-## Codex instruction file reference {#agent-instruction-discovery}
+## Codex の指示ファイルのリファレンス {#agent-instruction-discovery}
 
-**Notice the S.** Codex looks for `AGENTS.md` by default. To support an existing `AGENT.md` name, configure `project_doc_fallback_filenames = ["AGENT.md"]`. In the same directory, the standard name takes precedence over a fallback. Check discovery rules separately for other clients. [Project instructions in Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+**S に注意。** Codex は既定で `AGENTS.md` を探します。既存の `AGENT.md` という名前に対応させるには、`project_doc_fallback_filenames = ["AGENT.md"]` を設定します。同じディレクトリでは、フォールバックの名前より標準の名前が優先されます。ほかのクライアントについては、見つけ方のルールを別に確かめてください。[Codex のプロジェクト指示](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
-In a Git project, Codex starts with personal instructions from the Codex directory (usually `~/.codex`), then reads files from the project root down to the working directory. Closer files refine the general instructions. It takes at most one file per directory, with `AGENTS.override.md` taking precedence over `AGENTS.md`. In a larger project, import-specific rules might live in `services/import/AGENTS.md`. Starting from the root does not automatically include that nested file in the startup chain. Start a new session in `services/import` and ask it to list the instructions it read and the test commands. [Instruction discovery order](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+Git のプロジェクトでは、Codex はまず Codex ディレクトリ（ふつうは `~/.codex`）にある個人の指示から始め、続いてプロジェクトのルートから作業ディレクトリまでのファイルを順に読みます。近いところにあるファイルが、一般的な指示を細かく補います。1つのディレクトリから読むファイルは多くても1つで、`AGENTS.override.md` が `AGENTS.md` より優先されます。大きなプロジェクトでは、インポートに固有のルールを `services/import/AGENTS.md` に置くかもしれません。ルートから始めたセッションでは、その入れ子のファイルが読み込みの連なりに自動で入るわけではありません。`services/import` で新しいセッションを始め、読み込んだ指示とテストのコマンドを一覧にしてもらってください。[指示ファイルを探す順番](https://learn.chatgpt.com/docs/agent-configuration/agents-md)

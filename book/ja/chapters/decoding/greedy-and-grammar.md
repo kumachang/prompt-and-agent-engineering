@@ -1,14 +1,14 @@
-# 11. How greedy decoding works with GBNF {#11-temperature00-top_k1-grammar}
+# 11. GBNF と組み合わせた貪欲デコーディングの動き {#11-temperature00-top_k1-grammar}
 
-A GBNF grammar specifies the permitted form of a response. At each step it allows only continuations consistent with its rules. Work through the diagram on paper. To run it, use the [sample request and local server](#104-json-gbnf).
+GBNF の文法は、応答に許される形を指定します。各ステップで、そのルールに合う続きだけを許します。下の図を紙の上でたどってみてください。実際に動かすなら、[リクエストの例とローカルサーバー](#104-json-gbnf)を使います。
 
-Suppose the grammar allows `code` to be `red` or `blue`. A token’s numerical score before conversion to a probability is called a logit. Suppose the token starting `green` has the highest logit. The grammar rules it out. Greedy decoding takes the highest-scoring valid token.
+文法が `code` に `red` か `blue` だけを許すとします。確率に変換する前のトークンの数値スコアを、ロジットと呼びます。`green` の書き出しとなるトークンのロジットが最も高いとしましょう。文法はそれを除外します。貪欲デコーディングは、正しいトークンの中で最もスコアの高いものを選びます。
 
 ```text
 root ::= "{\"code\":\"" ("red" | "blue") "\"}"
 ```
 
-Inside a string, each new token is checked against the characters already emitted, taking tokenization into account. A whole word’s probability may depend on several steps. Neither greedy nor ordinary random sampling examines the whole tree of future answers.
+文字列の中では、新しいトークンごとに、トークン化を考慮したうえで、すでに出力した文字と照らし合わせて確かめます。1つの単語全体の確率は、複数のステップにまたがって決まることがあります。貪欲デコーディングも通常のランダムサンプリングも、これから先の答えの木全体を調べるわけではありません。
 
 ```text
 already generated: {"code":"
@@ -17,10 +17,10 @@ already generated: {"code":"
   └─ r…  score 4 → valid but lower-scoring
 ```
 
-This is an illustrative step in which each candidate starts a word with the indicated letter. Completing the JSON still requires the rest of the value, a closing quote, and a brace.
+これは説明のための1ステップで、各候補は示した文字で始まる単語の書き出しだとしています。JSON を完成させるには、値の残り、閉じる引用符、波かっこがまだ必要です。
 
-In the [complete request](#104-json-gbnf), the grammar works with `temperature = 0` and `top_k = 1`. Try reducing `n_predict` to 1. A token limit can cut off a valid prefix before the object closes, even though every emitted token was allowed.
+[完全なリクエスト](#104-json-gbnf)では、文法を `temperature = 0` と `top_k = 1` と組み合わせて使います。`n_predict` を 1 に減らしてみてください。出力したトークンがどれも許されたものでも、トークン数の上限のせいで、オブジェクトが閉じる前に正しい書き出しの途中で切れることがあります。
 
-In the recorded CPU run (`llama-server`, commit `8642541`, `Qwen3.5-4B-Q6_K.gguf`), a limit of 32 produced `{"code":"blue"}` with `stop_type = eos`. At a limit of 1, the same request produced the two characters `{"` with `stop_type = limit`. One token can contain several characters.
+記録した CPU での実行（`llama-server`、コミット `8642541`、`Qwen3.5-4B-Q6_K.gguf`）では、上限 32 で `{"code":"blue"}` が出力され、`stop_type = eos` でした。上限 1 では、同じリクエストで `{"` の2文字が出力され、`stop_type = limit` でした。1つのトークンに複数の文字が入ることもあります。
 
-**First steps · 5/5** · [Start the core course](#i) · [Return to reading paths](#-)
+**最初の一歩 · 5/5** · [基本コースを始める](#i) · [読み方の案内に戻る](#-)

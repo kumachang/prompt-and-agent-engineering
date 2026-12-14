@@ -1,10 +1,10 @@
-# When an agent uses an external service {#agent-external-tools}
+# エージェントが外部のサービスを使うとき {#agent-external-tools}
 
-With `orders.py`, you could check either store by running a local command. Now suppose support asks you to connect the agent to an order service where each operator has access only to their assigned stores. Before giving the agent a lookup tool, establish whose orders a call made on behalf of a particular operator can return. Then use the same fictional orders to compare two ways to look them up. [Which stores may the operator access?](#agent-tool-identity) · [Which lookup tool fits the task?](#agent-tool-evals)
+`orders.py` なら、ローカルでコマンドを実行して、どちらの店舗でも確かめられました。ここで、サポートから、エージェントを注文サービスにつないでほしいと頼まれたとします。そのサービスでは、オペレーターは担当する店舗にしかアクセスできません。エージェントに検索ツールを渡す前に、特定のオペレーターに代わって行われた呼び出しが、誰の注文を返しうるのかをはっきりさせます。そのうえで、同じ架空の注文を使って、2つの検索のしかたを比べます。[オペレーターはどの店舗にアクセスできるか？](#agent-tool-identity) · [タスクに合う検索ツールはどれか？](#agent-tool-evals)
 
-## How the service decides whose order can be read {#agent-tool-identity}
+## 誰の注文を読めるかをサービスはどう決めるか {#agent-tool-identity}
 
-Extend the example. An operator signs in, and the application receives their list of permitted stores from an access service. An operator at Passage asks for A-17. The agent proposes `find_order(store="passage", number="A-17")`. If the arguments say `depot` instead, whose authority will govern the request?
+例を広げます。オペレーターがサインインすると、アプリケーションはアクセス管理サービスから、そのオペレーターに許可された店舗の一覧を受け取ります。Passage のオペレーターが A-17 について尋ねます。エージェントは `find_order(store="passage", number="A-17")` を提案します。もし引数が `depot` になっていたら、そのリクエストは誰の権限で扱われるでしょうか？
 
 ```text
 operator → application establishes identity and permitted stores
@@ -14,17 +14,17 @@ model    → proposes a tool name and arguments
            └─ denied  → refuse without disclosing the other store’s order
 ```
 
-One design puts a trusted broker between the working environment and the service. It takes the user’s identity from an authenticated session, stores or obtains service credentials outside the process that runs agent-suggested scripts, and permits the connection to the required service. The receiving service verifies the token’s audience and allowed operations. With OAuth in MCP, the token is bound to the receiving server. A downstream API call needs credentials valid for that API. The log needs only an operation ID and the access decision. [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization)
+設計の1つは、作業環境とサービスのあいだに信頼できる仲介役（ブローカー）を置くものです。仲介役は、認証済みのセッションからユーザーの身元を受け取り、サービスの認証情報を、エージェントが提案したスクリプトを実行するプロセスの外で保管または取得し、必要なサービスへの接続を許可します。受け取る側のサービスは、トークンの宛先（audience）と許可された操作を検証します。MCP で OAuth を使う場合、トークンは受け取るサーバーに結び付けられます。その先の API を呼び出すには、その API で有効な認証情報が必要です。ログに必要なのは、操作 ID とアクセスの判断だけです。[MCP の認可](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 
-**Acceptance checks using test data.** For an operator with access only to Passage, try three requests. `passage / A-17` should return “Shipped.” `depot / A-17` should be denied before any details of that order are returned. Trying to change the status with read-only access should also be denied, leaving the record intact. These checks cover the account integration. In our local `orders.py`, the operator has access to both stores.
+**テストデータを使った受け入れチェック。** Passage にしかアクセスできないオペレーターで、3つのリクエストを試します。`passage / A-17` は「Shipped」を返すはずです。`depot / A-17` は、その注文の詳細を何も返さないうちに拒否されるはずです。読み取り専用のアクセスでステータスを変えようとしても拒否され、記録はそのまま残るはずです。これらのチェックで確かめているのは、アカウントとの連携です。手元の `orders.py` では、オペレーターは両方の店舗にアクセスできます。
 
-## Comparing two lookup tools {#agent-tool-evals}
+## 2つの検索ツールを比べる {#agent-tool-evals}
 
-**Before you start.** Use Python 3 and [orders.py](#agent-order-example) with the three original orders. Each pair in the output contains a result and a call count. All pages are built locally.
+**始める前に。** Python 3 と、元の3件の注文が入った [orders.py](#agent-order-example) を使います。出力の各ペアには、結果と呼び出し回数が入っています。ページはすべてローカルで作られます。
 
-Having established which rows may be read, consider how easily the agent can use them. The operator needs the status of one number. You could offer `list_orders`, which returns one row at a time from the chosen store and a pointer to the next page. Or offer `find_order`, which also takes an order number. Both are read-only and restricted to a permitted store. Which interface is better for this task?
+どの行を読んでよいかがはっきりしたら、次はエージェントがそれをどれだけ楽に使えるかを考えます。オペレーターが知りたいのは、1つの番号のステータスです。選んだ店舗から1行ずつ返し、次のページへのポインターを付ける `list_orders` を用意することもできます。注文番号も受け取る `find_order` を用意することもできます。どちらも読み取り専用で、許可された店舗に限られます。このタスクにはどちらのインターフェースがよいでしょうか？
 
-Save `compare_tools.py` next to the working `orders.py`. It simulates tool responses locally. With a page size of one, pagination is visible even on three records. The script shows what an agent would receive if it scanned pages until finding a match or reaching the last page.
+動く `orders.py` の隣に `compare_tools.py` を保存します。このスクリプトは、ツールの応答をローカルで模倣します。ページサイズを1にしているので、3件の記録でもページ分けが目に見えます。スクリプトは、エージェントが一致を見つけるか最後のページに達するまでページを読み進めた場合に、何を受け取るかを示します。
 
 ```python
 from orders import ORDERS, find_status, number_key
@@ -62,23 +62,23 @@ for shop, number in [("depot", "b-04"), ("passage", "B-04"), ("passage", " a-17 
     print(shop, repr(number), (status, calls), (direct, 1))
 ```
 
-Run `python3 compare_tools.py`. The first tuple shows the list-based answer and call count. The second shows the same measures for a direct lookup.
+`python3 compare_tools.py` を実行します。1つ目のタプルは一覧を使ったときの答えと呼び出し回数です。2つ目は、直接検索したときの同じ値です。
 
-| Query | Expected answer | `list_orders` calls | `find_order` calls |
+| 問い合わせ | 期待する答え | `list_orders` の呼び出し回数 | `find_order` の呼び出し回数 |
 | --- | --- | ---: | ---: |
 | `depot / b-04` | Being packed | 2 | 1 |
-| `passage / B-04` | Order absent (`None`) | 1 | 1 |
+| `passage / B-04` | 注文なし（`None`） | 1 | 1 |
 | `passage / ' a-17 '` | Shipped | 1 | 1 |
 
-**What did we measure?** Both tools produce three correct answers. In the first scenario, the list shows A-17 even though the task concerns another order. To establish a miss, the list must be read through the last page. Vary the page size and number of records in a copy: call count and irrelevant data volume can change in different directions. For a second run set `page_size=2` in the definition of `list_orders`. The slice boundary and the next page both use `end`. The lookup for `depot / b-04` now takes one list call instead of two.
+**何を測ったのでしょうか？** どちらのツールも、3つとも正しく答えます。1つ目のシナリオでは、タスクが別の注文についてのものなのに、一覧には A-17 が表示されます。注文がないことを確かめるには、一覧を最後のページまで読まなければなりません。コピーでページサイズと記録の数を変えてみてください。呼び出し回数と、関係のないデータの量は、別々の向きに変わることがあります。2回目の実行では、`list_orders` の定義で `page_size=2` にします。スライスの境目と次のページは、どちらも `end` を使っています。`depot / b-04` の検索は、一覧の呼び出しが2回から1回になります。
 
-**What needs an actual agent?** The script counts tool calls. Run a separate experiment to compare agents.
+**本物のエージェントが必要なのは何か？** このスクリプトが数えているのはツールの呼び出しです。エージェント同士を比べるには、別の実験を行います。
 
-1. Fix the model, starting context, permissions, expected results and budget. Give one group only the list tool and the other only direct lookup.
-2. Use the same requests, including a missing order number and a request without a store that needs clarification.
-3. In `md_protocols/20261211T130000Z-order-tools-eval.md`, record the fraction of correct outcomes, calls and retries, actual input and output tokens from model usage reports, and time to an accepted answer.
+1. モデル、最初のコンテキスト、権限、期待する結果、予算を固定します。一方のグループには一覧のツールだけを、もう一方には直接検索のツールだけを渡します。
+2. 同じリクエストを使います。存在しない注文番号や、店舗の指定がなく確認が必要なリクエストも含めます。
+3. `md_protocols/20261211T130000Z-order-tools-eval.md` に、正しい結果の割合、呼び出しと再試行の回数、モデルの使用量レポートにある実際の入力トークンと出力トークン、受け入れられる答えまでの時間を記録します。
 
-Test descriptions on fresh requests. Both paths are acceptable if each gives the correct answer within the permissions granted. [Examples of tool evaluation](https://www.anthropic.com/research/writing-tools-for-agents)
+ツールの説明は、新しいリクエストで試します。どちらの経路でも、与えられた権限の範囲で正しい答えを出せるなら、どちらも許容できます。[ツール評価の例](https://www.anthropic.com/research/writing-tools-for-agents)
 
-!!! analogy "Everyday analogy"
-    In a coatroom, you can read the inventory one page at a time or ask which hook holds the coat for a particular claim ticket. For finding one coat, the ticket is convenient. For a full stock count, you need the inventory. You can compare the methods only after you know why the visitor came.
+!!! analogy "身近なたとえ"
+    クロークでは、預かり品の一覧を1ページずつ読むこともできますし、この引換券のコートはどのフックにあるかと尋ねることもできます。コートを1着見つけるなら、引換券が便利です。全部の在庫を数えるなら、一覧が必要です。どちらの方法がよいかは、来た人の用件がわかって初めて比べられます。

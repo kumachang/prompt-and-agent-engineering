@@ -1,72 +1,72 @@
-# 7. Specialized parameter reference {#7}
+# 7. 特殊なパラメーターのリファレンス {#7}
 
 ## 7.1 Logit Bias {#71-logit-bias}
 
-| Parameter | Type | Purpose |
+| パラメーター | 型 | 目的 |
 | --- | --- | --- |
-| `logit_bias` | Array of pairs | In native `/completion`, `[token_id, bias]` adjusts a token’s score and `[token_id, false]` prohibits it. |
+| `logit_bias` | ペアの配列 | ネイティブの `/completion` では、`[token_id, bias]` でトークンのスコアを調整し、`[token_id, false]` でそのトークンを禁止する。 |
 
-Applied **before [sampling](#sampling){.term-link}**, when logits are modified.
+ロジットを変更する段階、つまり**[サンプリング](#sampling){.term-link}の前**に適用されます。
 
 ```
 logit[token_id] += bias_value
 ```
 
-| Bias | Effect | Everyday example |
+| バイアス | 効果 | 身近な例 |
 | --- | --- | --- |
-| Large positive | Raise the score of an allowed token | Put a product on prominent display |
-| +5 to +10 | Strong preference | Promote the milk and discount it |
-| +1 to +3 | Mild preference | Move the milk closer to the checkout |
-| 0 | No change | Leave the shelf as it is |
-| −1 to −3 | Mild suppression | Put the milk on a high shelf |
-| `false` in the native API | Exclude the token | Take the item off the shelf |
+| 大きな正の値 | 許されたトークンのスコアを上げる | 商品を目立つ場所に並べる |
+| +5 〜 +10 | 強く優先する | 牛乳を売り出し、値引きもする |
+| +1 〜 +3 | 少し優先する | 牛乳をレジの近くに移す |
+| 0 | 変化なし | 棚をそのままにしておく |
+| −1 〜 −3 | 少し抑える | 牛乳を高い棚に置く |
+| ネイティブ API での `false` | トークンを除外する | 商品を棚から下げる |
 
-IDs depend on the tokenizer. For example, `"logit_bias": [[123, -2.0]]` lowers the score of token 123. A word can span several tokens or have a variant that includes a leading space. [llama-server parameter format](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/tools/server/README.md)
+ID はトークナイザーによって決まります。たとえば `"logit_bias": [[123, -2.0]]` はトークン 123 のスコアを下げます。1つの単語が複数のトークンにまたがることもあれば、先頭に空白を含む別の形があることもあります。[llama-server のパラメーター形式](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/tools/server/README.md)
 
 ---
 
 ## 7.2 Mirostat {#72-mirostat}
 
-Mirostat uses feedback to adapt sampling. After generating a token, it compares that token’s surprise `−log₂ p` with a target average `tau` and updates its threshold. An average surprise of five bits per token corresponds to perplexity `2⁵ = 32`. This is a control target. A single short response can have a different average. [Basu et al., Mirostat](https://arxiv.org/abs/2007.14966)
+Mirostat はフィードバックを使ってサンプリングを調整します。トークンを生成するたびに、そのトークンの驚き（surprise）`−log₂ p` を目標の平均 `tau` と比べ、しきい値を更新します。1トークンあたり平均5ビットの驚きは、パープレキシティ `2⁵ = 32` に相当します。これは制御の目標です。短い応答1つだけでは、平均が違う値になることもあります。[Basu ほか、Mirostat](https://arxiv.org/abs/2007.14966)
 
-| Parameter | Type | Purpose |
+| パラメーター | 型 | 目的 |
 | --- | --- | --- |
-| `mirostat` | int | Mode: 0 = off, 1 = v1, 2 = v2 |
-| `mirostat_tau` | float | Target mean surprise, by default 5 bits per token |
-| `mirostat_eta` | float | Adaptation rate (0.1) |
+| `mirostat` | int | モード: 0 = オフ、1 = v1、2 = v2 |
+| `mirostat_tau` | float | 驚きの平均の目標。既定は1トークンあたり5ビット |
+| `mirostat_eta` | float | 適応の速さ（0.1） |
 
-### Mirostat v1 vs v2 {#mirostat-v1-vs-v2}
+### Mirostat v1 と v2 の違い {#mirostat-v1-vs-v2}
 
-- **v1** estimates the shape of the distribution and selects a candidate count k.
-- **v2** filters candidates by the current surprise threshold and adjusts that threshold after the draw.
+- **v1** は分布の形を推定し、候補の数 k を選びます。
+- **v2** は現在の驚きのしきい値で候補を絞り、抽選のあとでそのしきい値を調整します。
 
-### Compatibility {#_10}
+### 組み合わせ {#_10}
 
-For `mirostat = 1` or `2`, the common sampler builds a separate “temperature → Mirostat” branch. The ordinary top-K, top-P, and min-P chain does not run in that branch. An active grammar still checks token validity. A strict constraint may leave a single choice. [Construction of the two branches](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/sampling.cpp)
+`mirostat = 1` または `2` のとき、共通サンプラーは「温度 → Mirostat」という別の経路を組み立てます。その経路では、通常の top-K、top-P、min-P のチェーンは動きません。文法が有効なら、トークンが正しいかどうかは引き続き確かめられます。制約が厳しいと、選択肢が1つしか残らないこともあります。[2つの経路の組み立て](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/sampling.cpp)
 
 ---
 
 ## 7.3 DRY (Don't Repeat Yourself) {#73-dry-dont-repeat-yourself}
 
-| Parameter | Type | Purpose |
+| パラメーター | 型 | 目的 |
 | --- | --- | --- |
-| `dry_multiplier` | float | Penalty multiplier (0 disables DRY) |
-| `dry_base` | float | Base of the exponential penalty (1.75) |
-| `dry_allowed_length` | int | Repeat length below which no penalty applies |
-| `dry_penalty_last_n` | int | Lookback window |
-| `dry_sequence_breakers` | Array of strings | A separator such as a newline ends a match. A separator can span multiple tokens. |
+| `dry_multiplier` | float | ペナルティの倍率（0 で DRY は無効） |
+| `dry_base` | float | 指数的なペナルティの底（1.75） |
+| `dry_allowed_length` | int | これより短い繰り返しにはペナルティをかけない |
+| `dry_penalty_last_n` | int | さかのぼって調べるウィンドウ |
+| `dry_sequence_breakers` | 文字列の配列 | 改行などの区切りで一致が途切れる。区切りは複数のトークンにまたがってもよい。 |
 
-DRY detects **repeated sequences** (n-grams) and penalizes them exponentially. While [repeat_penalty](#51-repeat-penalty){.term-link} acts on individual tokens, DRY responds to **patterns of repetition**.
+DRY は**繰り返される並び**（n-gram）を見つけ、指数的にペナルティをかけます。[repeat_penalty](#51-repeat-penalty){.term-link} が個々のトークンに作用するのに対して、DRY は**繰り返しのパターン**に反応します。
 
-!!! analogy "Everyday analogy"
-    An editor sees “why” several times on one page. It can belong in several different sentences. If the writer once again starts a long speech with “why on this particular day,” the repeated phrase now merits attention. DRY likewise takes the length of the repeated sequence into account.
+!!! analogy "身近なたとえ"
+    編集者が、1ページの中に「なぜ」が何度も出てくるのに気づきます。別々の文の中でなら、何度使ってもかまいません。しかし書き手がまたしても長い演説を「なぜ、よりによってこの日に」で始めたなら、その繰り返しは見直すべきです。DRY も同じように、繰り返された並びの長さを考慮します。
 
-Try representative texts. Does the setting curb unwanted repetitions while preserving necessary quotations and fixed expressions?
+代表的なテキストで試してください。その設定は、望まない繰り返しを抑えつつ、必要な引用や決まった言い回しを残しているでしょうか？
 
 ---
 
-## 7.4 Penalties and newlines {#74-penalties-n-}
+## 7.4 ペナルティと改行 {#74-penalties-n-}
 
-In the revision examined, the common CLI has no `no_penalize_nl` flag. If the format requires newlines, express them in the grammar. To stop DRY repeat tracking at a line boundary, use `dry_sequence_breakers`. This setting applies specifically to DRY.
+ここで調べたリビジョンでは、共通の CLI に `no_penalize_nl` フラグはありません。形式として改行が必要なら、文法で表現してください。DRY の繰り返しの追跡を行の境界で止めるには、`dry_sequence_breakers` を使います。この設定は DRY だけに効きます。
 
 ---

@@ -1,6 +1,6 @@
-# 3. Greedy decoding and random sampling {#3-greedy-vs-sampling}
+# 3. 貪欲デコーディングとランダムサンプリング {#3-greedy-vs-sampling}
 
-## Greedy mode {#greedy}
+## 貪欲モード {#greedy}
 
 ```
 temperature = 0.0
@@ -8,33 +8,33 @@ temperature = 0.0
 top_k = 1
 ```
 
-In the ordinary chain, either setting selects a leader among candidates surviving masks and transformations. If you change the filter order, check which stage selects the maximum.
+通常のチェーンでは、どちらの設定でも、マスクと変換を通過した候補の中から先頭のものが選ばれます。フィルターの順番を変えたときは、どの段階で最大のものが選ばれるのかを確かめてください。
 
-!!! analogy "Everyday analogy"
-    At every junction a navigator chooses the shortest next stretch of road. Those local choices can add up to a long detour. The best token at this step likewise need not lead to the best complete answer.
+!!! analogy "身近なたとえ"
+    カーナビが、分かれ道ごとに次の区間が最も短い道を選ぶとします。その場その場の選択が積み重なって、大回りになることがあります。同じように、このステップで最良のトークンが、最良の答え全体につながるとは限りません。
 
-### Advantages {#_6}
+### 長所 {#_6}
 
-- A convenient baseline for comparing prompts.
-- With fixed scores and a unique maximum, the choice is independent of the `seed`, the starting value for the random number generator.
+- プロンプトを比べるときの基準として便利です。
+- スコアが固定されていて最大値が1つに決まるなら、選択は `seed`（乱数生成器の初期値）に左右されません。
 
-### Limitations {#_7}
+### 限界 {#_7}
 
-- It can repeat an unhelpful phrase or select the wrong label.
-- If runs differ, compare runtime versions and the scores at the first divergence. Check whether there was a unique maximum.
-- With [GBNF](#4-grammar-gbnf), the grammar restricts the choice. The quality of values inside the format needs a separate check.
+- 役に立たない言い回しを繰り返したり、間違ったラベルを選んだりすることがあります。
+- 実行ごとに結果が違うなら、ランタイムのバージョンと、最初に分かれた位置のスコアを比べてください。最大値が1つに決まっていたかも確かめます。
+- [GBNF](#4-grammar-gbnf) を使うと、文法が選択を制限します。形式の中に入る値の質は、別に確かめる必要があります。
 
-### Seed {#seed}
+### シード {#seed}
 
-| Parameter | Type | Default |
+| パラメーター | 型 | 既定値 |
 | --- | --- | --- |
-| `seed` | int | -1 (random) |
+| `seed` | int | -1（ランダム） |
 
-A fixed `seed` initializes the random selection process. For reproducibility, also record the model, template, software build, hardware, and batching settings. Pure argmax uses no random draw.
+`seed` を固定すると、ランダムな選択の過程が同じ状態から始まります。再現性のためには、モデル、テンプレート、ソフトウェアのビルド、ハードウェア、バッチの設定も記録してください。純粋な argmax は乱数を使いません。
 
-!!! analogy "Everyday analogy"
-    A seed is like a deal number in a card game. With the same shuffling procedure and deal 42, everyone can play the same hand. A randomly chosen seed gives a fresh deal.
+!!! analogy "身近なたとえ"
+    シードはカードゲームの配り番号のようなものです。同じシャッフルの手順で42番を配れば、誰でも同じ手札で遊べます。シードをランダムに選べば、新しい配り方になります。
 
-The `llama.cpp` version, backend (CPU, CUDA, Metal) and batch size can affect reproducibility even with the same `seed`.
+同じ `seed` でも、`llama.cpp` のバージョン、バックエンド（CPU、CUDA、Metal）、バッチサイズが再現性に影響することがあります。
 
 ---

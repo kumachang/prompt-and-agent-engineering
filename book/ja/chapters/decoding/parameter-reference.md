@@ -1,114 +1,114 @@
-# Appendix A. Decoding parameters at a glance {#appendix-a}
+# 付録 A. デコードパラメーター一覧 {#appendix-a}
 
-These values describe common llama.cpp settings at revision `7de1119`. A particular deployment may use model-specific values or server overrides. Generation parameters use native `/completion` field names. Context size is a startup option. [Parameter declarations in the source](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/common.h)
+ここに載せた値は、リビジョン `7de1119` での llama.cpp の共通の設定です。デプロイによっては、モデル固有の値やサーバー側の上書きが使われることがあります。生成パラメーターには、ネイティブの `/completion` のフィールド名を使っています。コンテキストサイズは起動オプションです。[ソースのパラメーター宣言](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/common.h)
 
-| Parameter | Type | Default | Values or guideline | Purpose |
+| パラメーター | 型 | 既定値 | 値または目安 | 目的 |
 | --- | --- | --- | --- | --- |
-| `temperature` | float | 0.8 | 0.0–2.0+ | Scale [logits](#logits){.term-link} |
-| `top_k` | int | 40 | 0 (off) and positive integers | Rank cutoff |
-| `top_p` | float | 0.95 | 0.0 – 1.0 | Nucleus [sampling](#sampling){.term-link} |
-| `min_p` | float | 0.05 | 0.0–1.0 | Cutoff relative to the leader |
-| `typical_p` | float | 1.0 | 0.0 – 1.0 | Typical sampling |
-| [`top_n_sigma`](#top-n-sigma) | float | −1 | n ≤ 0 disables | Threshold based on the standard deviation of logits |
-| `repeat_penalty` | float | 1.0 | 1 disables, values above 1 discourage repetition | Token repetition penalty |
-| `repeat_last_n` | int | 64 | 0 disables, −1 uses the context size | History window in tokens |
-| `presence_penalty` | float | 0.0 | 0 disables | [One adjustment for presence](#53-presence-penalty) |
-| `frequency_penalty` | float | 0.0 | 0 disables | [Adjustment per occurrence](#54-frequency-penalty) |
-| `mirostat` | int | 0 | 0, 1, 2 | [Mirostat](#72-mirostat){.term-link} mode |
-| `mirostat_tau` | float | 5.0 | Bits per token | Target average surprise |
-| `mirostat_eta` | float | 0.1 | 0.0–1.0 | Adaptation rate |
-| `seed` | int | −1 | −1 for random initialization | Initial state for the pseudorandom number generator |
-| `n_predict` | int | −1 | −1 removes this limit | Maximum new tokens. Other stopping conditions still apply. |
-| `stop` | String array | [] | — | Stop sequences |
-| `grammar` | string | "" | — | [GBNF](#4-grammar-gbnf){.term-link} grammar |
-| `logit_bias` | Array of pairs | `[]` | ID with a numeric bias or `false` | Adjust a score or forbid a token |
-| `dry_multiplier` | float | 0.0 | 0.0–∞ | [DRY](#73-dry-dont-repeat-yourself){.term-link} penalty |
-| `xtc_threshold` | float | 0.1 | 0.0–1.0 | XTC threshold |
-| `xtc_probability` | float | 0.0 | 0.0–1.0 | XTC probability |
-| `dynatemp_range` | float | 0.0 | 0.0–∞ | Dynamic temperature range |
-| `n_ctx` (CLI `--ctx-size`) | int | 0 | 0 uses the model’s value | Working context size |
+| `temperature` | float | 0.8 | 0.0–2.0+ | [ロジット](#logits){.term-link}をスケールする |
+| `top_k` | int | 40 | 0（オフ）と正の整数 | 順位による足切り |
+| `top_p` | float | 0.95 | 0.0 – 1.0 | 核[サンプリング](#sampling){.term-link} |
+| `min_p` | float | 0.05 | 0.0–1.0 | 先頭に対する相対的な足切り |
+| `typical_p` | float | 1.0 | 0.0 – 1.0 | 典型サンプリング |
+| [`top_n_sigma`](#top-n-sigma) | float | −1 | n ≤ 0 で無効 | ロジットの標準偏差にもとづくしきい値 |
+| `repeat_penalty` | float | 1.0 | 1 で無効、1 より大きい値で繰り返しを抑える | トークンの繰り返しペナルティ |
+| `repeat_last_n` | int | 64 | 0 で無効、−1 でコンテキストサイズを使う | 履歴のウィンドウ（トークン数） |
+| `presence_penalty` | float | 0.0 | 0 で無効 | [出現したら1回だけ調整](#53-presence-penalty) |
+| `frequency_penalty` | float | 0.0 | 0 で無効 | [出現ごとの調整](#54-frequency-penalty) |
+| `mirostat` | int | 0 | 0, 1, 2 | [Mirostat](#72-mirostat){.term-link} のモード |
+| `mirostat_tau` | float | 5.0 | 1トークンあたりのビット数 | 驚きの平均の目標 |
+| `mirostat_eta` | float | 0.1 | 0.0–1.0 | 適応の速さ |
+| `seed` | int | −1 | −1 でランダムに初期化 | 疑似乱数生成器の初期状態 |
+| `n_predict` | int | −1 | −1 でこの上限をなくす | 新しいトークンの最大数。ほかの停止条件は引き続き効く。 |
+| `stop` | 文字列の配列 | [] | — | 停止シーケンス |
+| `grammar` | string | "" | — | [GBNF](#4-grammar-gbnf){.term-link} の文法 |
+| `logit_bias` | ペアの配列 | `[]` | ID と数値のバイアス、または `false` | スコアを調整するか、トークンを禁止する |
+| `dry_multiplier` | float | 0.0 | 0.0–∞ | [DRY](#73-dry-dont-repeat-yourself){.term-link} のペナルティ |
+| `xtc_threshold` | float | 0.1 | 0.0–1.0 | XTC のしきい値 |
+| `xtc_probability` | float | 0.0 | 0.0–1.0 | XTC の確率 |
+| `dynatemp_range` | float | 0.0 | 0.0–∞ | 動的温度の幅 |
+| `n_ctx`（CLI では `--ctx-size`） | int | 0 | 0 でモデルの値を使う | 作業用のコンテキストサイズ |
 
 ---
 
-## Additional ways to select a token {#additional-samplers}
+## トークンを選ぶそのほかの方法 {#additional-samplers}
 
-These parameters are handy when reproducing an existing configuration or running a specific experiment. For a baseline comparison, start with [temperature and candidate cutoffs](#2-sampling).
+これらのパラメーターは、既存の設定を再現するときや、特定の実験をするときに役立ちます。基準となる比較には、[温度と候補の足切り](#2-sampling)から始めてください。
 
-**How much uncertainty remains at this step?** A token with probability p has a surprisal of `−log₂ p` bits. **Entropy** is the average surprisal over all possible next tokens. Multiply each token’s surprisal by its probability and add the results.
+**このステップには、どれだけ不確かさが残っているでしょうか？** 確率 p のトークンの驚き（surprisal）は `−log₂ p` ビットです。**エントロピー**は、次に来うるすべてのトークンについての驚きの平均です。各トークンの驚きにその確率を掛け、結果を足し合わせます。
 
-| Probabilities | Surprisal per token | Entropy |
+| 確率 | トークンごとの驚き | エントロピー |
 | --- | --- | --- |
-| P(A) = 1 | −log₂ 1 = 0 bits | 1 × 0 = 0 bits |
-| P(A) = ½, P(B) = ½ | −log₂ ½ = 1 bit | ½ × 1 + ½ × 1 = 1 bit |
+| P(A) = 1 | −log₂ 1 = 0 ビット | 1 × 0 = 0 ビット |
+| P(A) = ½, P(B) = ½ | −log₂ ½ = 1 ビット | ½ × 1 + ½ × 1 = 1 ビット |
 
-In the first case, we already know the next token. In the second, one bit is enough to specify which of two tokens comes next. Even at zero entropy the answer can be wrong. For instance, a grammar may have left only one valid token.
+1つ目の場合、次のトークンはすでにわかっています。2つ目の場合、2つのトークンのどちらが次に来るかを示すには1ビットで足ります。エントロピーが0でも、答えが間違っていることはあります。たとえば、文法が正しいトークンを1つしか残さなかった場合です。
 
-### Dynamic temperature {#dynamic-temperature}
+### 動的温度 {#dynamic-temperature}
 
-In `llama.cpp`, dynamic temperature adapts to the entropy of the current distribution.
+`llama.cpp` の動的温度は、現在の分布のエントロピーに合わせて変わります。
 
-| Parameter | Purpose |
+| パラメーター | 目的 |
 | --- | --- |
-| `dynatemp_range` | Range of variation around the base temperature |
-| `dynatemp_exponent` | Exponent of the adaptation curve |
+| `dynatemp_range` | 基本の温度を中心とした変動の幅 |
+| `dynatemp_exponent` | 適応曲線の指数 |
 
-For two candidates the maximum entropy is 1 bit. For n candidates it is `log₂ n` bits. When there are several candidates, [llama.cpp divides the entropy by this maximum](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L2153-L2171). With the default exponent, the closer that fraction is to 1, the closer the temperature is to the upper end of its range. If only one candidate remains, changing the temperature can no longer affect the choice.
+候補が2つなら、エントロピーの最大値は1ビットです。候補が n 個なら `log₂ n` ビットです。候補が複数あるとき、[llama.cpp はエントロピーをこの最大値で割ります](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L2153-L2171)。既定の指数では、その割合が1に近いほど、温度は幅の上端に近づきます。候補が1つしか残っていなければ、温度を変えても選択はもう変わりません。
 
 ---
 
-## 2.2a. Top-N-Sigma and logit spread {#top-n-sigma}
+## 2.2a. Top-N-Sigma とロジットのばらつき {#top-n-sigma}
 
-[Top-K](#22-top-k) sets a maximum number of candidates. In `top_n_sigma`, n counts standard deviations. In the revision examined, llama.cpp finds the maximum logit and the standard deviation σ over available logits, skipping values already masked to `−∞`. For n > 0, it retains candidates **at or above `max_logit − n × σ`**. For n ≤ 0, this stage has no effect. The default is n = −1. [Top-N-Sigma implementation](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L3210-L3246)
+[Top-K](#22-top-k) は候補の最大数を決めます。`top_n_sigma` の n は、標準偏差がいくつ分かを数えます。ここで調べたリビジョンでは、llama.cpp は使えるロジットについて最大値と標準偏差 σ を求めます。すでに `−∞` でマスクされた値は飛ばします。n > 0 のときは、**`max_logit − n × σ` 以上**の候補を残します。n ≤ 0 のとき、この段階は何もしません。既定値は n = −1 です。[Top-N-Sigma の実装](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L3210-L3246)
 
-Take logits `[4, 3, 2, 1, 0]`. Their mean is 2 and the standard deviation is `√((4 + 1 + 0 + 1 + 4) / 5) = √2 ≈ 1.41`. Each row below independently applies one setting to this same input.
+ロジット `[4, 3, 2, 1, 0]` を考えます。平均は 2 で、標準偏差は `√((4 + 1 + 0 + 1 + 4) / 5) = √2 ≈ 1.41` です。下の表の各行は、この同じ入力に1つの設定を別々に適用したものです。
 
-| Setting | Selection rule | Surviving logits |
+| 設定 | 選び方 | 残るロジット |
 | --- | --- | --- |
-| `top_n_sigma = 1` | Cutoff `4 − 1.41 ≈ 2.59` | 4 and 3 |
-| `top_n_sigma = 2` | Cutoff `4 − 2 × 1.41 ≈ 1.17` | 4, 3, and 2 |
-| `top_k = 2` | Two highest-ranked positions | 4 and 3 |
+| `top_n_sigma = 1` | 基準 `4 − 1.41 ≈ 2.59` | 4 と 3 |
+| `top_n_sigma = 2` | 基準 `4 − 2 × 1.41 ≈ 1.17` | 4、3、2 |
+| `top_k = 2` | 順位の上位2つ | 4 と 3 |
 
-A larger positive n lowers the cutoff. With five equal logits, σ = 0 and `top_n_sigma = 1` retains all five. At `top_k = 2`, only two positions survive. [Top-P](#23-top-p-nucleus-sampling) offers another criterion based on cumulative probability mass.
+正の n を大きくするほど、基準は下がります。5つのロジットがすべて等しければ σ = 0 で、`top_n_sigma = 1` は5つとも残します。`top_k = 2` では2つだけが残ります。[Top-P](#23-top-p-nucleus-sampling) は、累積確率にもとづく別の基準です。
 
-!!! analogy "Everyday analogy"
-    **Choosing a relay team.** A coach can take exactly the two fastest runners. Another option is to take everyone within a margin of the leader, with the margin based on the spread of today’s times. If all runners tie, the second rule admits everyone. In the sampler, a larger logit is a better result, and n controls how far behind the leader a candidate may be.
+!!! analogy "身近なたとえ"
+    **リレーのメンバーを選ぶ。** コーチは、速い順にちょうど2人を選ぶこともできます。別のやり方として、トップから一定の差以内の全員を選ぶこともできます。その差は、今日のタイムのばらつきをもとに決めます。全員が同タイムなら、2つ目のやり方では全員が選ばれます。サンプラーでは、ロジットが大きいほど良い結果にあたり、n は候補がトップからどこまで遅れてよいかを決めます。
 
 ---
 
-## 2.5 Typical Sampling (Locally Typical Sampling) {#25-typical-sampling-locally-typical-sampling}
+## 2.5 典型サンプリング（Locally Typical Sampling） {#25-typical-sampling-locally-typical-sampling}
 
-| Parameter | Type | Default | Disable with |
+| パラメーター | 型 | 既定値 | 無効にする値 |
 | --- | --- | --- | --- |
 | `typical_p` | float (0–1) | 1.0 | 1.0 |
 
-Compare each candidate’s **surprisal** with the [entropy of the distribution](#additional-samplers). A smaller absolute difference puts the token earlier in the list. The sampler accumulates probability mass in that order, using `typical_p` as the threshold. In the example with two equally likely tokens, each token’s surprisal equals the entropy, so both are equally typical by this measure. [Implementation in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L1917-L1965)
+各候補の**驚き**を[分布のエントロピー](#additional-samplers)と比べます。差の絶対値が小さいトークンほど、リストの前のほうに来ます。サンプラーはこの順に確率を足し合わせ、`typical_p` をしきい値として使います。等しい確率の2つのトークンの例では、どちらのトークンも驚きがエントロピーと等しいので、この尺度では同じだけ典型的です。[llama.cpp での実装](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L1917-L1965)
 
-| typical_p | Effect |
+| typical_p | 効果 |
 | --- | --- |
-| 1.0 | Disabled |
-| 0.9–0.99 | Light filtering of atypical tokens |
-| 0.5–0.8 | Noticeable restriction |
-| &lt;0.5 | Aggressive filtering |
+| 1.0 | 無効 |
+| 0.9–0.99 | 典型的でないトークンを軽く絞る |
+| 0.5–0.8 | はっきりと絞る |
+| &lt;0.5 | 強く絞り込む |
 
-> When a specific label matters, check whether its first token survives typical sampling. Even the most probable token can fall outside the cutoff.
+> 特定のラベルが重要なら、その最初のトークンが典型サンプリングで残るかを確かめてください。最も確率の高いトークンでさえ、基準から外れることがあります。
 
 ---
 
-## 2.6 Tail-free sampling (historical parameter) {#26-tail-free-sampling-tfs}
+## 2.6 Tail-free サンプリング（過去のパラメーター） {#26-tail-free-sampling-tfs}
 
-Tail-free sampling estimates where the descending probability sequence enters its tail and cuts it off. Older configurations may specify `tfs_z`. This sampler is absent from the common llama.cpp CLI in the revision examined. When porting an old preset, check the supported stages in your build’s `--help` output.
+Tail-free サンプリングは、確率を降順に並べた列がどこから裾（tail）に入るかを推定し、そこから先を切り落とします。古い設定では `tfs_z` が指定されていることがあります。ここで調べたリビジョンの llama.cpp の共通 CLI には、このサンプラーはありません。古いプリセットを移すときは、自分のビルドの `--help` の出力で、対応している段階を確かめてください。
 
 ---
 
 ## 2.7 XTC (Exclude Top Choices) {#27-xtc-exclude-top-choices}
 
-| Parameter | Type | Default |
+| パラメーター | 型 | 既定値 |
 | --- | --- | --- |
 | `xtc_threshold` | float | 0.10 |
-| `xtc_probability` | float | 0.0 (off) |
+| `xtc_probability` | float | 0.0（オフ） |
 
-When XTC triggers and several candidates clear the threshold, it removes the most probable candidates in that group while keeping at least one member. If only one token clears the threshold, there is nothing to exclude under this rule.
+XTC が発動し、しきい値を超える候補が複数あるとき、XTC はそのグループの候補を確率の高いほうから取り除きます。ただし、グループのうち少なくとも1つは残します。しきい値を超えるトークンが1つだけなら、このルールで除外するものはありません。
 
-**XTC is experimental.** Test it on your own requests. Unsuitable settings can sharply reduce quality.
+**XTC は実験的な機能です。** 自分のリクエストで試してください。設定が合わないと、質が大きく下がることがあります。
 
 ---

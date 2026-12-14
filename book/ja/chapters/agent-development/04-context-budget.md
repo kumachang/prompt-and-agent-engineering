@@ -1,26 +1,26 @@
-# Budgeting tokens and context space {#agent-context}
+# トークンとコンテキストの予算を立てる {#agent-context}
 
-Suppose you open a fresh session to reproduce the complaint from the operator at Passage. What does the agent need from the earlier work? Give it the path to `orders.py`, the operator’s command, and the expected status. In that file it can read the lookup function, its caller, and both records numbered A-17. Open the full support history only if you have a question it can answer.
+Passage のオペレーターからの苦情を再現するために、新しいセッションを開いたとします。エージェントは、それまでの作業から何を受け取る必要があるでしょうか？ `orders.py` のパス、オペレーターが実行したコマンド、期待するステータスを渡します。そのファイルを読めば、検索関数とその呼び出し元、A-17 という番号の2つの記録がわかります。サポートのやり取りの全履歴を開くのは、それで答えが出る問いがあるときだけにします。
 
-## The budget for one call {#agent-context-window}
+## 1回の呼び出しの予算 {#agent-context-window}
 
-Instructions, tool descriptions, history, code, and tool results can all take up context space. Leave room for output too. Suppose our model has a shared 16,384-token window and our application sends the entire accumulated history without automatically shortening it.
+指示、ツールの説明、履歴、コード、ツールの結果は、どれもコンテキストの空きを使います。出力のための余地も残しておかなければなりません。ここで使うモデルは入出力で共有する 16,384 トークンのウィンドウを持ち、アプリケーションはそれまでの履歴を自動で短くせず、すべて送るものとします。
 
-| What uses space | Tokens |
+| 空きを使うもの | トークン |
 | --- | ---: |
-| Instructions and tool descriptions | 1,600 |
-| Current task history | 2,400 |
-| Source excerpts and results already selected | 4,000 |
-| Reserved for the answer | 2,048 |
-| **Remaining for new input** | **6,336** |
+| 指示とツールの説明 | 1,600 |
+| 今のタスクの履歴 | 2,400 |
+| すでに選んだソースの抜粋と結果 | 4,000 |
+| 回答のために確保する分 | 2,048 |
+| **新しい入力に使える残り** | **6,336** |
 
-A 9,000-token log won’t fit in the remaining space. You can keep the full text output in `md_protocols/artifacts/20261210T101500Z-order-status-claude.log`. Put the command, exit code, lines around the first meaningful error, and a relative link to the `.log` file in the Markdown session log. The agent can find the first error in the file and read just the relevant range of lines. In practice, the *chat template* adds tokens of its own. Use the formatted input length and the chosen API’s limits. A model may have a separate output limit, and reasoning tokens may use part of the budget. [Context window](#11-context-window) · [Reasoning budget](#51-thinking-budget)
+9,000 トークンのログは残りの空きに収まりません。テキスト出力の全文は `md_protocols/artifacts/20261210T101500Z-order-status-claude.log` に保存しておけます。Markdown のセッションログには、コマンド、終了コード、最初の意味のあるエラーの前後の行、そして `.log` ファイルへの相対リンクを書きます。エージェントはファイルの中で最初のエラーを探し、関係する範囲の行だけを読めます。実際には、*チャットテンプレート*がそれ自体のトークンを追加します。整形後の入力の長さと、使う API の上限を基準にしてください。モデルによっては出力に別の上限があり、推論トークンが予算の一部を使うこともあります。[コンテキストウィンドウ](#11-context-window) · [推論の予算](#51-thinking-budget)
 
-## The budget for the whole task {#agent-context-cost}
+## タスク全体の予算 {#agent-context-cost}
 
-The context window limits one call. Total usage grows with every call, including retries and parallel agents. Three attempts that each use 1,900 input and 300 output tokens consume 6,600 tokens. One prepared attempt with 3,600 input and 800 output tokens uses 4,400. These counts describe the work. Calculate monetary cost separately using the input, output, and cached-input rates. A cache hit can speed up processing a repeated prefix, but the prefix still occupies context space. [Token economics](#56-token-economics) · [Prompt caching](#37-prompt-caching)
+コンテキストウィンドウが制限するのは1回の呼び出しです。使用量の合計は、再試行や並列で動くエージェントも含めて、呼び出しのたびに増えていきます。入力 1,900 トークン、出力 300 トークンの試行を3回行うと、6,600 トークンを消費します。準備を整えた1回の試行で入力 3,600 トークン、出力 800 トークンなら、4,400 トークンです。これらの数は作業量を表しています。金額は、入力、出力、キャッシュされた入力のそれぞれの単価を使って別に計算します。キャッシュがヒットすると、繰り返し送る先頭部分（プレフィックス）の処理は速くなりますが、そのプレフィックスもコンテキストの空きは使います。[トークンの経済性](#56-token-economics) · [プロンプトキャッシュ](#37-prompt-caching)
 
-Search for the function by name and read it alongside its caller. In our prototype, see which store `main` passes to `find_status`, then check what the lookup compares it with. During diagnosis, before applying the fix, distinguish established facts from the open question in the Markdown session log `md_protocols/20261210T101500Z-order-status-claude.md`.
+関数は名前で検索し、呼び出し元と並べて読みます。このプロトタイプなら、`main` が `find_status` にどの店舗を渡しているかを見て、検索がそれを何と比べているかを確かめます。診断の途中、修正を当てる前に、Markdown のセッションログ `md_protocols/20261210T101500Z-order-status-claude.md` の中で、確かめた事実とまだ答えの出ていない問いを分けて書きます。
 
 ```text
 Given: depot and passage have different orders numbered A-17.
@@ -29,4 +29,4 @@ Source: orders.py, the sample records and the call to find_status.
 Next step: check whether find_status compares the store code.
 ```
 
-Include the working revision and the path to the full output in the session log. When comparing ways to complete the same task, count tokens through to an accepted result, including retries. [Handing over work with a log](#agent-handoff)
+セッションログには、作業中のリビジョンと、出力全文のパスも入れます。同じタスクをこなす方法どうしを比べるときは、再試行も含め、受け入れられる結果が出るまでのトークンを数えます。[ログを使って作業を引き継ぐ](#agent-handoff)

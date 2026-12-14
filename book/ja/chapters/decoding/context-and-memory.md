@@ -1,23 +1,23 @@
-# 8. Context and memory {#8}
+# 8. コンテキストとメモリー {#8}
 
-## 8.1 Context size {#81}
+## 8.1 コンテキストサイズ {#81}
 
-| Parameter | Type | Purpose |
+| パラメーター | 型 | 目的 |
 | --- | --- | --- |
-| `n_ctx` | int | Context window size in tokens |
+| `n_ctx` | int | コンテキストウィンドウの大きさ（トークン数） |
 
-The `--ctx-size` launch option sets the working context in llama.cpp. At 0, the common CLI takes the size from the model. On a server, also check the effective context for one sequence. When the window fills, a request may be rejected, generation may stop, or the window may shift if supported and enabled. Reserve space for new tokens in advance.
+llama.cpp では、起動オプション `--ctx-size` で作業用のコンテキストを設定します。0 にすると、共通の CLI はモデルからサイズを取ります。サーバーでは、1つのシーケンスで実際に使えるコンテキストも確かめてください。ウィンドウがいっぱいになると、リクエストが拒否されるか、生成が止まるか、対応していて有効になっていればウィンドウがずれます。新しいトークンのための余裕は前もって確保しておきましょう。
 
-## 8.2 RoPE scaling for longer contexts {#82-rope-scaling}
+## 8.2 長いコンテキストのための RoPE スケーリング {#82-rope-scaling}
 
-| Parameter | Type | Purpose |
+| パラメーター | 型 | 目的 |
 | --- | --- | --- |
-| `rope_freq_base` | float | Base [RoPE](#7-positional-encoding){.term-link} frequency |
-| `rope_freq_scale` | float | Frequency scaling factor |
+| `rope_freq_base` | float | [RoPE](#7-positional-encoding){.term-link} の基本周波数 |
+| `rope_freq_scale` | float | 周波数のスケーリング係数 |
 
-RoPE scaling changes how positions are represented. Some models train with a particular scheme. Extrapolation beyond training length is also possible without further training. A larger available window alone does not establish quality. Test retrieval of a specific fact from the beginning, middle, and end of a long input.
+RoPE スケーリングは、位置の表し方を変えます。特定の方式で学習するモデルもあります。追加の学習をせずに、学習時の長さを超えて外挿することもできます。使えるウィンドウが大きくなったというだけでは、質は保証されません。長い入力の先頭、中ほど、末尾に置いた特定の事実を取り出せるかを試してください。
 
-!!! analogy "Everyday analogy"
-    A smaller map scale can fit an entire route onto a page. Check whether you can still see the turns you need. Capacity and the ability to distinguish details are separate measurements.
+!!! analogy "身近なたとえ"
+    地図の縮尺を小さくすれば、ルート全体を1ページに収められます。それでも、必要な曲がり角がまだ見えるかを確かめてください。収まる量と細部を見分ける力は、別々に測るものです。
 
 ---

@@ -1,10 +1,10 @@
-# 10. Suggested starting configurations {#10}
+# 10. 最初に試す設定の例 {#10}
 
-**To run §10.3 and §10.4**, use two terminals, `curl` and a [local server with a GGUF model](#prompt-order-reproduction). Use the server startup and health check instructions only. Leave it running in the first terminal. In the second, save one complete request as `request.json` in a new folder and run the [command in §10.4](#104-json-gbnf). Replace the file contents for the next run. The other blocks in this chapter are settings to combine with your own `prompt`.
+**§10.3 と §10.4 を実行するには**、ターミナルを2つと `curl`、[GGUF モデルを載せたローカルサーバー](#prompt-order-reproduction)を使います。参照先のうち、サーバーの起動とヘルスチェックの手順だけを使ってください。サーバーは1つ目のターミナルで動かしたままにします。2つ目のターミナルでは、新しいフォルダに完全なリクエストを1つ `request.json` として保存し、[§10.4 のコマンド](#104-json-gbnf)を実行します。次の実行ではファイルの中身を入れ替えます。この章のほかのブロックは、自分の `prompt` と組み合わせて使う設定です。
 
-Sections 10.3 and 10.4 use the native `POST /completion` endpoint. Test quality on your own model.
+§10.3 と §10.4 では、ネイティブの `POST /completion` エンドポイントを使います。質は自分のモデルで確かめてください。
 
-## 10.1 Chat / General {#101-chat-general}
+## 10.1 チャット・一般用途 {#101-chat-general}
 
 ```json
 {
@@ -17,11 +17,11 @@ Sections 10.3 and 10.4 use the native `POST /completion` endpoint. Test quality 
 }
 ```
 
-Test both ordinary conversations and requests that must preserve names or numbers verbatim.
+普通の会話と、名前や数値をそのまま保たなければならないリクエストの両方で試してください。
 
 ---
 
-## 10.2 Classification and extraction without a grammar {#102-classification-extraction-grammar}
+## 10.2 文法を使わない分類と抽出 {#102-classification-extraction-grammar}
 
 ```json
 {
@@ -30,13 +30,13 @@ Test both ordinary conversations and requests that must preserve names or number
 }
 ```
 
-This mode picks the highest-scoring surviving candidate. If an application consumes the label, check its validity and correctness separately.
+このモードは、残った候補の中で最もスコアの高いものを選びます。アプリケーションがそのラベルを使うなら、ラベルが有効かどうかと正しいかどうかを別々に確かめてください。
 
 ---
 
-## 10.3 Classification with GBNF or JSON Schema {#103-classification-gbnf-json-schema}
+## 10.3 GBNF または JSON Schema を使った分類 {#103-classification-gbnf-json-schema}
 
-Native `POST /completion` accepts a schema in `json_schema`. Send this body as `application/json`. The server returns the generated text in `content`.
+ネイティブの `POST /completion` は、`json_schema` でスキーマを受け取ります。このボディを `application/json` として送ってください。サーバーは生成したテキストを `content` に入れて返します。
 
 ```json
 {
@@ -59,13 +59,13 @@ Native `POST /completion` accepts a schema in `json_schema`. Send this body as `
 }
 ```
 
-Expect `false`. Change YES to NO only in the input record and check that the value becomes `true`. The schema allows both and verifies only the form.
+期待する値は `false` です。入力のレコードの YES だけを NO に変えて、値が `true` になるかを確かめてください。スキーマはどちらの値も許し、形式だけを検証します。
 
 ---
 
-## 10.4 Strict JSON with GBNF {#104-json-gbnf}
+## 10.4 GBNF による厳密な JSON {#104-json-gbnf}
 
-This grammar defines a single field, `code`, and two allowed values. When embedding a grammar string in JSON, escape the backslashes a second time.
+この文法は、`code` という1つのフィールドと、許される2つの値を定義しています。文法の文字列を JSON に埋め込むときは、バックスラッシュをもう一度エスケープします。
 
 ```json
 {
@@ -77,11 +77,11 @@ This grammar defines a single field, `code`, and two allowed values. When embedd
 }
 ```
 
-Save the request body in `request.json` and run `curl -sS -H 'Content-Type: application/json' --data-binary @request.json http://127.0.0.1:8080/completion`. Expect the object `{"code":"blue"}` inside `content`. If generation hit its limit, check whether the object is complete. [Native llama-server API](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/tools/server/README.md)
+リクエストボディを `request.json` に保存し、`curl -sS -H 'Content-Type: application/json' --data-binary @request.json http://127.0.0.1:8080/completion` を実行します。`content` の中にオブジェクト `{"code":"blue"}` が入っているはずです。生成が上限に達していたら、オブジェクトが閉じているかを確かめてください。[ネイティブの llama-server API](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/tools/server/README.md)
 
 ---
 
-## 10.5 Creative writing and storytelling {#105-storytelling}
+## 10.5 創作と物語 {#105-storytelling}
 
 ```json
 {
@@ -94,13 +94,13 @@ Save the request body in `request.json` and run `curl -sS -H 'Content-Type: appl
 }
 ```
 
-> With `top_k = 0` disabled, [top_p](#23-top-p-nucleus-sampling){.term-link} and [min_p](#24-min-p){.term-link} handle adaptive filtering.
+> `top_k = 0` で top-K を無効にしているので、分布に合わせた絞り込みは [top_p](#23-top-p-nucleus-sampling){.term-link} と [min_p](#24-min-p){.term-link} が担います。
 >
-> This creative-writing setup allows a wide choice of words. A mild repetition penalty looks back over the last 256 tokens. The `repeat_last_n` setting controls the penalty history. The context window stays the same size.
+> この創作向けの設定では、言葉の選び方の幅を広くとります。弱めの繰り返しペナルティが、直近256トークンをさかのぼって見ます。`repeat_last_n` が決めるのはペナルティの履歴です。コンテキストウィンドウの大きさは変わりません。
 
 ---
 
-## 10.6 Code Generation {#106-code-generation}
+## 10.6 コード生成 {#106-code-generation}
 
 ```json
 {
@@ -112,11 +112,11 @@ Save the request body in `request.json` and run `curl -sS -H 'Content-Type: appl
 }
 ```
 
-When you need several possible solutions, generate several and run the tests on each.
+解き方の候補がいくつか欲しいときは、いくつか生成して、それぞれでテストを実行してください。
 
 ---
 
-## 10.7 Mirostat as an alternative {#107-mirostat}
+## 10.7 別の選択肢としての Mirostat {#107-mirostat}
 
 ```json
 {
@@ -127,6 +127,6 @@ When you need several possible solutions, generate several and run the tests on 
 }
 ```
 
-With `tau = 5`, the target mean surprise is about five bits per selected token. This implementation uses a separate Mirostat branch after temperature. [How Mirostat works](#72-mirostat)
+`tau = 5` では、選ばれたトークン1つあたりの驚きの平均の目標はおよそ5ビットです。この実装では、温度のあとに Mirostat の別の経路を使います。[Mirostat の仕組み](#72-mirostat)
 
 ---

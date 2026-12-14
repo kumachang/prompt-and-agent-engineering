@@ -1,10 +1,10 @@
-# A closer look at evaluating answers {#eval-statistics}
+# 答えの評価をもう少し詳しく {#eval-statistics}
 
-Use this reference to quantify uncertainty in a comparison, select a code-generation metric, or decide which answers need human review. In the [worked example](#eval-paired-holdout), the new version fixed 15 answers and broke five on the same 100 records. The average gain was ten percentage points.
+このリファレンスは、比較の不確かさを数値で表すとき、コード生成の指標を選ぶとき、どの答えを人がレビューすべきかを決めるときに使います。[例](#eval-paired-holdout)では、同じ100件の記録で、新しい版が15件の答えを直し、5件を壊しました。平均の改善は10ポイントでした。
 
-**How stable is that estimate?** In a paired bootstrap, draw a sample of the same size as the test set, with replacement. Keep both versions’ outcomes together for each selected record. This preserves which specific mistakes the new version fixed. The code below reproduces an approximate 95% percentile interval for the example table.
+**その見積もりはどのくらい安定しているでしょうか？** ペアのブートストラップでは、テストセットと同じ大きさのサンプルを復元抽出で取り出します。選ばれた記録ごとに、両方の版の結果をセットのまま扱います。こうすると、新しい版がどの誤りを直したのかが保たれます。下のコードは、例の表について、おおよその95%パーセンタイル区間を再現します。
 
-**Before you start.** Look at the [100 paired cases](#eval-paired-holdout). The two versions agreed on correctness in 80 cases, so those pairs contribute zero to the difference. Save the code as `bootstrap.py` and run `python3 bootstrap.py`. The data are included. The Python 3.12 standard library is sufficient.
+**始める前に。** [100件のペアのケース](#eval-paired-holdout)を見てください。80件では2つの版の正誤が一致しているので、それらのペアは差に何も加えません。コードを `bootstrap.py` として保存し、`python3 bootstrap.py` を実行します。データはコードに含まれています。Python 3.12 の標準ライブラリだけで動きます。
 
 ```python
 from random import Random
@@ -20,11 +20,11 @@ gains_pp.sort()
 print(gains_pp[249], gains_pp[9749])  # 2.0 to 19.0 percentage points
 ```
 
-The interval from +2 to +19 percentage points describes uncertainty for similar samples under the assumption that records are independent. If one ticket produced several observations, resample entire tickets. A different audience requires a fresh check. The eight generations in the [block-order experiment](#2) come from one controlled pair of records. Changing the seed measures variation on an existing input without increasing the number of independent inputs. [Statistical comparison in NLP](https://aclanthology.org/P18-1128/)
++2から+19ポイントという区間は、記録が互いに独立しているという仮定のもとで、似たサンプルでの不確かさを表しています。1つのチケットから複数の観測が出ているなら、チケット単位でまるごと再抽出します。対象のユーザー層が違うなら、改めて確かめる必要があります。[ブロックの順番の実験](#2)にある8回の生成は、条件をそろえた1組の記録から得たものです。シードを変えると、既存の入力でのばらつきは測れますが、独立した入力の数は増えません。[NLP における統計的な比較](https://aclanthology.org/P18-1128/)
 
-## Rubrics for an LLM judge {#53-eval-rubrics data-toc-label="Rubrics for LLM-as-a-judge"}
+## LLM の評価役のための採点基準 {#53-eval-rubrics data-toc-label="LLM-as-a-judge の採点基準"}
 
-An operator asks for the status of A-17 at Passage. Give the judge the question, the reply, and the record for that store and order number at the time of the request. Flag a missing record explicitly. In this example a reply must give a status. It may omit the number and store, but any identifiers it gives must match the request.
+オペレーターが、Passage 店の A-17 のステータスを尋ねます。評価役には、質問、返信、そしてリクエスト時点でのその店舗と注文番号の記録を渡します。記録がないときは、そのことをはっきり示します。この例では、返信はステータスを示さなければなりません。番号と店舗は省いてもかまいませんが、示す識別子はリクエストと一致していなければなりません。
 
 ```
 Check the conditions in order. Use the first matching decision.
@@ -55,69 +55,69 @@ Use null for accuracy if it cannot be checked.
 Return one JSON object with the fields decision, reason, accuracy, completeness, and format.
 ```
 
-The Passage record for A-17 says “Shipped,” while the reply says “Ready for pickup.” Even with scores of 1, 5, and 5 averaging 3.67, the decision is `reject`. Completeness and format scores help you choose between usable answers.
+Passage 店の A-17 の記録は “Shipped”（発送済み）ですが、返信は “Ready for pickup”（受け取り可能）と言っています。スコアが 1、5、5 で平均が 3.67 になっても、判定は `reject` です。完全性と形式のスコアは、使える答えどうしのどちらを選ぶかを決めるのに役立ちます。
 
-```{.text .ascii-diagram role="img" aria-label="Reject a missing status or an explicit order or store mismatch. Otherwise send insufficient evidence to human review. With sufficient evidence, accept only a matching status."}
-Does the reply give a status?
-  +-- no ----------------------------------> reject
-  v yes
-Does it name a different order or store?
-  +-- yes ---------------------------------> reject
-  v no
-Can we verify the status at request time?
-  +-- no ----------------------------------> human_review
-  v yes
-Does the status match the record?
-  +-- no ----------------------------------> reject
-  v yes
+```{.text .ascii-diagram role="img" aria-label="ステータスがない返信や、注文や店舗が明らかに違う返信は却下する。それ以外で証拠が足りなければ人のレビューに回す。証拠が十分なら、ステータスが一致するものだけを受け入れる。"}
+返信はステータスを示しているか？
+  +-- いいえ: reject
+  v はい
+返信は別の注文や店舗を挙げているか？
+  +-- はい: reject
+  v いいえ
+リクエスト時点のステータスを確かめられるか？
+  +-- いいえ: human_review
+  v はい
+ステータスは記録と一致するか？
+  +-- いいえ: reject
+  v はい
 accept
 ```
 
-**If the record is missing**, compare three replies to the same question. “I’ll check later” gets `reject` for omitting the status. “A-71 shipped” gets `reject` for naming another order. “A-17 shipped” gets `human_review` and `accuracy: null` because the status cannot yet be verified.
+**記録がない場合**、同じ質問への3つの返信を比べてみます。“I’ll check later”（あとで確認します）は、ステータスがないので `reject` です。“A-71 shipped”（A-71 は発送済み）は、別の注文を挙げているので `reject` です。“A-17 shipped”（A-17 は発送済み）は、ステータスをまだ確かめられないので `human_review` と `accuracy: null` になります。
 
-Check agreement on examples independently scored by two people, especially near the decision threshold.
+2人が独立に採点した例で、判定が一致するかを確かめてください。特に判定の境目に近い例が大事です。
 
-## Choosing an evaluation metric {#53-eval-metrics data-toc-label="Choosing an evaluation metric"}
+## 評価の指標を選ぶ {#53-eval-metrics data-toc-label="評価指標の選び方"}
 
-| Task | Metric | What it measures |
+| タスク | 指標 | 測るもの |
 | --- | --- | --- |
-| Classification | Accuracy, precision, recall, F1 | Fraction of correct labels, fraction of positive predictions that are correct, fraction of actual positives found, and the harmonic mean of precision and recall. [Worked example with 100 reviews](#48-safety-filter-content-moderation) |
-| Extraction | Exact match, token F1 | Exact agreement or token overlap with a reference |
-| Summarization | ROUGE-L, BERTScore | ROUGE-L uses the longest common subsequence. BERTScore compares contextual token representations. |
-| Code generation | pass@k | Estimated probability that at least one of k solutions to a task passes all its tests |
-| Open-ended questions | LLM-as-a-judge with a rubric | A model’s assessment against stated criteria |
-| Expert assessment | Human evaluation | People’s ratings using agreed instructions |
+| 分類 | 正解率（accuracy）、適合率（precision）、再現率（recall）、F1 | 正しいラベルの割合、陽性と予測したもののうち正しいものの割合、実際の陽性のうち見つけられたものの割合、適合率と再現率の調和平均。[100件のレビューでの例](#48-safety-filter-content-moderation) |
+| 抽出 | 完全一致、トークン F1 | 参照解答との完全な一致、またはトークンの重なり |
+| 要約 | ROUGE-L、BERTScore | ROUGE-L は最長共通部分列を使います。BERTScore は文脈を踏まえたトークンの表現を比べます。 |
+| コード生成 | pass@k | タスクに対する k 個の解答のうち、少なくとも1つがすべてのテストに通る確率の推定値 |
+| 自由回答の質問 | 採点基準を使った LLM-as-a-judge | 示した基準にもとづくモデルの評価 |
+| 専門家による判断 | 人による評価 | 合意した手順にもとづく人の評価 |
 
-Suppose five solutions were generated for one task. Two passed all tests and three failed. There are ten possible pairs of distinct solutions, and only three contain two failures. The pass@2 estimate is `1 − 3/10 = 0.7`. In general, with n attempts, c successes, and n ≥ k, use `1 − C(n−c, k)/C(n, k)`, treating the numerator as zero when n−c < k. Average the estimates across tasks. [HumanEval metric](https://arxiv.org/abs/2107.03374)
+1つのタスクについて5つの解答を生成したとします。2つがすべてのテストに通り、3つが失敗しました。異なる解答のペアは10通りあり、2つとも失敗しているのはそのうち3通りだけです。pass@2 の推定値は `1 − 3/10 = 0.7` です。一般に、試行が n 回、成功が c 回で n ≥ k のとき、`1 − C(n−c, k)/C(n, k)` を使います。n−c < k のときは分子を0として扱います。推定値はタスク全体で平均します。[HumanEval の指標](https://arxiv.org/abs/2107.03374)
 
-Use human review where an error is costly, the reference answer is disputed, or an automated check covers only part of the task. A validator often suffices for format. For tone or grounding in a source, decide in advance which cases people will review and which rubric they will use.
+誤りの代償が大きいとき、参照解答に異論があるとき、自動チェックがタスクの一部しか見ていないときは、人によるレビューを使います。形式なら検証器で足りることが多いです。口調や出典にもとづいているかについては、どのケースを人がレビューし、どの採点基準を使うかを前もって決めておきます。
 
-Keep the [prompt revision](#58-prompt-versioning){.term-link} with the evaluation results so you can return to the exact wording you tested.
+評価結果と一緒に[プロンプトのリビジョン](#58-prompt-versioning){.term-link}を残しておけば、テストしたときの正確な文言に戻れます。
 
 ---
 
-## Calibrating confidence and deferring to a person {#calibration-abstention}
+## 確信度の較正と、人への引き継ぎ {#calibration-abstention}
 
-A classifier returns `{"label":"allow","confidence":0.95}`, and the schema accepts it. What does 0.95 mean? Before interpreting the score as the probability of a correct decision, compare scores like it with observed accuracy on separate labeled data. This tests **calibration**. A score can also be derived from label logprobs. [Next-token probability](#20-token-probability-log-probability) describes text continuation. Its relationship to decision correctness must be measured empirically.
+分類器が `{"label":"allow","confidence":0.95}` を返し、スキーマはそれを受け付けます。0.95 は何を意味するのでしょうか？　このスコアを判断が正しい確率として読む前に、同じようなスコアを、別のラベル付きデータで実際に観測した正解率と比べてください。これで**較正（calibration）**を確かめます。スコアはラベルの対数確率（logprob）から求めることもできます。[次のトークンの確率](#20-token-probability-log-probability)が表すのはテキストの続き方です。それが判断の正しさとどう関係するかは、実際に測って確かめる必要があります。
 
-Here is an illustrative tuning set of 100 tickets. Each row groups cases for which the model gave the indicated score.
+例として、調整用の100件のチケットを考えます。各行は、モデルがそのスコアを出したケースをまとめたものです。
 
-| Score | Tickets | Correct labels | Observed fraction correct |
+| スコア | チケット数 | 正しいラベル | 観測された正解の割合 |
 | ---: | ---: | ---: | ---: |
 | 0.60 | 30 | 18 | 60% |
 | 0.85 | 40 | 32 | 80% |
 | 0.95 | 30 | 28 | 93.3% |
 
-A simple policy accepts a label automatically at or above a threshold and sends the rest for human review (*abstention*). **Coverage** is the fraction of all cases decided automatically. **Risk among accepted cases** is the error rate within those automatic decisions.
+単純な方針では、しきい値以上のラベルを自動で受け入れ、残りを人のレビューに回します（*棄権*、abstention）。**カバー率（coverage）**は、全ケースのうち自動で判断した割合です。**受け入れたケースでのリスク**は、自動で判断したもののうち誤りだった割合です。
 
-| Threshold | Coverage | Errors among accepted cases | Sent for review |
+| しきい値 | カバー率 | 受け入れたケースでの誤り | レビューに回した数 |
 | ---: | ---: | ---: | ---: |
 | 0.85 | 70/100 = 70% | 10/70 ≈ 14.3% | 30 |
 | 0.95 | 30/100 = 30% | 2/30 ≈ 6.7% | 70 |
 
-If a false approval is especially costly, count it separately among automatic approvals. Choose the threshold based on acceptable risk and human review capacity. Fix it and confirm the result on a held-out test. Rates in small groups are noisy. Recheck calibration when the model or audience changes. [Probability calibration](https://proceedings.mlr.press/v70/guo17a.html), [selective prediction under domain shift](https://aclanthology.org/2020.acl-main.503/)
+誤った承認の代償が特に大きいなら、自動で承認したものの中でそれを別に数えます。しきい値は、許容できるリスクと、人がレビューできる量にもとづいて選びます。しきい値を固定し、ホールドアウトテストで結果を確かめます。小さなグループでの割合はぶれやすいものです。モデルや対象のユーザー層が変わったら、較正を確かめ直してください。[確率の較正](https://proceedings.mlr.press/v70/guo17a.html)、[ドメインシフトのもとでの選択的予測](https://aclanthology.org/2020.acl-main.503/)
 
-!!! analogy "Everyday analogy"
-    **Deciding when to paint a fence.** A forecast gives a 90% chance of dry weather. To judge that number, ask how many out of a hundred comparable days actually stayed dry. Painting only on days with the most confident forecasts postpones more work. The fraction of days you pick up a brush resembles coverage. The fraction of those paint jobs ruined by rain resembles risk.
+!!! analogy "身近なたとえ"
+    **フェンスをいつ塗るかを決める。** 天気予報が「晴れる確率90%」と言っています。この数字を判断するには、似たような100日のうち実際に雨が降らなかったのは何日かを考えます。予報に最も自信がある日だけ塗ることにすると、先送りになる作業が増えます。刷毛を手に取る日の割合がカバー率に当たります。そのうち雨で塗装が台無しになった割合がリスクに当たります。
 
 ---
