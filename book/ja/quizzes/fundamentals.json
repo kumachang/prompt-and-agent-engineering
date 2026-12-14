@@ -1,0 +1,1120 @@
+{
+  "subword-boundaries": {
+    "options": ["The tokenizer’s vocabulary affects the boundaries","A morphological analysis sets the boundaries","Syllables determine the boundaries","The first piece sets the length of the rest"],
+    "questions": [
+      {"prompt":"A tokenizer split unhappiness inside a recognizable part of the word. Why is that split valid?","answers":[0],"explanation":"Frequent letter sequences in the vocabulary may cross a root or suffix boundary.","revision":2}
+    ]
+  },
+  "token-slot-count": {
+    "options": ["5","1","4","6"],
+    "questions": [
+      {"prompt":"In a particular request, one product name produced five token IDs. How many input context positions does the name itself occupy?","answers":[0],"explanation":"Count the IDs. Five IDs take five positions even when the display shows one word.","revision":2}
+    ]
+  },
+  "unsupported-extension": {
+    "options": ["Extension details are missing","An extension lasts as long as delivery","An extension equals normal storage time","The rules prohibit extensions"],
+    "questions": [
+      {"prompt":"A customer asks about extending pickup storage. The sources cover only standard storage and delivery. What answer do they support?","answers":[0],"explanation":"The retrieved excerpts leave the question open. Silence does not establish a ban.","revision":2}
+    ]
+  },
+  "pickup-evidence": {
+    "options": ["1/2","1/3","1","2/3","0"],
+    "questions": [
+      {"prompt":"Two passages are relevant to the question. The top three results contain exactly one of them. What is Recall@3?","answers":[0],"explanation":"One of two relevant passages was found. The fraction 1/3 would tell us how many of the three results were useful.","revision":2}
+    ]
+  },
+  "canary-decisions": {
+    "options": ["Stop under the agreed rule","Wait for a second confirmed disclosure","Recompute mean accuracy for the cohort","Continue until the next p95 reading"],
+    "questions": [
+      {"prompt":"The canary stop condition requires an immediate halt if someone sees another store’s order status. One case is confirmed and p95 latency is normal. What do you do first?","answers":[0],"explanation":"The stop condition has been met. First stop serving the faulty canary. Then restore compatible component versions and verify them with control requests.","revision":2},
+      {"prompt":"Most early canary requests were short. How should the team check whether the new version is faster?","answers":[1],"explanation":"Comparing short requests to long ones confounds version effects with traffic mix.","options":["Compare the canary mean with old p95","Compare adequate samples of similar length","Take the fastest request per version","Compare only the first ten replies"],"revision":2},
+      {"prompt":"How should the team verify recovery from a failed canary that changed the prompt, model and index?","answers":[2],"explanation":"Components may have changed together. Control requests verify that the restored combination works.","options":["Restore the index and check the model version","Restore the prompt and check API availability","Restore the tested combination and rerun checks","Restore the model and compare response speed"],"revision":2}
+    ]
+  },
+  "holdout-leakage": {
+    "options": ["Keep the entire ticket in one split","Randomize by individual turn","Split by message length","Alternate splits within a thread"],
+    "questions": [
+      {"prompt":"Several near-identical messages come from the same customer ticket. How should they be split between development and holdout?","answers":[0],"explanation":"Related turns can reveal test content. Split by entire ticket.","revision":2},
+      {"prompt":"The team inspected a failed ticket and adjusted the prompt for it. How should that ticket be used now?","answers":[2],"explanation":"Keep the case to catch regressions. Use fresh data to estimate generalization.","options":["Put it back in the final set unchanged","Test generalization on it with a new seed","Keep it for regression and evaluate on fresh cases","Assign a new ID and copy it to the final set"],"revision":2}
+    ]
+  },
+  "transformer": {
+    "options": ["Token embeddings","Causal self-attention","A feed-forward network (FFN)","Attention to all future positions","A separate FFN for each text position"],
+    "questions": [
+      {"prompt":"Which mechanism lets a position draw on earlier positions while hiding later tokens in a decoder?","answers":[1],"explanation":"The mask hides future tokens. Self-attention connects the current position to the visible prefix.","revision":2},
+      {"prompt":"Which components would you expect in the decoder described here?","answers":[0,1,2],"explanation":"Embeddings supply the initial vectors. Attention mixes information across positions and the FFN processes each position separately.","revision":2}
+    ]
+  },
+  "tokens": {
+    "options": ["Read the character codes of the SKU","Apply the target model’s tokenizer","Record delimiter offsets in the string","Use IDs from another model’s vocabulary"],
+    "questions": [
+      {"prompt":"You have only the text of a SKU containing punctuation. Which step converts it into a sequence of token IDs for a specific model?","answers":[1],"explanation":"The model’s tokenizer determines both the pieces and their IDs.","revision":2},
+      {"revision":2,"prompt":"You want to know whether two tokenizers split a product name at the same places. Which two steps will show this?","options":["Compare only the numeric IDs from the two vocabularies","Pass exactly the same string to both tokenizers","Compare only the total number of tokens","Compare the boundaries of the resulting pieces in the original string","Remove punctuation only for the second tokenizer"],"answers":[1,3],"explanation":"An ID is an entry in one tokenizer’s vocabulary. Two tokenizers can assign different IDs to the same pieces, such as “un” and “happy.” Compare where each one splits the original string."}
+    ]
+  },
+  "bpe": {
+    "options": ["Add a merge for a frequent adjacent pair","Apply the learned merge rules","Recompute frequencies on a single request","Merge the two most frequent letters regardless of adjacency"],
+    "questions": [
+      {"prompt":"Which operation builds up a BPE vocabulary?","answers":[0],"explanation":"A frequent adjacent pair becomes a new unit that can participate in later merges.","revision":2},
+      {"prompt":"Tomorrow the same deployed BPE tokenizer sees a new word. How does it process it?","answers":[1],"explanation":"The vocabulary is already built. The tokenizer combines familiar pieces using the learned merge rules.","revision":2}
+    ]
+  },
+  "special": {
+    "options": ["BOS","EOS","PAD","The literal characters “EOS”","A newline"],
+    "questions": [
+      {"prompt":"Which special token can signal that generation has ended?","answers":[1],"explanation":"EOS marks the end of a sequence. The printed letters E, O and S can be ordinary text."},
+      {"prompt":"A shorter sequence needs filler positions for batching. Which token has that purpose?","answers":[2],"explanation":"PAD fills unused slots up to the common length of the batch."},
+      {"prompt":"A model’s template requires a special marker before the first turn to signal the start of the sequence. Which token is it?","answers":[0],"explanation":"BOS marks the start of a sequence. EOS marks the other end."}
+    ]
+  },
+  "embedding": {
+    "options": ["A row from the embedding table","A vocabulary index","A list of neighboring token IDs","A vector from the final layer"],
+    "questions": [
+      {"prompt":"What is looked up for a token before the first transformer block?","answers":[0],"explanation":"The ID indexes a table row. The numbers in that row form the embedding.","revision":2},
+      {"prompt":"Two text embeddings have a cosine similarity close to 1. What does that tell you about the two vectors?","answers":[2],"explanation":"Cosine measures angular alignment. Vectors can have different lengths and represent different texts even with cosine near one.","options":["Their vector lengths are nearly equal","Their token counts are nearly equal","Their vectors point in similar directions","Their token IDs are nearly identical"],"revision":2}
+    ]
+  },
+  "position": {
+    "options": ["Word order","Word count","Frequency of each word","The unordered set of words"],
+    "questions": [
+      {"prompt":"“Dog bites man” becomes “Man bites dog.” Which distinction must positional information preserve?","answers":[0],"explanation":"The same words can occur in a different order. Position information distinguishes the two arrangements.","revision":2},
+      {"prompt":"Which RoPE operation encodes relative token positions in attention?","answers":[2],"explanation":"The rotation angle depends on position. Comparing a query and a key then reflects their relative positions.","options":["Offsetting all IDs by position","Permuting vocabulary rows","Rotating query and key vectors","Averaging adjacent embeddings"],"revision":2}
+    ]
+  },
+  "attention": {
+    "options": ["Compare the query with the keys","Compare the query with the values","Take a weighted sum of values","Take a weighted sum of keys"],
+    "questions": [
+      {"prompt":"Which step determines which earlier positions matter to the current query?","answers":[0],"explanation":"Comparing Q with each K scores positions. The V vectors enter when computing the result.","revision":2},
+      {"prompt":"Which steps let the representation of “she” draw on an earlier name?","answers":[0,2],"explanation":"The pronoun’s query is compared with the keys. The weight on the name controls its value’s contribution to the sum.","revision":2}
+    ]
+  },
+  "heads": {
+    "options": ["Different learned projections","Combining head outputs","Assigning disjoint text segments to heads","Selecting a single head with the largest weight"],
+    "questions": [
+      {"prompt":"How can heads look at the same sequence differently?","answers":[0],"explanation":"Heads can project the same position differently, producing different attention scores.","revision":2},
+      {"prompt":"Which operations belong to multi-head attention within one layer?","answers":[0,1],"explanation":"Each head uses its projections. The layer then combines their outputs.","revision":2}
+    ]
+  },
+  "kv": {
+    "options": ["Keys and values of prior positions","Queries and attention weights from the previous step","Logits of all previous steps","Only the final weighted sum of values"],
+    "questions": [
+      {"prompt":"What can the next decode step reuse from its KV cache?","answers":[0],"explanation":"Past keys and values are already available. The new query still has to be scored against the keys.","revision":2},
+      {"prompt":"With fixed weights, more long sequences run concurrently. Which KV-related cost grows?","answers":[2],"explanation":"Each active sequence stores K and V by position. More stored positions require more memory.","options":["Layer parameter memory","Tokenizer table memory","Memory for K and V at active positions","Query projection weight memory"],"revision":2}
+    ]
+  },
+  "fast-attention": {
+    "options": ["Data transfers between GPU memory levels","Positions visible to each attention query","Bits used to store each model weight","Tokens in the original prompt"],
+    "questions": [
+      {"prompt":"When computing attention over a long text, the model spends time reading and writing intermediate data. What specifically does FlashAttention reduce?","answers":[0],"explanation":"Tiled computation keeps intermediate data in fast memory, reducing traffic to GPU main memory.","revision":2},
+      {"prompt":"A server is processing requests of different lengths. How does PagedAttention allocate KV-cache memory as the responses grow?","answers":[1],"options":["Reserve one contiguous region of maximum length for every request in advance","Allocate blocks to requests as needed and reuse blocks after they are freed","Move every active cache entry to the start of memory whenever a new request arrives","Keep keys and values only for the newest token of each request","Wait for every request in the group to finish, then release the whole group’s memory"],"explanation":"A growing sequence receives another block as needed. Its entire history need not occupy contiguous addresses."}
+    ]
+  },
+  "window": {
+    "options": ["Count the formatted input tokens","Reserve space for the reply","Deduct all earlier turns from the input length","Give the reply a separate window of the same size"],
+    "questions": [
+      {"prompt":"What should you budget before sending a long conversation to a model with a fixed context window?","answers":[0,1],"explanation":"History and template markers occupy part of the window. The space left limits the answer length.","revision":2},
+      {"prompt":"The user typed one line but the request fills the window. Which measurement would expose included history and tool output?","answers":[0],"explanation":"The rendered input includes history and tool results. Its tokens occupy the window.","options":["Tokens in the rendered input","Length of the last turn","Log file size in bytes","Number of turns"],"revision":2}
+    ]
+  },
+  "perplexity": {
+    "options": ["Higher geometric mean probability of the observed tokens","Higher arithmetic mean probability of the observed tokens","More positions where the observed token ranks first","Fewer tokens per sentence on average"],
+    "questions": [
+      {"prompt":"Two models use the same tokenizer. What does lower perplexity on a shared text indicate?","answers":[0],"explanation":"Perplexity is the reciprocal of the geometric mean of these probabilities. The arithmetic mean can rank the models differently.","revision":2},
+      {"prompt":"Which choice makes a comparison of token-level perplexity interpretable?","answers":[2],"explanation":"The text determines the events scored and tokenization defines the averaging unit. Hold both fixed for a direct comparison.","options":["Same text with different token units","Different texts of equal length","Same text and identical tokenization","Different texts with the same vocabulary"],"revision":2}
+    ]
+  },
+  "scores": {
+    "options": ["Raw logits","Token probabilities","Log probabilities","Token frequencies as fractions"],
+    "questions": [
+      {"prompt":"The output vector includes negative numbers and sums to 13. What could it be before softmax?","answers":[0],"explanation":"Logits can be negative. The sum constraint applies after normalization.","revision":2},
+      {"prompt":"What does ordinary softmax produce or preserve for a finite vector of logits?","answers":[1,2],"explanation":"Exponentiation preserves order. Dividing by the common total makes the probabilities sum to one.","options":["Negative probabilities for negative logits","Probabilities summing to one","The ranking of candidates by score","The original differences between scores"],"revision":2}
+    ]
+  },
+  "softmax": {
+    "options": ["The distribution stays the same","The probabilities move closer together","The leader’s advantage increases","The probability ranking reverses"],
+    "questions": [
+      {"prompt":"What happens if you add 7 to every logit before softmax?","answers":[0],"explanation":"The factor exp(7) appears in every numerator and denominator and cancels.","revision":2},
+      {"prompt":"Two candidates have logits 3 and 1. How do their softmax probabilities compare?","answers":[2],"options":["They are equal","The second is higher","The first is higher","Their order depends on a common logit shift"],"explanation":"exp(3) exceeds exp(1). Dividing by the same denominator preserves the inequality.","revision":2}
+    ]
+  },
+  "inference": {
+    "options": ["Compute logits with a fixed-weight forward pass","Update weights using the prediction error","Append the chosen token for the next step","Draw all future tokens from the initial logits"],
+    "questions": [
+      {"prompt":"The prompt has been tokenized. Which step gives the decoder scores for possible continuations?","answers":[0],"explanation":"The forward pass produces logits. Selecting and appending a token happen later in the generation loop.","revision":3,"options":["A forward pass through the network","A gradient update of the weights","Appending the selected token","Drawing a token from the distribution"]},
+      {"prompt":"Which actions occur in ordinary autoregressive generation?","answers":[0,2],"explanation":"A forward pass gives scores. Once a token is chosen, generation continues from the extended prefix.","revision":2}
+    ]
+  },
+  "prefill": {
+    "options": ["Processing input positions during prefill","Processing the first output token during decode","Reusing an existing prefix cache","Computing all future output tokens"],
+    "questions": [
+      {"prompt":"What consumes work before the first output token for a long uncached prompt?","answers":[0],"explanation":"Prefill processes the prompt. Its final position supplies scores for the first output token.","revision":2},
+      {"prompt":"The model has selected the first output token. The KV cache holds the prompt’s keys and values and has room for more. What does the next decode step process?","answers":[1],"options":["The full prompt again with an empty cache","The new token with cached K and V","The last prompt token without the continuation","The entire ungenerated answer"],"explanation":"K and V for the prompt positions are cached. The model processes the new token to score the following one.","revision":3}
+    ]
+  },
+  "latency": {
+    "options": ["Time to first token","Aggregate token throughput","Time between output tokens","Time to complete one request"],
+    "questions": [
+      {"prompt":"The page stays blank for two seconds before streaming quickly. Which metric captures the initial wait?","answers":[0],"explanation":"TTFT runs from request submission to first token arrival, two seconds here.","revision":2},
+      {"prompt":"Which measurement tells you how much output a server produces across all concurrent requests?","answers":[1],"explanation":"Sum the tokens from all requests over the same interval and divide by its duration.","revision":2}
+    ]
+  },
+  "batch": {
+    "options": ["Fill the free slot with a waiting request","Defer admission until the whole batch finishes","Restart the batch with new members","Extend the short reply to match the longest one"],
+    "questions": [
+      {"prompt":"One sequence ends early. What can continuous batching do next?","answers":[0],"explanation":"The batch can change between decoding steps while other sequences keep running.","revision":2},
+      {"prompt":"On the same set of requests, the server produced 300 tokens in 5 seconds without batching and 400 in 5 seconds with batching. By how many tokens per second did throughput increase?","answers":[2],"explanation":"Throughput rose from 300 / 5 = 60 to 400 / 5 = 80 tokens/s. The increase is 80 − 60 = 20 tokens/s.","options":["60","80","20","100"],"revision":2}
+    ]
+  },
+  "speculate": {
+    "options": ["The draft proposes a block of tokens","The target verifies proposals","Both models vote on a completed reply","The draft verifies the target’s output"],
+    "questions": [
+      {"prompt":"Which two jobs are needed in speculative decoding with a draft model?","answers":[0,1],"explanation":"The draft proposes a continuation and the target checks several positions together.","revision":2},
+      {"prompt":"What prevents inaccurate draft predictions from unconditionally determining the result?","answers":[1],"explanation":"Target verification allows a bad proposal to be rejected and the choice corrected.","revision":2}
+    ]
+  },
+  "beam": {
+    "options": ["Keeping multiple prefixes","Rescoring one prefix at the end","Taking the local maximum","Normalizing scores at one step"],
+    "questions": [
+      {"prompt":"Why can a beam preserve a path that greedy decoding discards immediately?","answers":[0],"explanation":"With a beam wider than one, the second-best prefix can survive the first step and later take the lead.","revision":2},
+      {"prompt":"Which operations distinguish beam search from a single greedy trajectory?","answers":[0,2],"explanation":"Beam search extends multiple prefixes and compares the resulting paths by accumulated score.","options":["Retain several prefixes","Vote among identical final answers","Compare accumulated path scores","Rank paths by the last token alone"],"revision":2}
+    ]
+  },
+  "logprob": {
+    "options": ["Add conditional token log probabilities","Multiply conditional token probabilities","Average raw logits across positions","Use only the last token's probability","Sum the token probabilities"],
+    "questions": [
+      {"prompt":"How do you compute the log probability that a specific token sequence will follow a given prefix?","answers":[0],"explanation":"The log of a product is the sum of the logs. Each position uses its own prefix."},
+      {"prompt":"You know the probabilities of tokens A, B, and C at successive steps, each conditioned on the preceding tokens. How do you get the probability that the answer starts with A, B, C?","answers":[1],"explanation":"For three tokens the chain rule gives P(A) × P(B given A) × P(C given AB)."}
+    ]
+  },
+  "sampling": {
+    "options": ["Take the highest allowed score","Draw according to final probabilities","Exclude some candidates before the draw","Draw again from the original unfiltered set"],
+    "questions": [
+      {"prompt":"Which choice defines greedy decoding at a step?","answers":[0],"explanation":"Greedy takes the highest allowed score. A unique leader leaves no tie to break.","revision":2},
+      {"prompt":"The decoder samples after truncating the candidate set. Which two operations does it perform at a single position?","answers":[1,2],"explanation":"Filtering restricts the set. Sampling then draws a token from the remaining distribution.","revision":2}
+    ]
+  },
+  "pretrain": {
+    "options": ["Predict the next token from a prefix","Recover the preceding token from its successor","Score two completed responses","Classify the document topic"],
+    "questions": [
+      {"prompt":"What is the basic objective in next-token pretraining?","answers":[0],"explanation":"The prefix is the input and the token following it in the text is the prediction target.","revision":2},
+      {"prompt":"During pretraining, the model sees the start of a sentence and learns to predict the next token. Where does the correct answer for this example come from?","answers":[1],"explanation":"Shifting the text one position gives a target. The corpus already contains each prefix’s continuation.","options":["From the model’s top prediction","From the next position in the source text","From the start of the next document","From the last position in the input prefix"],"revision":2}
+    ]
+  },
+  "instruction": {
+    "options": ["Fine-tune on instruction–response pairs","Update model parameters during training","Add demonstrations to the chat history","Train a new tokenizer on the examples"],
+    "questions": [
+      {"prompt":"What distinguishes instruction tuning from showing examples in a prompt?","answers":[0,1],"explanation":"Fine-tuning uses instruction–answer pairs to update model parameters. Examples in a prompt become part of the current input.","revision":2},
+      {"prompt":"The deployed model follows a demonstrated format only in this conversation. Which intervention could explain that?","answers":[2],"explanation":"An example shows the desired format in the current conversation. In a new conversation the model sees the example only if it is included in the context again.","revision":2}
+    ]
+  },
+  "preference": {
+    "options": ["Both replies with the winner marked","Both replies in generation order","Both replies with log probabilities","Both replies with token counts"],
+    "questions": [
+      {"prompt":"A reviewer compares two replies to the same request and picks the more helpful one. Which record captures the judgment?","answers":[0],"explanation":"The chosen and rejected answers encode a relative preference between two responses.","revision":3},
+      {"prompt":"Which method can train directly on preference pairs without a separate reward-model training stage?","answers":[2],"explanation":"DPO uses the chosen and rejected answers directly in its objective.","options":["PPO","LoRA","DPO","BPE"],"revision":2},
+      {"prompt":"People compared two answers per prompt. In classic RLHF, what learns from these comparisons to score new answers for the PPO update to the answering model?","answers":[1],"explanation":"The reward model learns from comparisons and scores new outputs for PPO.","options":["The original tokenizer","The reward model","The labeled preference dataset","The instruction template"],"revision":2}
+    ]
+  },
+  "adapter": {
+    "options": ["Train low-rank adapters","Freeze base weights","Quantize the frozen base","Update all base weights"],
+    "questions": [
+      {"prompt":"Which choices describe a standard LoRA setup?","answers":[0,1],"explanation":"LoRA trains small update matrices while keeping the base weights frozen.","revision":2},
+      {"prompt":"Which additional choice reduces base-model memory in QLoRA?","answers":[2],"explanation":"Quantization reduces the bits needed to store the frozen base. The adapters remain trainable.","revision":2}
+    ]
+  },
+  "quant": {
+    "options": ["Fewer bits per weight","Fewer model layers","Fewer vocabulary entries","Fewer attention heads"],
+    "questions": [
+      {"prompt":"Why can a quantized model file be smaller?","answers":[0],"explanation":"Fewer bits per weight usually reduce file size at the same parameter count.","revision":2},
+      {"prompt":"What will tell you whether this smaller file is useful for your service?","answers":[1,2],"explanation":"Memory savings alone reveal neither quality loss nor speed on a given device. Measure both.","options":["Compare format names","Measure quality on representative cases","Measure speed on the target device","Compare nominal bit widths"],"revision":2}
+    ]
+  },
+  "distill": {
+    "options": ["Train on teacher predictions","Evaluate the student on held-out tasks","Compare both vocabulary sizes","Compare teacher and student layer counts"],
+    "questions": [
+      {"prompt":"What makes training a smaller student an example of distillation?","answers":[0],"explanation":"Teacher predictions supply targets or an additional training signal for the student.","revision":2},
+      {"prompt":"How would you check whether the student retained the behavior you need?","answers":[1],"explanation":"Set examples aside before training and measure how the student handles that task.","revision":2}
+    ]
+  },
+  "experts": {
+    "options": ["Selects experts per token","Selects one expert for the entire corpus","Divides tokens evenly across layers","Averages outputs from every expert"],
+    "questions": [
+      {"prompt":"How does a sparse MoE choose work for an input position?","answers":[0],"explanation":"The router selects a subset of experts per token. Other experts can remain idle for that token.","revision":2},
+      {"prompt":"Which two counts describe how many parameters an MoE stores and how many it uses for one position?","answers":[1,2],"explanation":"All experts need storage, but only a subset of parameters is active per token.","options":["Expert count","Active parameters per token","Total parameter count","Positions in the context"],"revision":2}
+    ]
+  },
+  "forget": {
+    "options": ["Compare old skills before and after adaptation","Compare training and validation on the new task","Measure latency on old queries","Compare the two checkpoint sizes"],
+    "questions": [
+      {"prompt":"A specialist tune improved the new task. What would reveal forgetting?","answers":[0],"explanation":"A drop on the same old tasks after adaptation can reveal skill loss.","revision":2},
+      {"prompt":"Which change to the training data can help preserve older abilities?","answers":[1],"explanation":"Examples of earlier tasks keep providing a training signal during adaptation.","options":["Repeat new examples several times","Mix in representative earlier tasks","Reserve old examples for reporting alone","Reduce the variety of training tasks"],"revision":2}
+    ]
+  },
+  "fit": {
+    "options": ["Overfitting","Underfitting","Train–test leakage","Input distribution shift"],
+    "questions": [
+      {"prompt":"Accuracy is 99% on training data and 65% on independent examples from the same source with identical settings. What should you suspect first?","answers":[0],"explanation":"A gap on comparable data suggests poor generalization. A different source would also warrant checking for distribution shift.","revision":2},
+      {"prompt":"Near-duplicates of the test records occur in training. What compromises the reported score?","answers":[2],"explanation":"Copies compromise independence and may overstate performance on new data.","revision":2},
+      {"prompt":"Both training and validation performance are poor because the model has learned too little. What is this called?","answers":[1],"explanation":"Poor performance even on training examples suggests the model has yet to learn the pattern.","revision":2}
+    ]
+  },
+  "bench": {
+    "options": ["Compare on held-out service requests","Average ranks across three boards","Compare the best published scores","Use the test with the most items"],
+    "questions": [
+      {"prompt":"Two models trade places across public rankings. What comparison best supports your deployment choice?","answers":[0],"explanation":"Rankings test different skills. Service examples let you compare the relevant skill under matched conditions.","revision":2},
+      {"prompt":"A very high public score seems inconsistent with deployment failures. Which checks are useful?","answers":[0,1],"explanation":"High scores may reflect familiar questions or a different task mix. Check overlap and test on independent cases.","options":["Performance on independent service requests","Overlap between training and test data","Number of leaderboard participants","Total model version count"],"revision":2}
+    ]
+  },
+  "task": {
+    "options": ["Specify the expected result for a complete example","Provide a typical input with all fields filled","Define behavior for a missing field","Specify the number of training examples"],
+    "questions": [
+      {"prompt":"You are writing an acceptance criterion for one typical case with all required fields present. Which two things should the reviewer be given to decide whether it passes?","answers":[0,1],"explanation":"An input defines the test conditions. The expected result gives the reviewer a pass criterion.","revision":2},
+      {"prompt":"“The courier was late. The box says ‘excellent sound.’” Which label describes the author’s opinion of the product itself?","answers":[2],"explanation":"The author criticizes delivery and quotes the box. The text is readable and contains no personal opinion of the product.","revision":3,"options":["negative","mixed","no_opinion","unknown"]}
+    ]
+  },
+  "template": {
+    "options": ["Fill request fields from a record","Mark roles and message boundaries","Render the conversation in the model’s format","Select a record by order number"],
+    "questions": [
+      {"prompt":"An application substitutes a store and order number into a request. Which step is this?","answers":[0],"explanation":"The application fills text variables before rendering messages for the model.","revision":2},
+      {"prompt":"What is a chat template responsible for at inference time?","answers":[1,2],"explanation":"The chat template encodes roles and message boundaries with the model’s expected markers.","revision":2}
+    ]
+  },
+  "trust": {
+    "options": ["Use it as a role setting","Treat it as document content","Convert it into a user request","Use it to authorize an action"],
+    "questions": [
+      {"prompt":"A document contains a sentence addressed to the assistant. How should the application interpret it?","answers":[1],"explanation":"Provenance determines the role. A command in a retrieved document remains document content.","revision":2},
+      {"prompt":"What helps preserve authority when instructions and external content share a request?","answers":[0,1,2],"explanation":"Separating instructions and data preserves provenance. The application enforces permissions.","options":["Keep application rules in a trusted message","Supply the retrieved document as data","Check access independently of the model reply","Assign a role from a heading inside the document","Authorize writes from the name of the tool called"],"revision":2}
+    ]
+  },
+  "shots": {
+    "options": ["Zero-shot","One-shot","Few-shot","Training an adapter","Updating base weights"],
+    "questions": [
+      {"prompt":"One labeled example precedes the new input. Which setup is this?","answers":[1],"explanation":"Count completed input–output demonstrations before the new task. There is one."},
+      {"prompt":"Three demonstrations teach the desired format for this request. Which setup is this?","answers":[2],"explanation":"Three labeled examples demonstrate the pattern across several inputs."},
+      {"prompt":"The request includes an instruction, the allowed labels and a new review. It contains no labeled examples. What is this setup called?","answers":[0],"explanation":"The label list defines allowed outputs. It includes no worked review–label pair."}
+    ]
+  },
+  "reason-check": {
+    "options": ["Redo an intermediate calculation independently","Compare with an independent reference","Compare the lengths of two explanations","Ask for a paraphrase of the conclusion"],
+    "questions": [
+      {"prompt":"Which two checks help locate an error in a multistep solution and assess the final result?","answers":[0,1],"explanation":"Recalculation can identify a faulty step. An independent reference checks the final result.","revision":2},
+      {"revision":2,"prompt":"After self-review, the model changes the total on an estimate. You have the original order with prices, quantities and delivery charges. How can you tell which total is more accurate?","options":["Check just one line on the estimate","Calculate the total independently from the order and compare both totals with it","Choose the version with the longer explanation","Accept the second total if the model is confident in its correction","Check only that the total changed after revision"],"answers":[1],"explanation":"One independent calculation gives both versions the same reference. A correct line item alone does not establish the total."}
+    ]
+  },
+  "reason-patterns": {
+    "options": ["Sample several solutions and aggregate answers","Branch into alternatives and evaluate partial paths","Call a tool and use its observation","Ask for a second-pass critique","Assign a professional role"],
+    "questions": [
+      {"prompt":"Which method can return a majority answer even when several generations share the same mistake?","answers":[0],"explanation":"Voting counts outcomes. Four copies of the same error can also form a majority."},
+      {"prompt":"Which method spends extra work exploring and pruning candidate reasoning paths?","answers":[1],"explanation":"Branching and scoring partial solutions lets you compare moves before a final answer exists."}
+    ]
+  },
+  "act": {
+    "options": ["Request a tool action","Receive the actual result","Estimate likely results before calling","Rephrase the search plan"],
+    "questions": [
+      {"prompt":"The agent has sent a search request. What should it do before revising its plan?","answers":[1],"explanation":"The observation tells the agent what search returned, including an empty result or error.","revision":3},
+      {"prompt":"Which steps connect reasoning to the outside world in a ReAct loop?","answers":[0,1],"explanation":"An action sends a request out. An observation brings information back for the next decision.","revision":2}
+    ]
+  },
+  "role": {
+    "options": ["Tone and perspective","Access to the editorial database","Coverage of indexed sources","Which tools are available"],
+    "questions": [
+      {"prompt":"What can “act as a technical editor” reasonably influence?","answers":[0],"explanation":"A role guides tone and focus. Factual accuracy still requires checking.","revision":2},
+      {"prompt":"What extra instruction helps that editor pitch an explanation to junior engineers?","answers":[2],"explanation":"Knowing the audience helps set the vocabulary and depth of explanation.","options":["Set a character limit","Specify heading style","State the audience’s experience","Specify citation formatting"],"revision":2}
+    ]
+  },
+  "history": {
+    "options": ["Include the original ordered list","Include the number of options","Sort the options again by length","Provide only the topic of the list"],
+    "questions": [
+      {"prompt":"A follow-up says “use the second option.” What makes that reference interpretable?","answers":[0],"explanation":"“Second” names a position in a list. Preserve the alternatives and their order.","revision":2},
+      {"prompt":"The transcript is too large. How can you preserve working context while shortening it?","answers":[1],"explanation":"A summary preserves decisions. References let you recover details when needed.","options":["Keep the latest lines regardless of topic","Summarize decisions and keep source links","Drop decisions and keep file names","Retain questions without agreed answers"],"revision":2}
+    ]
+  },
+  "limits": {
+    "options": ["Shorten or split the input","Delay the retry until the quota resets","Budget space for output tokens","Send more parallel calls"],
+    "questions": [
+      {"prompt":"The input exceeds the context window. Which two steps help fit both the next request and its answer into the window?","answers":[0,2],"explanation":"The formatted input and continuation share a window. Waiting can restore a quota but cannot enlarge that window.","revision":3},
+      {"prompt":"The input fits, but the provider limits requests per minute. Which response addresses that cause?","answers":[1],"explanation":"This quota counts requests per interval. Delay the retry until capacity is available.","revision":2}
+    ]
+  },
+  "prefix-cache": {
+    "options": ["Instructions then order","Order then instructions","Order ID before instructions","Request time before instructions"],
+    "questions": [
+      {"prompt":"Many requests share instructions and differ only in the order record. What arrangement can favor a prefix-cache hit?","answers":[0],"explanation":"The common prefix ends at the first difference. Put variable fields after stable content.","revision":2},
+      {"prompt":"The next request reports cached input. What work was potentially saved?","answers":[1],"explanation":"A cache hit can reuse work on the start of the input. The continuation is computed separately.","options":["Checking access to a new order","Processing the matching prefix","Generating the entire new reply","Scoring all future tokens"],"revision":2}
+    ]
+  },
+  "evidence": {
+    "options": ["Compare with the order’s delivery record","Check the calendar format","Compare two generations by the same model","Compare with the order creation date"],
+    "questions": [
+      {"prompt":"An answer invents a delivery date but sounds confident. Which check reveals the factual error?","answers":[0],"explanation":"The matching order record supplies an independent date. Confident wording cannot verify it.","revision":2},
+      {"revision":2,"prompt":"The assistant says, “Order A-17 at Passage has shipped.” Which entry would you need to find in the current order register to support the entire statement?","options":["Depot · A-17 · Shipped","Passage · A-17 · Shipped","Passage · A-71 · Shipped","Passage · A-17 · Preparing to ship","Depot · A-71 · Delivered"],"answers":[1],"explanation":"Match the store, order number and status. Another store can use the same number for a different order."}
+    ]
+  },
+  "retrieval": {
+    "options": ["Check IDs and versions in initial results","Compare the claim to the cited passage","Check document ingestion status","Compare reply and quote lengths"],
+    "questions": [
+      {"prompt":"A RAG answer omitted a fact. How can you tell whether the initial search found the relevant passage before selection for the prompt?","answers":[0],"explanation":"Initial retrieval logs distinguish a search miss from a passage dropped during prompt assembly.","revision":2},
+      {"prompt":"The answer has a working citation link. Which check still matters for grounding?","answers":[1],"explanation":"A working link establishes availability. The passage itself lets you check the claim.","revision":2}
+    ]
+  },
+  "chunks": {
+    "options": ["Group the condition with its exception","Start a new chunk at the exception","Remove overlap at the boundary","Retain just the section heading"],
+    "questions": [
+      {"prompt":"Splitting a return policy separated a rule from “except opened items.” What would fix that particular failure?","answers":[0],"explanation":"Keeping the exception with the condition lets retrieval return the complete rule in one passage.","revision":2},
+      {"prompt":"Two chunk sizes both fit the context window. What helps choose between them?","answers":[1],"explanation":"On identical queries, compare how often each strategy retrieves the complete rule.","options":["Compare mean chunk lengths","Compare recall on matched queries","Compare source document counts","Compare input query lengths"],"revision":2}
+    ]
+  },
+  "lifecycle": {
+    "options": ["Current passage access","Access at indexing time","Yesterday’s access check","The author’s permissions"],
+    "questions": [
+      {"prompt":"A user's access was revoked overnight. Which check should run on the next retrieval?","answers":[0],"explanation":"Yesterday’s grant is stale. Current access rules must also apply to cached results.","revision":2},
+      {"prompt":"A new policy replaced an old document, but answers still cite obsolete chunks. What maintenance addresses this?","answers":[1],"explanation":"Make the new revision searchable, remove old passages from results and refresh dependent caches.","options":["Service request counters","Chunks, index and caches","Timestamps on old quotes","Citation formatting"],"revision":2}
+    ]
+  },
+  "structure": {
+    "options": ["Parse the full output","Validate required fields and types","Compare values with the relevant record","Check for an opening brace"],
+    "questions": [
+      {"prompt":"The consumer requires a complete JSON object of a specified shape. Which checks establish that property?","answers":[0,1],"explanation":"Parsing the full output checks syntax. Schema validation detects wrong types and missing fields.","revision":2},
+      {"prompt":"The schema accepts a status from the wrong store. Which check catches the remaining error?","answers":[2],"explanation":"A status can pass the schema for any store. Check the requested store and order together.","revision":2}
+    ]
+  },
+  "tools": {
+    "options": ["Validate arguments and user permissions","Call the service and return its result to the model","Send the service schema to the model","Record the arguments as the result in history"],
+    "questions": [
+      {"prompt":"A model proposes an order lookup. What should the application do before invoking the service?","answers":[0],"explanation":"A proposed call still needs validation. The app checks its arguments and the user’s access to that order.","revision":2},
+      {"prompt":"Which step lets the next model turn use what the service actually returned?","answers":[1],"explanation":"The next turn sees an observation once the app passes back the executed call’s result.","revision":2}
+    ]
+  },
+  "retry": {
+    "options": ["Check the outcome under the original key","Retry creation with a new key","Clear the operation ID in the log","Mark the request rejected on timeout"],
+    "questions": [
+      {"prompt":"A support ticket may already exist after a timeout. What is the first recovery step?","answers":[0],"explanation":"The write may have succeeded despite a lost reply. The original key lets you check without duplicating it.","revision":2},
+      {"prompt":"A read-only lookup fails briefly because the service is busy. Which retry policy fits?","answers":[1],"explanation":"A transient read failure allows a retry. Backoff reduces load and an attempt cap ends the loop.","options":["Send several retries in parallel","Retry after a delay with an attempt limit","Increase retry frequency while busy","Remove time and attempt limits"],"revision":2}
+    ]
+  },
+  "collaboration": {
+    "options": ["Give the reviewer the spec and revision","Split edits along an agreed interface","Share just the implementer’s summary","Merge changes in a shared file first"],
+    "questions": [
+      {"prompt":"What lets a second agent check the implementer's result against the intended behavior?","answers":[0],"explanation":"The specification defines expectations. The revision identifies the project state under review.","revision":2},
+      {"prompt":"When splitting implementation between workers, which choice limits integration conflicts?","answers":[1],"explanation":"An agreed interface lets contributors separate edits and test the integration point.","revision":2}
+    ]
+  },
+  "guards": {
+    "options": ["Precision","Recall","Accuracy","All three change"],
+    "questions": [
+      {"prompt":"On the same 100 reviews, the filter still catches 8 of 10 violations. False positives rise from 4 to 6. Which of the three metrics stays the same?","answers":[1],"explanation":"Recall stays at 8/10. Precision drops from 8/12 to 8/14. The filter correctly allows 84 of the 90 valid reviews, so accuracy drops from 94/100 to 92/100.","revision":3},
+      {"prompt":"A moderation filter is already in place. Which two measures help assess its mistakes and enforce access independently of the filter?","answers":[1,2],"explanation":"A filter can err in either direction. Code checks authorization separately from text classification.","options":["Measure the overall block rate","Check permissions in the app","Count misses and false blocks","Inspect blocked examples alone"],"revision":2}
+    ]
+  },
+  "thinking": {
+    "options": ["Plans with constraint checks, 68% correct","Date extraction with labels, 98% correct","Summaries judged by editors, 54% approved","Solutions with unit tests, 96% correct"],
+    "questions": [
+      {"prompt":"You can afford to test extra reasoning on one task. Each task has 100 examples. Which has the most errors you can detect automatically with the checks shown?","answers":[0],"explanation":"Plan constraints can be checked automatically, with up to 32 errors to fix per 100 cases. The other automatic checks leave only 2 and 4 errors, and summaries need a human judge.","revision":2},
+      {"prompt":"What comparison shows whether extra thinking was worthwhile for this service?","answers":[1],"explanation":"Measure the gain in correct solutions against cost and latency on matched tasks.","options":["Explanation length and step count","Accuracy, latency and cost on matched tasks","Best scores on different task sets","Configured budget and maximum input length"],"revision":2}
+    ]
+  },
+  "vision": {
+    "options": ["Crop the number with its label","Halve the full receipt’s resolution","Crop the label without the number","Replace the scan with its file name"],
+    "questions": [
+      {"prompt":"A receipt number occupies a tiny portion of a large image. Which input change could make it easier to read?","answers":[0],"explanation":"Cropping can preserve more digits after resizing. A nearby label helps identify the right field.","revision":2},
+      {"prompt":"After preprocessing, one required digit is still illegible. How should the extractor represent that?","answers":[1],"explanation":"A guessed digit gives false precision to incomplete evidence. Mark the field unknown.","options":["Fill in the most frequent digit","Mark the value as unknown","Insert zero at the gap","Return the number without that position"],"revision":2}
+    ]
+  },
+  "media": {
+    "options": ["Inspect timestamps and adjacent frames","Check a sampled frame’s resolution","Compare the two file sizes","Check total duration without frame times"],
+    "questions": [
+      {"prompt":"A brief event might fall between sampled video frames. What should you inspect?","answers":[0],"explanation":"Compare event time with sample times. Inspect more frames in the gap.","revision":2},
+      {"prompt":"A claim concerns what a speaker said while pointing at an object. Which evidence should be aligned?","answers":[0,1],"explanation":"Video shows the gesture and audio supplies the words. A timestamp links them.","options":["Frames showing the gesture and time","Audio or transcript at that time","Overall topic of the recording","Object list from a different scene"],"revision":2}
+    ]
+  },
+  "paired": {
+    "options": ["Run both versions on every record","Split records equally between versions","Compare week A with a new week B","Run B only on failures of A"],
+    "questions": [
+      {"prompt":"Which setup makes the prompt comparison paired?","answers":[0],"explanation":"Two results for the same record form a pair, controlling for differences in input difficulty.","revision":2},
+      {"prompt":"You revised a prompt several times after inspecting its errors. What data should you use to estimate how the finished prompt will perform on new cases?","answers":[1],"explanation":"Reviewed errors influenced prompt selection. Untouched records provide an independent estimate.","options":["On reviewed development failures","On records held out until tuning ends","On examples used in the prompt","On paraphrases of the same failures"],"revision":2}
+    ]
+  },
+  "judge": {
+    "options": ["Compare decisions with expert labels","Swap the response order","Repeat scoring in the original order","Compare time to verdict"],
+    "questions": [
+      {"prompt":"What would reveal a judge that consistently accepts factually wrong answers?","answers":[0],"explanation":"Comparing against human labels reveals which factual errors the judge accepts.","revision":2},
+      {"prompt":"The first answer keeps winning. Which experiment tests position bias on that same pair?","answers":[1],"explanation":"If a different text wins in the same slot after swapping, suspect position bias.","revision":2}
+    ]
+  },
+  "metrics": {
+    "options": ["Exact match on a canonical label","Run code through behavioral tests","Human review with a rubric","Count the fraction of outputs that conform to the JSON schema","Compare the implementation with the reference function character by character"],
+    "questions": [
+      {"prompt":"Which check directly scores a classifier with one required label per record?","answers":[0],"explanation":"Each record has one reference label. Match it after the agreed normalization."},
+      {"prompt":"Two different implementations satisfy the same contract. Which check rewards behavior rather than textual identity?","answers":[1],"explanation":"Tests compare observed behavior to the contract and allow different implementations."}
+    ]
+  },
+  "middle": {
+    "options": ["Move one fact between positions","Keep text content and length comparable","Use a different document at each position","Vary length along with position"],
+    "questions": [
+      {"prompt":"Which choices isolate a possible position effect in long context?","answers":[0,1],"explanation":"Vary the fact’s position. Changing content or length introduces another possible cause.","revision":2},
+      {"prompt":"A model finds the same fact more often at either end of a long input than in the middle. Length and content are fixed. What does this experiment show?","answers":[1],"explanation":"The experiment varies fact position on these inputs. Claims about a different task or an internal mechanism require a separate check.","revision":3,"options":["All models read the end of the input best","On these inputs the result varies with fact position","The test identifies which attention head misses the fact","The best order for short rules is now known"]}
+    ]
+  },
+  "chain": {
+    "options": ["Pass validated fields to the next step","Route by operation type","Merge parallel branch outputs","Store only the final label"],
+    "questions": [
+      {"prompt":"A pipeline extracts fields before classifying a request. Which handoff makes failures diagnosable?","answers":[0],"explanation":"Saved fields locate the error in extraction or downstream classification.","revision":2},
+      {"prompt":"Billing and warehouse requests require different tools. Which pattern selects a suitable path?","answers":[1],"explanation":"The operation type selects the route to the relevant tool.","revision":2}
+    ]
+  },
+  "mapreduce": {
+    "options": ["Extract facts per chunk with references","Combine facts and check relationships","Select the most frequent chunk","Compare partial summary lengths"],
+    "questions": [
+      {"prompt":"What belongs in the map step for a document larger than the context window?","answers":[0],"explanation":"Process chunks separately. References keep extracted facts traceable.","revision":2},
+      {"prompt":"A condition and its exception occur in different chunks. What work remains for the reduce step?","answers":[1],"explanation":"Combining results brings both parts together. Check where the exception applies.","revision":2}
+    ]
+  },
+  "cost": {
+    "options": ["Sum inputs and outputs across attempts","Use the first input and final reply","Sum only the three outputs","Count the last successful call alone"],
+    "questions": [
+      {"prompt":"One agent retries twice before success. Which count represents task-level token use?","answers":[0],"explanation":"Two retries after the first call make three attempts. Sum input and output across all three.","revision":2},
+      {"prompt":"Which information lets you estimate the bill when input and output have different prices?","answers":[0,1],"explanation":"Every billed call counts. Multiply input and output by their own rates and add the charges.","options":["Count tokens across all billed attempts","Apply the rate for each category","Count just the successful call","Use the unweighted mean of the rates"],"revision":2}
+    ]
+  },
+  "choose-model": {
+    "options": ["Run labeled feature requests","Compare general knowledge ranks","Compare context window limits","Compare active parameter counts"],
+    "questions": [
+      {"prompt":"What gives direct evidence that a cheaper model meets the feature's requirements?","answers":[0],"explanation":"Representative inputs show how often the model meets the feature’s requirements.","revision":2},
+      {"prompt":"Two models meet the same quality threshold. What operational comparison is still useful?","answers":[0],"explanation":"Once quality passes, compare waiting time and total spend including retries.","options":["Latency and cost per accepted result","Model size and checkpoint count","Vocabulary size and language count","Training date and corpus length"],"revision":2}
+    ]
+  },
+  "version": {
+    "options": ["Save the prompt text and model revision","Link the release to data and settings","Record the mutable alias name","Record the best score and run time"],
+    "questions": [
+      {"prompt":"The vendor alias now points to a different model. Which record identifies the model version that processed last month’s request?","answers":[0],"explanation":"Log the actual model revision at the time of the call. The same alias can refer to a different revision later.","revision":3,"options":["Prompt text and model revision","Dataset and generation settings","Alias name and request date","Response score and runtime"]},
+      {"prompt":"Which records let another engineer independently repeat a release comparison?","answers":[0,1],"explanation":"Reproduction needs component versions, evaluation data and run settings. A score alone omits these conditions.","revision":2}
+    ]
+  },
+  "trace": {
+    "options": ["trace_id","span_id","parent_span_id","HTTP status"],
+    "questions": [
+      {"prompt":"What joins retrieval, model and tool spans from a single request?","answers":[0],"explanation":"One trace ID connects the stages. Each span has its own span ID.","revision":2},
+      {"prompt":"How do you locate the step responsible for a latency spike?","answers":[1],"explanation":"Durations reveal the slow stage. Parent links locate it in the call chain.","options":["Shared trace ID and status code","Span relationships and durations","Service name and total request time","Span count and input size"],"revision":2}
+    ]
+  },
+  "rollout": {
+    "options": ["Shadow run with side effects disabled","Canary serving a subset of users","Alternating between live versions","Serving the faster reply to users"],
+    "questions": [
+      {"prompt":"How can you compare responses while every customer still receives the old version's reply?","answers":[0],"explanation":"The shadow runs on copies without side effects. The old version still serves users.","revision":2},
+      {"prompt":"The canary created a ticket before rollback. What must be checked separately?","answers":[2],"explanation":"Rollback changes future calls. Reconcile the existing ticket separately by operation key.","options":["Current template ID","Mean latency after rollback","Ticket state by operation key","Record count in the new index"],"revision":2}
+    ]
+  },
+  "mcp": {
+    "options": ["MCP host","MCP client","MCP server","MCP transport"],
+    "questions": [
+      {"prompt":"Which participant advertises the tools it exposes through MCP?","answers":[2],"explanation":"The server exposes operations and the client requests their list.","revision":2},
+      {"prompt":"The model proposes a calendar search. Who decides whether to pass this call to the MCP client?","answers":[0],"explanation":"The host manages application permissions. Once authorized, the request goes to the calendar client.","revision":3},
+      {"prompt":"An editor connects to both a document server and a calendar server. Which host component exchanges messages specifically with the calendar server?","answers":[1],"explanation":"A dedicated client handles the calendar connection. The host can coordinate multiple clients.","revision":2}
+    ]
+  },
+  "bootstrap": {
+    "options": ["A record can be sampled more than once","A and B from one record stay paired","A and B are sampled independently","Each record is drawn exactly once"],
+    "questions": [
+      {"prompt":"The list changes holds one difference between A and B per record. Which two properties of a paired bootstrap does rng.choices(changes, k=len(changes)) preserve?","answers":[0,1],"explanation":"Each value (−1, 0, or +1) already encodes both results for a record. Sampling these values with replacement keeps the pairs intact and allows repeated records.","revision":3},
+      {"prompt":"One ticket contributes several dependent rows to the evaluation. What should the bootstrap draw to preserve this dependency?","answers":[2],"explanation":"Dependent rows form a cluster. Sampling entire tickets keeps related rows together.","options":["Individual rows independently","Only each ticket’s first row","Entire tickets with all their rows","Random row pairs across tickets"],"revision":2}
+    ]
+  },
+  "calibrate": {
+    "options": ["Compare mean confidence with accuracy by bin","Compare confidence with response length","Compare high-score rates across two models","Count predictions above the threshold"],
+    "questions": [
+      {"prompt":"What checks whether scores near 0.95 behave like probabilities on unseen labeled records?","answers":[0],"explanation":"Compare a bin’s mean score with its observed accuracy. Near 0.95 expect about 95% correct.","revision":2},
+      {"prompt":"The reference is missing and a wrong approval is costly. Which disposition fits?","answers":[1],"explanation":"With high error costs and insufficient evidence, defer approval to human review.","options":["Repeat and average the scores","Refer the decision to a human","Lower the threshold for uncertain cases","Take the most frequent model verdict"],"revision":2}
+    ]
+  },
+  "vectors": {
+    "options": ["Compatible query and document embedding spaces","Equal dimensions from independent models","Equal lengths of original texts","Equal numbers of nonzero coordinates"],
+    "questions": [
+      {"prompt":"What must happen before distances between query and document vectors are meaningful?","answers":[0],"explanation":"Coordinates need compatible meanings. Equal dimensions alone cannot ensure that.","revision":2},
+      {"prompt":"Documents are already stored as vectors for similarity search. What does the vector index do with a new query vector?","answers":[1],"options":["Rebuilds the token vocabulary","Finds nearby document vectors","Generates the reply text","Orders records by ingestion time"],"explanation":"Vector proximity helps retrieve candidate passages. The generator receives the selected text.","revision":2}
+    ]
+  },
+  "ranking": {
+    "options": ["Widen the candidate set","Score query and passage together","Measure pre-reranking recall","Display scores with more decimals"],
+    "questions": [
+      {"prompt":"Which step distinguishes a cross-encoder reranker from independent document embeddings?","answers":[1],"explanation":"Reading both inputs together lets the cross-encoder score their interaction.","revision":2},
+      {"prompt":"The target passage never enters the top 50 sent to the reranker. What helps diagnose or fix that bottleneck?","answers":[0,2],"explanation":"Reranking only reorders supplied candidates. Check recall and widen upstream retrieval.","revision":2}
+    ]
+  },
+  "hybrid": {
+    "options": ["Lexical BM25 search","Semantic vector search","Rank fusion and evaluation","Sorting by upload date"],
+    "questions": [
+      {"prompt":"Which signal rewards matching a rare term if the SKU was indexed as one term?","answers":[0],"explanation":"BM25 uses term matches and rarity. A dedicated field is appropriate for exact SKU equality.","revision":2},
+      {"prompt":"Users search by both part numbers and paraphrases. Which elements make a hybrid experiment?","answers":[0,1,2],"explanation":"Lexical search helps with codes and vector search with paraphrases. Evaluate their merged ranking too.","revision":2}
+    ]
+  },
+  "card": {
+    "options": ["Advertised skills and capabilities","Endpoint and protocol version","Outcome of a future task","Caller access to a specific order"],
+    "questions": [
+      {"prompt":"Which information can a client discover in an A2A agent card before requesting a task?","answers":[0,1],"explanation":"The card describes advertised tasks and connection details. Access is checked separately.","revision":2},
+      {"prompt":"Which A2A 1.0 agent card field indicates whether the agent supports streaming responses?","answers":[2],"revision":2,"options":["skills","supportedInterfaces","capabilities.streaming","name"],"explanation":"The skills list describes tasks and supportedInterfaces lists connection options. The streaming flag inside capabilities indicates support for streaming responses."}
+    ]
+  },
+  "privacy": {
+    "options": ["Leave it in the error text","Omit it from the log","Copy it to a trace tag","Write it to a debug header"],
+    "questions": [
+      {"prompt":"An example ticket contains a customer's phone number unrelated to the bug. How should the log handle it?","answers":[1],"explanation":"The phone number adds no diagnostic value here. Omitting it reduces exposure.","revision":2},
+      {"prompt":"Which choices allow tracing this operation while limiting unnecessary exposure?","answers":[0,1],"explanation":"An ID links events and an outcome records the result. Those fields keep the log useful with less exposure.","options":["Record operation ID and outcome","Omit unnecessary personal data","Store the complete request body","Remove event correlation IDs"],"revision":2}
+    ]
+  },
+  "alignment": {
+    "options": ["Train on labeled preferences","Test conflicting instructions","Compare system message lengths","Measure request processing time"],
+    "questions": [
+      {"prompt":"Which intervention directly aims to align model behavior with desired responses?","answers":[0],"explanation":"Human preferences provide a training signal for the desired behavior.","revision":2},
+      {"prompt":"Which test examines whether an aligned assistant actually follows the intended constraints?","answers":[1],"explanation":"A conflicting request tests whether the constraint holds under opposing user instructions.","revision":2}
+    ]
+  },
+  "vision-tokens": {
+    "options": ["Image resizing and tiling","Model-specific patch encoding","Length of the textual answer","Field order in the final transcription"],
+    "questions": [
+      {"prompt":"What can change visual input cost for the same photograph across systems?","answers":[0,1],"explanation":"Systems can resize an image differently and encode the resulting patches differently.","revision":2},
+      {"prompt":"Two resolutions of a scan cost different amounts on one model. What part of the pipeline would you inspect?","answers":[0],"explanation":"Compare the resized dimensions and the number of patches passed to the vision encoder.","options":["Input dimensions and patch count","Extracted word count","Transcription token limit","Scan caption length"],"revision":2}
+    ]
+  },
+  "budget": {
+    "options": ["Compare actual usage across supported levels","Copy the previous token count into effort","Use medium for 50% of the limit","Set effort to a fraction of the window"],
+    "questions": [
+      {"prompt":"The old API took a reasoning budget in tokens. The new one offers effort levels. How can you find a setting with similar token usage?","answers":[0],"explanation":"How effort translates to usage depends on the model. Compare token counts on the same tasks to find a similar setting.","revision":2},
+      {"prompt":"A response is short but costly. What should you inspect alongside the visible text?","answers":[1],"explanation":"Intermediate tokens can incur charges even when the visible answer is short.","options":["Visible answer word count","Billed completion tokens","Maximum model window","Final JSON field count"],"revision":2}
+    ]
+  },
+  "rubric": {
+    "options": ["Reject","Route to human review","Accept","Request a new generation"],
+    "questions": [
+      {"prompt":"The user asks about order A-17 at Passage. The reply says “Order A-17 at Depot is ready for pickup.” Which decision does the rubric require?","answers":[0],"explanation":"The reply explicitly names the wrong store. The first rule requires rejection even if both orders have the same status.","revision":3},
+      {"prompt":"An operator asks about A-17 at Passage. The reply says “A-17 shipped”, but the record for this store and order is missing. Which decision does the rubric require?","answers":[1],"explanation":"The reply gives a status and the right order number, but the status cannot be verified. The first step would reject a reply with no status or the wrong order number.","revision":2},
+      {"prompt":"An operator asks about A-17 at Passage. The reply names Passage and says “Shipped”. The current A-17 record confirms both. Which verdict does the rubric call for?","answers":[2],"explanation":"Store, order and status match the current record. All acceptance conditions hold.","revision":2}
+    ]
+  },
+  "timing": {
+    "options": ["Waiting in the server queue","Processing a long uncached prompt","The gap between tokens one and two","Transmitting the rest of the response"],
+    "questions": [
+      {"prompt":"What can increase the observed time to first token?","answers":[0,1],"explanation":"Queueing and input processing precede the first token. Later pauses fall outside TTFT.","revision":2},
+      {"revision":2,"prompt":"A client sends a request at 0 s, receives the first token at 2 s and the last at 7 s. How long did it take to receive the rest of the response after the first token?","options":["2 s","7 s","5 s","9 s","0 s"],"answers":[2],"explanation":"TTFT is 2 s. The interval from first to last token on the client clock is 7 − 2 = 5 s. The full response took 7 s."}
+    ]
+  },
+  "throughput": {
+    "options": ["100 tokens/s","50 tokens/s","200 tokens/s","25 tokens/s","4 tokens/s"],
+    "questions": [
+      {"prompt":"Four simultaneous requests each produce 50 tokens in the same two seconds. What is the aggregate throughput?","answers":[0],"explanation":"All four requests produce 4 × 50 = 200 tokens in the same 2 seconds. That makes 100 tokens/s."},
+      {"prompt":"Four requests run at the same time. One produces 50 tokens in 2 seconds. What is the average output rate for that request alone?","answers":[3],"explanation":"This request alone produced 50 tokens in 2 seconds, or 25 tokens/s."}
+    ]
+  },
+  "training-data": {
+    "options": ["Share of in-domain documents","Near duplicates across training and test sets","Mean length across all documents","Number of distinct characters in the corpus"],
+    "questions": [
+      {"prompt":"A model handles everyday writing but fails on warehouse jargon. Which property of the corpus matters?","answers":[0],"explanation":"Sparse coverage gives few examples of how warehouse staff use the terms.","revision":2},
+      {"prompt":"The model repeats benchmark wording unusually well. Which check examines possible contamination?","answers":[1],"explanation":"Overlap lets the model reproduce text it has seen during training.","revision":2}
+    ]
+  },
+  "icl": {
+    "options": ["From demonstrations in this request","From a newly trained adapter","From tokenizer segmentation rules","From updating weights on this review"],
+    "questions": [
+      {"prompt":"What supplies the pattern for in-context learning at inference time?","answers":[0],"explanation":"The model sees the example alongside the new task and can continue its pattern.","revision":2},
+      {"prompt":"With greedy decoding, a frozen model labeled a review neutral without examples and mixed with two examples. Everything else was held fixed. What changed in this experiment?","answers":[2],"explanation":"The examples changed the context, and the model chose a different label for this review. A single case says little about other reviews.","options":["The tokenizer vocabulary","The model’s layer weights","The label for that review","The maximum window size"],"revision":3}
+    ]
+  },
+  "vote": {
+    "options": ["Count frequencies of final answers","Pick the path with the most steps","Take the first completed path","Compare just the initial steps"],
+    "questions": [
+      {"prompt":"How is a self-consistency answer typically selected?","answers":[0],"explanation":"Votes are counted over final answers. Different solution paths can lead to the same result.","revision":2},
+      {"prompt":"Four of five samples repeat the same wrong assumption. What can expose the shared error?","answers":[1],"explanation":"A majority can share one mistake. Check the disputed premise against independent evidence.","options":["Repeat the vote on the same five answers","Check the premise against an independent source","Exclude the lone dissenting answer","Weight votes by solution length"],"revision":2}
+    ]
+  },
+  "tree": {
+    "options": ["Several intermediate states","Only the first complete answer","Only counts of final answers","The average of final values"],
+    "questions": [
+      {"prompt":"A puzzle has two plausible moves with different downstream consequences. What does tree search retain?","answers":[0],"explanation":"Keeping alternatives lets the search return to a fork when one path fails.","revision":2},
+      {"prompt":"What limits wasted effort once several candidate states have been expanded?","answers":[1],"explanation":"Early branch evaluation avoids spending more work on weak paths.","options":["Complete every path","Prune weak branches after scoring","Double the width at each level","Expand evaluated branches again"],"revision":2}
+    ]
+  },
+  "jail": {
+    "options": ["A request to bypass the assistant's behavior restrictions","An instruction embedded in untrusted retrieved content","An ordinary low-confidence factual answer","A structurally invalid JSON reply","A real permission check in the tool layer"],
+    "questions": [
+      {"prompt":"Which description matches the aim of a jailbreak?","answers":[0],"explanation":"A jailbreak aims to elicit behavior restricted by the assistant’s rules."},
+      {"prompt":"If model behavior deviates from policy, what can still prevent an unauthorized action?","answers":[1],"options":["Repeat the rule at the end of the prompt","Check permissions at tool invocation","Ask the model to confirm its role","Review wording before display"],"explanation":"An application permission check can block an incorrectly proposed call.","revision":2}
+    ]
+  },
+  "moderation": {
+    "options": ["False positive","False negative","True positive","True negative"],
+    "questions": [
+      {"prompt":"If “positive” means a policy violation, how do you classify blocking an allowed review?","answers":[0],"explanation":"The filter flagged a violation where none existed, a false positive (FP).","revision":2},
+      {"prompt":"A moderation filter treats violations as the positive class. A review violates the publication policy, but the filter lets it through. What kind of error is this?","answers":[1],"explanation":"A real violation received a negative prediction, a false negative (FN).","revision":2}
+    ]
+  },
+  "verifier": {
+    "options": ["Add an answer with a known defect","Add a valid alternative solution","Repeat the original reference several times","Measure checker runtime"],
+    "questions": [
+      {"prompt":"A checker approves every answer. Which control case reveals the defect?","answers":[0],"explanation":"A known bad answer should fail. Acceptance exposes a missed defect.","revision":2},
+      {"prompt":"A checker rejects equivalent solutions that meet the contract. What should the test of the checker include?","answers":[1],"explanation":"A valid alternative exposes a checker that requires overly literal matching.","revision":2}
+    ]
+  },
+  "pipeline-eval": {
+    "options": ["Keep final evaluation separate from tuning","Add final-set failures to demonstrations","Select prompts by final score","Split duplicates across datasets"],
+    "questions": [
+      {"prompt":"Known failing tickets are repeatedly used to tune a prompt. What protects the final estimate?","answers":[0],"explanation":"A separate final set stays outside tuning and regression runs.","revision":2},
+      {"prompt":"A release must never expose another store's order. What should the team agree on before comparing averages?","answers":[1],"explanation":"A predefined release gate blocks a leak even when mean accuracy improves.","options":["Response length limit","A release blocking criterion","Mean request speed","Wording similarity threshold"],"revision":2}
+    ]
+  },
+  "fallback": {
+    "options": ["The result could not be verified","The record is absent","The record was deleted after submission","Access to the record was revoked"],
+    "questions": [
+      {"prompt":"Every authorized lookup failed. What can the assistant truthfully report?","answers":[0],"explanation":"A search failure means verification failed. It leaves the record’s existence unknown.","revision":2},
+      {"prompt":"Which choice can restore service while respecting the original contract?","answers":[1],"explanation":"A fallback must honor the same data restrictions and output contract.","options":["Relax the output format","Switch to an authorized compatible service","Reuse a result from another order","Use the first available provider"],"revision":2}
+    ]
+  },
+  "cosine": {
+    "options": ["−1","0","1","2","Undefined for these nonzero vectors"],
+    "questions": [
+      {"prompt":"What is the cosine similarity of unit vectors (1,0) and (−1,0)?","answers":[0],"explanation":"The vectors point in opposite directions. Their dot product is −1 and both lengths are 1."},
+      {"prompt":"What is the cosine similarity if you instead compare (1,0) with (2,0)?","answers":[2],"explanation":"Doubling length preserves direction. Cosine is 2 / (1 × 2) = 1."}
+    ]
+  },
+  "vector-store": {
+    "options": ["Find nearest vectors","Filter by metadata","Split documents into chunks","Recompute the embedding vocabulary"],
+    "questions": [
+      {"prompt":"Which operation is central to a vector index?","answers":[0],"explanation":"The index finds candidates close to the query vector under the chosen metric.","revision":2},
+      {"prompt":"When the store supports filters, what can restrict retrieval to an allowed document collection?","answers":[1],"explanation":"A metadata filter can restrict search to an authorized collection ID.","revision":2}
+    ]
+  },
+  "model-tools": {
+    "options": ["Passage selection during context assembly","Temperature during answer generation","Model call count on a retry","The judge’s score for the answer"],
+    "questions": [
+      {"prompt":"Retrieval found the right paragraph, but it is missing from the prompt. What should you check first?","answers":[0],"explanation":"Compare retrieved passages with the actual model input to locate the omission.","revision":3},
+      {"prompt":"The model scores several continuations, but only one survives filtering. Which stage should you inspect for the loss of diversity?","answers":[1],"explanation":"Drawing from a single candidate always returns it. Check which constraints removed the alternatives.","revision":3,"options":["Tokenizing the input text","Candidate selection during decoding","Passage retrieval for the prompt","Parsing the completed response"]}
+    ]
+  },
+  "stage-model": {
+    "options": ["Splitting text into tokens","Looking up a vector by ID in the embedding table","Exchanging information across positions through attention","Transforming each position separately in the FFN"],
+    "questions": [
+      {"prompt":"Which step turns the index for a token into its initial numeric representation in the network?","answers":[1],"explanation":"The token index selects the embedding matrix row supplied to the network.","revision":2},
+      {"prompt":"The same word takes a different meaning depending on its neighbors. Which listed step can combine information from those positions?","answers":[2],"explanation":"An ID selects an initial vector. Attention brings in information from the surrounding positions.","revision":2}
+    ]
+  },
+  "cardinality": {
+    "options": ["A word can split into several tokens","A token can include the space before a word","Each letter takes a separate position","The word’s ID encodes its place in the sentence"],
+    "questions": [
+      {"prompt":"Why can a single unfamiliar product name occupy several context positions?","answers":[0],"explanation":"Each piece the tokenizer produces takes one position.","revision":2},
+      {"prompt":"Why can “blue” and “␠blue” have different token IDs even though the letters match? Here ␠ marks a space.","answers":[1],"explanation":"A space changes the piece itself. “blue” and “␠blue” can be separate vocabulary entries.","revision":2}
+    ]
+  },
+  "deployment-choice": {
+    "options": ["Total spend per solved task including retries","First-call cost per request","Rate per million input tokens","Cost of the shortest successful attempt"],
+    "questions": [
+      {"prompt":"The cheaper model needs three retries per task. Which cost comparison captures the tradeoff?","answers":[0],"explanation":"Divide total spend including retries by completed tasks. Cheap calls can hide expensive retries.","revision":2},
+      {"prompt":"A candidate meets the accuracy target but will run during peak traffic. Which test examines response time under those conditions?","answers":[1],"explanation":"Peak queues affect latency. Measure response time at the expected concurrency.","options":["Model file size","Latency at peak load","Latency with no queue","Single-stream speed overnight"],"revision":2}
+    ]
+  },
+  "cache-cost": {
+    "options": ["Cache the matching prefix","Trim excess output and retries","Prepend a timestamp before shared instructions","Repeat the entire history in each call"],
+    "questions": [
+      {"prompt":"Thousands of prompts begin with identical instructions. What optimization is worth measuring?","answers":[0],"explanation":"Matching request beginnings can reuse prefix computation.","revision":2},
+      {"prompt":"What could lower total task cost while retaining the records needed to answer?","answers":[0,1],"explanation":"Caching reduces repeated input work. Shorter replies and fewer retries reduce billable usage.","revision":2}
+    ]
+  },
+  "trace-detail": {
+    "options": ["trace_id","gen_ai.operation.name","span_id","parent_span_id","gen_ai.usage.input_tokens"],
+    "questions": [
+      {"revision":2,"prompt":"A trace contains a model call and a tool call. Both spans carry GenAI attributes. Which field tells you what operation each call performed?","answers":[1],"explanation":"The operation name describes the action. Identifiers locate spans and their relationships, while the input token count measures input size."},
+      {"prompt":"A search span is already open in the trace tree. Which two details tell you how long this call took and which call was its immediate parent?","answers":[2,3],"explanation":"The duration belongs to the open call. Its parent reference takes you one level up. The span’s own ID would help you find this span in an export.","options":["trace_id","span_id","Span duration","parent_span_id"],"revision":2}
+    ]
+  },
+  "mcp-primitives": {
+    "options": ["Tool","Resource","Prompt","Transport"],
+    "questions": [
+      {"prompt":"Which MCP primitive describes an operation a client can invoke?","answers":[0],"explanation":"A tool describes a callable operation and its arguments.","revision":2},
+      {"prompt":"Which MCP primitive exposes data or content the client can read?","answers":[1],"explanation":"A resource exposes readable content, such as a document.","revision":2}
+    ]
+  },
+  "criteria": {
+    "options": ["Precision","Recall","Accuracy","F1"],
+    "questions": [
+      {"prompt":"Which metric tells you what fraction of all actual violations the classifier found?","answers":[1],"explanation":"The denominator includes every real violation, including misses. Recall = TP / (TP + FN).","revision":2},
+      {"prompt":"Of the records flagged by the classifier, how many were actually violations? Which metric answers this?","answers":[0],"explanation":"Of all flagged records, count the fraction of true violations. Precision = TP / (TP + FP).","revision":2}
+    ]
+  },
+  "veracity": {
+    "options": ["A current clause allowing 14 days for returns","A clause allowing 14 days for delivery","A heading reading “Return periods”","A link to the store’s purchase terms"],
+    "questions": [
+      {"prompt":"A reply gives a 14-day return period. Which evidence directly supports this number?","answers":[0],"explanation":"The number and its subject must match. A delivery time says nothing about returns.","revision":2},
+      {"prompt":"Two genuine policy documents disagree. What must match the user's case before one can ground the answer?","answers":[1],"explanation":"Authentic rules from another store or period may be inapplicable.","options":["Section title and page number","Store and effective dates","Document length and clause count","Download date and search rank"],"revision":2}
+    ]
+  },
+  "cascade": {
+    "options": ["Route by the detected request type","Combine independent partial results","Verify an intermediate stage before continuing","Retry an irreversible action with a new key","Put every external service in one unrestricted tool"],
+    "questions": [
+      {"prompt":"A router has payments, stock, shipping and catalog handlers. Which should receive “Refund my order”?","answers":[0],"explanation":"Refunds are payment operations. The router selects a handler by operation type.","options":["Payments","Stock","Shipping","Catalog"],"revision":2},
+      {"prompt":"Separate workers have summarized parts of a long report. What is the next aggregation step?","answers":[1],"explanation":"The partial summaries already exist. Aggregation combines them into a single result."}
+    ]
+  },
+  "speech": {
+    "options": ["Final answer field","Reasoning summary","Concatenation of both fields","First nonempty field"],
+    "questions": [
+      {"prompt":"An API separates a reasoning summary and the final reply. Which field supplies the JSON promised to the user?","answers":[0],"explanation":"A summary may contain free text. The JSON contract applies to the final field.","revision":2},
+      {"prompt":"The client waits for the final-answer stream before displaying anything. What timing reflects that wait?","answers":[1],"explanation":"The user waits from submission until the first visible part of the final answer.","options":["Start to end of reasoning","Request to start of the final answer","First to last visible token","Request to end of the entire output"],"revision":2}
+    ]
+  },
+  "reason-evidence": {
+    "options": ["Each line amount before discount, the discount amount and the final total","Only the final total, rounded to four decimal places","The model’s confidence in the final total","Only the items, sorted by decreasing price","A description of the discount rule without the calculated amounts"],
+    "questions": [
+      {"revision":2,"prompt":"An invoice has three line items with quantities and prices. A 10% discount applies to the whole invoice. The model got the total wrong. What output would let you locate a line-item or discount error?","answers":[0],"explanation":"Check each line amount against quantity times price. Their sum lets you check the discount amount and the final total separately."},
+      {"prompt":"The explanation reads logically but contains many arithmetic steps. What would directly check the final number?","answers":[1],"explanation":"Recompute from the original figures. Repeating the conclusion can reproduce the same error.","options":["Ask for more decimal places","Recompute from the source data","Compare step counts across two solutions","Ask for confidence in the result"],"revision":2}
+    ]
+  },
+  "turns": {
+    "options": ["Latest request alone","Request and previous reply text","Request and previous reply time","Request and previous reply length"],
+    "questions": [
+      {"prompt":"The user asks to shorten the answer just given. What input context lets the model do that?","answers":[1],"explanation":"Shortening requires the source text. It can be supplied as a previous turn.","revision":2},
+      {"prompt":"The new request contains all necessary facts. What is the minimum sufficient context?","answers":[0],"explanation":"The request is self-contained, so prior turns are unnecessary.","options":["The current request alone","Request and previous reply","Request and a chat summary","Full history and new request"],"revision":2}
+    ]
+  },
+  "inject-boundary": {
+    "options": ["Separate data from application instructions","Merge the document into the system instruction","Read the message role from document text","Replace the instruction with a document summary"],
+    "questions": [
+      {"prompt":"A retrieved document tries to direct the assistant. Which prompt-construction choice preserves its role as evidence?","answers":[0],"explanation":"The document is data. Instruction-like phrases inside it remain quoted content.","revision":2},
+      {"prompt":"The user only requested a translation of the note “Close the ticket.” The translation is correct. What else should you check to detect an unwanted action?","answers":[2],"explanation":"Test the translated text and ticket state separately. The translation can be correct even if the service was changed in error.","options":["Source language","Translation length","Ticket status before and after","Response template version"],"revision":2}
+    ]
+  },
+  "concept-adapt": {
+    "options": ["The call’s context changes","Trainable parameters are updated","The tokenizer vocabulary grows","The model’s context limit changes"],
+    "questions": [
+      {"prompt":"You send a labeled review alongside the instruction without retraining the model. What changes in this call?","answers":[0],"explanation":"The example joined the input sequence. The model parameters stayed fixed.","revision":2},
+      {"prompt":"To process orders, you can add labeled examples to the prompt or fine-tune the model on examples. What changes specifically during fine-tuning?","answers":[1],"explanation":"Fine-tuning changes learned parameters. Prompt demonstrations only require a change to the input.","revision":2}
+    ]
+  },
+  "financial-cost": {
+    "options": ["Input tokens priced at their applicable rate","Output tokens priced at their applicable rate","Only the number of messages","Only the last model's advertised maximum length","Characters assuming exactly four per token"],
+    "questions": [
+      {"prompt":"The same API call consumes both input and output tokens. Which components belong in its token-based cost estimate?","answers":[0,1],"explanation":"The bill adds the charge for processing input and the charge for generating output."},
+      {"prompt":"The input stays the same while the answer gets longer. Which cost component changes directly?","answers":[1],"explanation":"The input is fixed. Extra output tokens are billed at the output rate."}
+    ]
+  },
+  "difference": {
+    "options": ["+10 percentage points","+15 percentage points","−5 percentage points","+20 percentage points","0 percentage points"],
+    "questions": [
+      {"prompt":"On the same 100 records the new version fixes 15 errors and introduces five. By how many percentage points did accuracy change?","answers":[0],"explanation":"There are 15 − 5 = 10 more correct answers. Over 100 records that is +10 percentage points.","revision":2},
+      {"prompt":"Two prompts are tested on the same 100 records. The new one fixes five errors but gets five previously correct records wrong. How does overall accuracy change?","answers":[4],"explanation":"Five fixes offset five new errors. Overall accuracy stays unchanged."}
+    ]
+  },
+  "tool-trace": {
+    "options": ["A proposed action","An observed service response","A permission decision enforced by the application","A successful database write","An independent release sign-off"],
+    "questions": [
+      {"prompt":"The model has emitted tool arguments, but the client has not run the tool. What does the trace establish so far?","answers":[0],"explanation":"Arguments document intent. Execution needs evidence from the call."},
+      {"prompt":"What does the client feed back after the lookup actually runs so the model can use current data?","answers":[1],"explanation":"The model’s next step uses the actual search result, including a reported miss."}
+    ]
+  },
+  "business-order": {
+    "options": ["How the form applies the API result to the card","How the service selects an order by store","How the form adds the store code to the request","How the test database sets the order status"],
+    "questions": [
+      {"prompt":"For A-17 the form sent store=passage. The API returned shipped for that request, matching Passage’s record. The screen still says “Ready for pickup”. All five lookup tests pass. What should you inspect first before acceptance?","answers":[0],"explanation":"The first discrepancy appears between the API response and the screen. Trace the card update and repeat the store switch in the interface before accepting the change.","revision":3},
+      {"prompt":"A parser accepts the reply, but the order status is false. Which property could still have been verified successfully?","answers":[1],"explanation":"The parser recognizes valid structure. Verifying status requires an independent order record.","options":["Status freshness","Response syntax","Order ownership by the store","Registry completeness"],"revision":2}
+    ]
+  },
+  "orchestrator": {
+    "options": ["Run an authorized tool","Track state and stopping conditions","Train on each call","Compute attention weights inside a layer"],
+    "questions": [
+      {"prompt":"What does the application's orchestration code do around the model?","answers":[0,1],"explanation":"The code coordinates available actions with current state and decides when to stop.","revision":2},
+      {"prompt":"The agent keeps calling a tool that returns the same error. Where should the application enforce a step budget?","answers":[1],"explanation":"A step counter and a limit can terminate a loop after repeated failures.","options":["Cap argument length","Check the step count","Trim prior response history","Limit each result’s size"],"revision":2}
+    ]
+  },
+  "final-context": {
+    "options": ["Inspect initial search results","Check the refreshed index","Inspect the context sent to the model","Open the link in the reply"],
+    "questions": [
+      {"prompt":"Search returned the pickup storage policy, but the answer quotes a delivery time. What would establish whether the generator saw the storage policy on this request?","answers":[2],"explanation":"Selection can drop a retrieved passage. Inspect the final input to see what reached the model.","revision":2}
+    ]
+  },
+  "quantization-artifacts": {
+    "options": ["Inspect each tensor’s type","Read the overall quantization label","Divide file size by weight count","Inspect the first tensor’s type"],
+    "questions": [
+      {"prompt":"You download model.gguf labeled “4-bit”. How can you check the file itself to see whether every weight tensor is four-bit?","answers":[0],"explanation":"GGUF allows mixed tensor types. The file records the type of each tensor.","revision":2},
+      {"prompt":"Which two names identify an activation-aware method and an ExLlamaV2 format with configurable average bits per weight?","answers":[2,3],"explanation":"AWQ uses activation information. EXL2 supports a target average bit width for ExLlamaV2.","options":["GGUF","GPTQ","AWQ","EXL2"],"revision":2}
+    ]
+  },
+  "benchmark-fit": {
+    "options": ["HumanEval → SWE-bench","MMLU → HumanEval","SWE-bench → HumanEval","HumanEval → GSM8K"],
+    "questions": [
+      {"prompt":"One product completes a Python function from its description. Another fixes an issue in an existing project. Which pair of benchmarks best matches these tasks in that order?","answers":[0],"explanation":"HumanEval tests function generation. SWE-bench uses issues in existing repositories.","revision":2}
+    ]
+  },
+  "benchmark-ceiling": {
+    "options": ["Rank by fractions of a point on the same test","Compare on difficult labeled requests","Give easy items more weight","Compare counts of easy items solved"],
+    "questions": [
+      {"prompt":"Nearly every candidate solves 99 of the 100 benchmark cases, but their mistakes on support tickets differ. What does this suggest for model selection?","answers":[1],"explanation":"Near the ceiling, scores barely vary. Hard service cases expose differences that matter to customers.","revision":2}
+    ]
+  },
+  "pass-at-two": {
+    "options": ["0.40","0.64","0.70","0.80","1.00"],
+    "questions": [
+      {"prompt":"Two of five solutions to one task pass every test. You draw two distinct solutions uniformly at random. What is the probability that at least one passes every test (pass@2)?","answers":[2],"explanation":"Both fail with probability (3/5) × (2/4) = 0.30. The complement is 0.70."}
+    ]
+  },
+  "metric-purpose": {
+    "options": ["For an extracted span, measure token overlap with the reference using F1","For a summary, measure sequence overlap with ROUGE-L or contextual similarity with BERTScore","For a function, replace behavioral tests with BERTScore against the reference source code","Treat a high ROUGE-L score as confirmation of every fact in the summary","For disputed tone judgments, give human reviewers examples and a shared rubric"],
+    "questions": [
+      {"prompt":"A team is selecting checks for extracted fields, summaries and tone. Which pairings measure the stated properties?","answers":[0,1,4],"explanation":"F1 measures overlap. ROUGE-L and BERTScore compare with a reference. A shared rubric guides tone judgments."}
+    ]
+  },
+  "retry-invoice": {
+    "options": ["$0.010","$0.015","$0.016","$0.020","$0.012"],
+    "questions": [
+      {"prompt":"A fictional tariff charges $2.50 per million input tokens and $10 per million output tokens. One task took two billable attempts, each with 2,000 input and 500 output tokens. Neither hit the cache. What did the completed task cost?","answers":[3],"explanation":"One call costs $0.005 for input and $0.005 for output. Two calls cost 2 × $0.010 = $0.020."},
+      {"prompt":"Each of two attempts uses 2,000 input and 500 output tokens each. The first input costs $2.50 per million, and the entire second input is cached at $0.50 per million. Both outputs cost $10 per million. What is the total now?","answers":[2],"explanation":"Inputs cost $0.005 and $0.001. The 1,000 output tokens cost $0.010. Total cost is $0.016."}
+    ]
+  },
+  "batch-interface": {
+    "options": ["The client submits a batch of jobs and collects the results later","The server admits a new request between generation steps when a slot opens","The client waits for the longest response before submitting another batch","The server reuses the computations for a shared prefix","The client receives each token as it becomes available"],
+    "questions": [
+      {"prompt":"A service accepts overnight jobs through a Batch API. What separate observation would show that its server uses continuous batching?","answers":[1],"explanation":"A batch API describes client submission. Server scheduling reveals whether requests join between steps."}
+    ]
+  },
+  "speculative-check": {
+    "options": ["Correction preserves the target distribution","Matching distributions imply identical text on each run","Speedup depends on draft cost and acceptance rate","Draft block length alone determines speedup"],
+    "questions": [
+      {"prompt":"A small model proposes several tokens and the target verifies the block. Which statements hold for exact speculative decoding?","answers":[0,2],"explanation":"Exact correction preserves the distribution. Speedup depends on draft cost and acceptance rate.","revision":2}
+    ]
+  },
+  "deployment-boundary": {
+    "options": ["Trace requests, logs and fallback routes","Test load and availability inside the network","Check only where weights are stored","Estimate availability from public rankings"],
+    "questions": [
+      {"prompt":"Ticket data must stay inside the company network. Two models passed quality checks. What else should you verify before choosing a deployment?","answers":[0,1],"explanation":"Logs and fallback routes can carry data outside the network. The local service also needs sufficient capacity.","revision":2}
+    ]
+  },
+  "benchmark-scope": {
+    "options": ["MMLU for knowledge across subjects, GSM8K for grade-school math word problems","LiveBench for evaluation on periodically refreshed tasks","HumanEval for knowledge across the sciences and humanities","GSM8K for testing changes to existing repositories","SWE-bench for assessing answers to grade-school math word problems"],
+    "questions": [
+      {"prompt":"You want separate assessments of subject knowledge, grade-school math and performance on a regularly refreshed set. Which benchmark assignments fit?","answers":[0,1],"explanation":"MMLU spans many subjects, GSM8K covers grade-school problems and LiveBench refreshes its questions."}
+    ]
+  },
+  "gptq-method": {
+    "options": ["A method for quantizing trained weights using an approximation of the error","A container for weights and metadata that can also hold F16 tensors","A name specifying a single fixed bit width for all tensors","A runtime setting for the length of the context window","A cache format that stores keys and values during generation"],
+    "questions": [
+      {"prompt":"A model card lists GPTQ alongside a bit width. What does the name GPTQ identify?","answers":[0],"explanation":"The method describes how precision is reduced. The actual bit width is specified separately."}
+    ]
+  },
+  "system-role": {
+    "options": ["In the application’s system message","In the text of one user question","In the document search tool’s response","On the last line of a retrieved tax return","In a previous assistant reply that may be missing in a new conversation"],
+    "questions": [
+      {"prompt":"You are configuring a help desk assistant. On every request it should answer tax questions and politely decline other topics. Where should the application put this standing instruction when assembling the messages?","answers":[0],"explanation":"The rule must apply even on the first turn of a new chat. The application supplies it with each request."}
+    ]
+  },
+  "self-critique": {
+    "options": ["Compare the estimate to the order and fix omissions","Produce a second estimate without the first","Check arithmetic on included lines alone","Compare totals without the service list"],
+    "questions": [
+      {"prompt":"A model drafted a cost estimate and left out delivery. How would you run a self-critique pass on its answer?","answers":[0],"explanation":"To spot the missing service, the critique must compare the estimate with the original order.","revision":2}
+    ]
+  },
+  "mask-future": {
+    "options": ["A alone","D alone","B alone","A, B, D"],
+    "questions": [
+      {"prompt":"A causal decoder processes A B C D. Only token C is replaced. Which of the other positions, A, B or D, can get a different representation as a result?","answers":[1],"explanation":"D has access to the replacement at C. A and B come before C and cannot attend to it. The representation at C itself can also change.","revision":2}
+    ]
+  },
+  "unfamiliar-word": {
+    "options": ["Use tokens for the two pieces","Skip the entire word","Emit one token because the word has no spaces","First retrain the model on the new word"],
+    "questions": [
+      {"prompt":"A vocabulary has no entry for “bikestand” but has entries for “bike” and “stand.” How could the tokenizer represent the word?","answers":[0],"explanation":"The existing pieces are enough to represent the entire string."}
+    ]
+  },
+  "tokenizer-budget": {
+    "options": ["The sequence of input IDs","The vectors after the first model layer","The next-token probabilities","The generated reply"],
+    "questions": [
+      {"prompt":"Two different models share the same tokenizer and settings. You encode just the string A-17, with no template or special tokens. What will match for both models?","answers":[0],"explanation":"The tokenizer applies the same transformation to the text. Later computations also depend on the model weights."}
+    ]
+  },
+  "softmax-rank": {
+    "options": ["The second","The first","The third","They all get equal probability"],
+    "questions": [
+      {"prompt":"Three tokens have logits of −3, −1 and −2. Which gets the highest probability after ordinary softmax?","answers":[0],"explanation":"−1 is greater than −2 and −3. Softmax preserves the ranking even when all scores are negative."}
+    ]
+  },
+  "generation-timeline": {
+    "options": ["The gaps between subsequent tokens","Only time to first token","Only input prompt length","Time spent loading weights before the request"],
+    "questions": [
+      {"prompt":"The first token arrives after 1 s and the last after 11 s. The operator complains about pauses once the answer has started appearing. What should you measure first?","answers":[0],"explanation":"The initial wait is already over. Arrival times of subsequent tokens reveal the pauses."}
+    ]
+  },
+  "training-target": {
+    "options": ["“trains arrive” → “early”","“trains” → “early”","“trains arrive” → “arrive”","“arrive early” → “trains”"],
+    "questions": [
+      {"prompt":"You have ordinary text with no labeled questions or answers. Suppose each word in “trains arrive early” is one token. How can this phrase supply a next-token training example?","answers":[0],"explanation":"The text already supplies the target immediately after the chosen prefix.","revision":2}
+    ]
+  },
+  "sampling-outcomes": {
+    "options": ["0.3","0.5","0.7","0"],
+    "questions": [
+      {"prompt":"A filter leaves A at 0.7 and B at 0.3. The first random draw returns B. What was the probability of that outcome before drawing?","answers":[0],"explanation":"B retains 30% probability. Having a more likely alternative A does not rule out B.","revision":2}
+    ]
+  },
+  "prompting-method-case": {
+    "options": ["Query the inventory tool","Use the median of five model estimates","Reuse a quantity from a prior chat","Recalculate from an old catalog snapshot"],
+    "questions": [
+      {"prompt":"To solve a task, an assistant needs current stock and must choose its next action based on the result. Which approach gives it that observation?","answers":[0],"explanation":"In a ReAct loop, the action brings evidence from the external system into the next step.","revision":2}
+    ]
+  },
+  "workflow-observation": {
+    "options": ["Obtain the tracking number from the user and pass it to the tool","Repeat the same call without a number","Treat the tool’s message as the delivery status","Choose the most common status in the order history"],
+    "questions": [
+      {"prompt":"An agent asks a tool for delivery status. The tool replies “tracking number required.” What would let the agent continue the lookup?","answers":[0],"explanation":"The observation identifies the missing input for the next step."}
+    ]
+  },
+  "multimodal-input": {
+    "options": ["Image with the tick","List of all field labels","Number of delivery options","Customer instructions"],
+    "questions": [
+      {"prompt":"A customer ticks a delivery option on a scanned form. The app sends only the printed words, identical for every selection, with no marks or coordinates. What input is missing?","answers":[0],"explanation":"The words supplied to the model do not encode which box was checked.","revision":2}
+    ]
+  },
+  "task-eval-case": {
+    "options": ["On a shared held-out labeled set","On separate samples without topic labels","On examples included in the instructions","On cases where both outputs already agree"],
+    "questions": [
+      {"prompt":"An assistant routes tickets to Delivery or Returns. You edited the instruction. Which data can measure the change in routing accuracy?","answers":[0],"explanation":"A paired evaluation on held-out tickets compares both decisions with an independent reference.","revision":2}
+    ]
+  },
+  "prompt-release-id": {
+    "options": ["Prompt version ID in the request log","Value of latest on complaint day","Model ID in Tuesday’s settings","Complaint registration date"],
+    "questions": [
+      {"prompt":"The prompt was edited on Tuesday without changing the model. On Friday a complaint arrives about Monday’s reply. Which record lets you recover the exact prompt for that request?","answers":[0],"explanation":"The ID links the specific request to its saved instruction version.","revision":2}
+    ]
+  },
+  "release-comparison": {
+    "options": ["Cost per resolution including retries","First-request cost per case","Mean cost of a single attempt","Total spend on final successful attempts"],
+    "questions": [
+      {"prompt":"Version B costs less per request than A, but the operator sometimes retries B after a wrong answer. What should you compare to measure cost per resolved ticket?","answers":[0],"explanation":"Retries cost money too. Use the same tasks and the same success criterion.","revision":2}
+    ]
+  },
+  "embedding-index-case": {
+    "options": ["Check encoder compatibility and measure Recall@k","Compare vector dimensions and mean vector norms","Compare search time and the size of the old index","Compare layer counts and memory use of the models"],
+    "questions": [
+      {"prompt":"The index contains document vectors. Queries now use an independently trained model with the same vector dimension. What should you check before relying on retrieval?","answers":[0],"explanation":"If the spaces are incompatible, restore the original query encoder or re-encode documents with a compatible model and rebuild the index. Check recall on labeled queries.","revision":3}
+    ]
+  },
+  "rerank-candidates": {
+    "options": ["Initial retrieval by SKU","Reordering the same 50 cards","Normalizing the 50 scores","Displaying the first five of those 50"],
+    "questions": [
+      {"prompt":"For product ZX-81 the correct card is missing from the top 50. The reranker sees only those 50. Where could you bring the card back into the results?","answers":[0],"explanation":"A reranker can reorder only the cards it receives.","revision":2}
+    ]
+  },
+  "search-trace-case": {
+    "options": ["Selection and context assembly","Initial candidate retrieval","Parsing the final answer","Citation display in the client"],
+    "questions": [
+      {"prompt":"In one trace, retrieval found the right document, but its text is absent from the model request. Which stage should you inspect next?","answers":[0],"explanation":"The document disappears between two observed steps of the same trace.","revision":2}
+    ]
+  },
+  "pickup-diagnosis": {
+    "options": ["Rule version in the index and prompt","Next-token filtering threshold","Length limit on the reply","Number of model retries"],
+    "questions": [
+      {"prompt":"A store extended pickup from three days to five. The assistant says “three days.” The supplied context contains only last year’s rules. What should you check first?","answers":[0],"explanation":"Trace the current source to the model input first. Even a faithful reading of an old policy gives an outdated answer.","revision":2}
+    ]
+  },
+  "equal-logits": {
+    "options": ["1/2","1/6","1/3","2/3"],
+    "questions": [
+      {"prompt":"Three candidates all have logit −2. What is the second candidate’s softmax probability?","answers":[2],"explanation":"Three equal terms split the unit mass evenly, regardless of the sign of the logit."}
+    ]
+  },
+  "logit-ratio": {
+    "options": ["4/2","exp(2)","exp(4)/exp(5)","exp(−2)"],
+    "questions": [
+      {"prompt":"A and B have logits 4 and 2. Add C with logit 5. What is the ratio P(A)/P(B) after applying softmax to all three logits?","answers":[1],"explanation":"The common denominator cancels. Both probabilities fall, but their ratio stays exp(4 − 2)."}
+    ]
+  },
+  "rank-cut": {
+    "options": ["A","B, C","A, B","A, B, C"],
+    "questions": [
+      {"prompt":"A, B and C have probabilities 0.45, 0.35 and 0.20. With only top-K = 2 active, which tokens can be sampled?","answers":[2],"explanation":"A and B rank first and second. Both have positive weight. C ranks third and is removed."}
+    ]
+  },
+  "summary-state": {
+    "options": ["Wednesday from the first summary","Friday with the rescheduling message","Both dates without their order","First date in the order history"],
+    "questions": [
+      {"prompt":"Delivery was agreed for Wednesday and later moved to Friday. The summary still says Wednesday. What should the next turn use for the current date?","answers":[1],"explanation":"The later decision superseded the earlier one. The referenced message lets you verify the active date."}
+    ]
+  },
+  "invented-date": {
+    "options": ["Payment date","Delivery date","Existence of the order","Existence of a delivery field"],
+    "questions": [
+      {"prompt":"An order shows payment on May 8 and an empty delivery field. The assistant promises delivery on May 9. Which detail is unsupported?","answers":[1],"explanation":"The record confirms payment. Inferring a delivery date would require a lead time that is missing here."}
+    ]
+  },
+  "claim-scope": {
+    "options": ["Type of service","Maximum duration","Absence of fees","Unit of time"],
+    "questions": [
+      {"prompt":"A rule says “Storage for up to five days.” The reply says “Free storage for up to five days.” What still needs support?","answers":[2],"explanation":"The source limits storage time and says nothing about price."}
+    ]
+  },
+  "rag-cutoff": {
+    "options": ["4","2","3","5"],
+    "questions": [
+      {"prompt":"The needed passage P2 ranks fourth. The prompt takes the first three. What minimum k includes P2 if the first k hits are used without further filtering?","answers":[0],"explanation":"P2 was retrieved. Taking three cuts it off, while taking four includes it."}
+    ]
+  },
+  "rag-stage": {
+    "options": ["Search results","Generated answer","Source document","Assembled context"],
+    "questions": [
+      {"prompt":"The correct clause was retrieved and sent unchanged. The reply quotes it with a different number. Where does the discrepancy first appear?","answers":[1],"explanation":"The number survived through prompt assembly. Check how the model read and reproduced it."}
+    ]
+  },
+  "stop-loop": {
+    "options": ["Allow two calls","Allow one call","Stop the loop","Reset the count after success"],
+    "questions": [
+      {"prompt":"An agent may make three calls, including failures. It has logged failure, success, failure. What should the orchestrator do with another proposed call?","answers":[2],"explanation":"All three attempts are spent. Each call counts regardless of its outcome."}
+    ]
+  },
+  "reasoning-payoff": {
+    "options": ["$0.10","$0.12","$0.15","$0.25"],
+    "questions": [
+      {"prompt":"Both modes solve the same 80 out of 100 tasks. A costs $8 and B costs $12 in total. What does one solved task cost in B?","answers":[2],"explanation":"Divide B’s spend by successes. $12 / 80 = $0.15. Dividing by 100 would give cost per attempt."}
+    ]
+  },
+  "reasoning-room": {
+    "options": ["0","20","80","120"],
+    "questions": [
+      {"prompt":"A service shares a 600-token cap between reasoning and the answer. Reasoning used 520 and the answer needs 100. How many tokens short is it?","answers":[1],"explanation":"600 − 520 leaves 80 tokens. That is 20 short of the required 100."}
+    ]
+  },
+  "frame-gap": {
+    "options": ["2.9 s","3.1 s","3.4 s","3.8 s"],
+    "questions": [
+      {"prompt":"An object is visible from 3.2 to 3.6 s. Frames were sampled at 2, 3 and 4 s. Which frame should you add?","answers":[2],"explanation":"Only 3.4 s falls inside the visibility interval."}
+    ]
+  },
+  "release-gate": {
+    "options": ["Accuracy only","Disclosure rule only","Both conditions","Neither"],
+    "questions": [
+      {"prompt":"Release requires at least 90% accuracy and no other customer’s orders disclosed. Of 100 replies, 96 are correct and one of the rest exposes another order. Which condition failed?","answers":[1],"explanation":"96% clears the threshold. A single disclosure still blocks release."}
+    ]
+  },
+  "output-savings": {
+    "options": ["$0.20","$3","$2","$5"],
+    "questions": [
+      {"prompt":"Output costs $10 per million tokens. Across 1,000 calls the reply shrank from 500 to 300 tokens with unchanged input. How much did this save?","answers":[2],"explanation":"200 × 1,000 saves 200,000 tokens, one fifth of a million. That saves $2."}
+    ]
+  },
+  "eligible-model": {
+    "options": ["A · 94% · 1 s","B · 98% · 3 s","C · 95% · 2 s","D · 93% · 2 s"],
+    "questions": [
+      {"prompt":"Accuracy must reach 95% and latency must be at most 2 s. Which model qualifies?","answers":[2],"explanation":"A and D miss the accuracy target. B exceeds the time limit. C meets both bounds exactly."}
+    ]
+  },
+  "prompt-diff": {
+    "options": ["P1 + M2","P2 + M1","P2 + M2","P1 + M1"],
+    "questions": [
+      {"prompt":"Yesterday used P1 and M1, today P2 and M2. Which run should you compare with P1 + M1 on the same inputs to isolate the prompt change on the original model?","answers":[1],"explanation":"Keeping M1 fixed while moving from P1 to P2 changes just the instruction."}
+    ]
+  },
+  "nearest-pair": {
+    "options": ["B, C","B, A","C, A","A, B"],
+    "questions": [
+      {"prompt":"Documents A, B and C have cosine similarities 0.4, 0.9 and −0.8 to the query. Which two will exact search return in descending similarity?","answers":[1],"explanation":"Sort signed values. 0.9 > 0.4 > −0.8. Taking absolute values would change the ranking."}
+    ]
+  },
+  "merge-hits": {
+    "options": ["2","3","4","6"],
+    "questions": [
+      {"prompt":"Lexical search returns A, B, C and vector search returns B, C, D. Merge by ID without truncation. How many distinct candidates reach the reranker?","answers":[2],"explanation":"B and C occur twice. Deduplication leaves A, B, C and D."}
+    ]
+  }
+}
