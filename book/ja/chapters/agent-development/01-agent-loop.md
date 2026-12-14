@@ -1,46 +1,49 @@
-# Part 4. Agentic software development {#agent-development}
+# 第4部 エージェントを使ったソフトウェア開発 {#agent-development}
 
-**Workspace for Part 4.** Create an empty directory. You need an editor, a terminal and Python 3 with its standard library. Check `python3 --version`. You should be able to read a Python function and run a command from the directory containing a file. Save [orders.py](#agent-order-example) first, then add [the tests](#agent-script-parity). You can check the lookup manually.
+**第4部の作業場所。** 空のディレクトリを1つ作ります。必要なのはエディター、ターミナル、標準ライブラリ付きの Python 3 です。`python3 --version` で確かめてください。Python の関数が読めて、ファイルのあるディレクトリからコマンドを実行できれば十分です。まず [orders.py](#agent-order-example) を保存し、そのあと[テスト](#agent-script-parity)を足します。注文の検索は手で確かめることもできます。
 
-You maintain order lookup for two stores in the same retail chain, Depot and Passage. An operator at Passage files a ticket: “I looked up A-17. The screen says ‘Ready for pickup,’ but the customer has a shipping notification.” Support has checked the records. Passage’s A-17 has shipped. Depot has **a different order with the same number**, and that one is ready for pickup. You have the complaint and two known results. What would you check first?
+あなたは、同じ小売チェーンに属する2つの店舗 Depot と Passage の注文検索を保守しています。Passage のオペレーターからチケットが届きました。「A-17 を検索したら、画面には『Ready for pickup（受け取り可能）』と出ました。でもお客さまには発送通知が届いています」。サポートが記録を確認したところ、Passage の A-17 は発送済みでした。Depot には**同じ番号の別の注文**があり、そちらは受け取り可能です。手元にあるのは苦情と、正しいとわかっている2つの結果です。まず何を確かめますか？
 
-For your own project, start with the [agent harness](#agent-harness) and [directory layout](#agent-project-records). After the first change, decide [whether to move on](#agent-entropy-routine). Use the [checklist](#agent-practice-checklist) to assess your current practices.
+自分のプロジェクトで使うなら、[エージェントの作業環境](#agent-harness)と[ディレクトリ構成](#agent-project-records)から始めてください。最初の変更のあとは、[次に進むかどうか](#agent-entropy-routine)を判断します。今のやり方を見直すには[チェックリスト](#agent-practice-checklist)を使います。
 
-## How an agent works in a repository {#agent-loop}
+## リポジトリでエージェントはどう動くか {#agent-loop}
 
-To delegate the fix, open the exercise folder in [Claude Code](https://code.claude.com/docs/en/overview), [OpenCode](https://opencode.ai/docs/) or another agent client. Allow it to work in that folder and run Python locally. The lookup on three fictional orders runs offline and needs no store credentials or production database. The listings were tested with Python 3.12.
+修正を任せるには、演習用のフォルダを [Claude Code](https://code.claude.com/docs/en/overview)、[OpenCode](https://opencode.ai/docs/) などのエージェントクライアントで開きます。そのフォルダでの作業と、ローカルでの Python の実行を許可してください。3件の架空の注文に対する検索はオフラインで動き、店舗の認証情報も本番データベースも要りません。掲載したコードは Python 3.12 で確かめています。
 
-You set the goal and decide what result you will accept. The model proposes a step, such as locating the lookup function. The client checks permissions, runs the approved command and returns its output to the model. Based on that output, the model can propose another check, ask you a question or report the result. [How a model calls a tool](#43-tool-use-function-calling)
+目標を決め、どんな結果なら受け入れるかを決めるのはあなたです。モデルは、検索関数の場所を探すといった次の一手を提案します。クライアントは権限を確かめ、許可されたコマンドを実行して、その出力をモデルに返します。モデルはその出力をもとに、別の確認を提案するか、あなたに質問するか、結果を報告します。[モデルがツールを呼び出す仕組み](#43-tool-use-function-calling)
 
-```{.text .ascii-diagram role="img" aria-label="The model chooses a step. The client runs a permitted command and returns its output to the model. Questions and results go to you."}
-Goal and acceptance criteria
-  |
-  v
-Model chooses the next step <----------------+
-  |                                          |
-  +--> Question for you or a report          |
-  |                                          |
-  v                                          |
-Client checks permissions                    |
-  |                                          |
-  +--> Permitted command --> output ---------+
+```{.text .ascii-diagram role="img" aria-label="モデルが次の一手を選ぶ。クライアントは許可されたコマンドを実行し、出力をモデルに返す。質問と結果はあなたに届く。"}
+     目標と受け入れ条件
+       |
+       v
++--> モデルが次の一手を選ぶ
+|      |
+|      +--> あなたへの質問、または報告
+|      |
+|      v
+|    クライアントが権限を確かめる
+|      |
+|      +--> 許可されたコマンド
+|                |
+|                v
++-------------- 出力
 ```
 
-## Try the first check yourself {#agent-first-observation}
+## 最初の確認を自分でやってみる {#agent-first-observation}
 
-### The orders and a working orders.py {#agent-order-example}
+### 注文データと動く orders.py {#agent-order-example}
 
 <span id="agent-index-example"></span>
 
-Start with a **working version** so you know what the right result looks like. You will change one line in a copy to reproduce the operator’s complaint. `depot` and `passage` identify two stores the operator can access. Notice the third order: the register stored its number with spaces on both sides.
+まずは**動く版**から始めて、正しい結果がどう見えるかを知っておきます。そのコピーの1行を変えて、オペレーターの苦情を再現します。`depot` と `passage` は、オペレーターが扱える2つの店舗を表します。3件目の注文に注目してください。レジが番号の前後に空白を付けたまま保存しています。
 
-| Store | Number as stored | Status |
+| 店舗 | 保存されている番号 | ステータス |
 | --- | --- | --- |
-| `depot` (Depot) | `A-17` | Ready for pickup |
-| `passage` (Passage) | `A-17` | Shipped |
-| `depot` (Depot) | `" B-04 "` | Being packed |
+| `depot`（Depot） | `A-17` | Ready for pickup（受け取り可能） |
+| `passage`（Passage） | `A-17` | Shipped（発送済み） |
+| `depot`（Depot） | `" B-04 "` | Being packed（梱包中） |
 
-Save the working example as `orders.py`. The command passes a store and an order number to `find_status`. The function scans the rows and returns the status of the first matching record. On a match, the command prints the status and exits with code 0. Otherwise it prints “Order not found” and exits with code 1.
+動く例を `orders.py` として保存します。コマンドは店舗と注文番号を `find_status` に渡します。この関数は行を順に調べ、最初に一致した記録のステータスを返します。一致すればステータスを表示して終了コード 0 で終わり、見つからなければ「Order not found」と表示して終了コード 1 で終わります。
 
 ```python
 import argparse
@@ -81,27 +84,27 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
-### Find the bug and verify the fix {#agent-first-run}
+### バグを見つけ、修正を確かめる {#agent-first-run}
 
-In your working copy of `orders.py`, remove just `order_store == store and` from the lookup condition. Give the agent the operator’s request:
+作業用にコピーした `orders.py` で、検索条件から `order_store == store and` だけを消します。そのうえで、オペレーターの依頼をエージェントに渡します。
 
-> Order A-17 at Passage has shipped, but the lookup says “Ready for pickup.” Reproduce the problem and fix the lookup. Save the commands and actual results for both stores before and after the edit in the Markdown log `md_protocols/20261210T101500Z-order-status-claude.md`. Preserve the original order records.
+> Passage の注文 A-17 は発送済みなのに、検索すると「Ready for pickup」と出ます。問題を再現して検索を直してください。修正の前と後で、両方の店舗について実行したコマンドと実際の結果を Markdown のログ `md_protocols/20261210T101500Z-order-status-claude.md` に残してください。元の注文データは変えないでください。
 
-Run these commands before and after the change. You can also run them independently of the agent.
+変更の前と後に、次のコマンドを実行します。エージェントとは別に、自分で実行してもかまいません。
 
 ```bash
 python3 orders.py --store depot --number A-17
 python3 orders.py --store passage --number A-17
 ```
 
-Before the fix, the number matches the first row for both queries. Both commands print “Ready for pickup” and exit with code 0. The fix must match the store and number in the same record. Compare the change with the working version above. Depot should still show “Ready for pickup,” and Passage should now show “Shipped.” Repeat both commands and check the agent’s results against the table. In Bash, `echo $?` displays the last command’s exit code.
+修正前は、どちらの問い合わせでも番号が1行目に一致します。2つのコマンドはどちらも「Ready for pickup」と表示し、終了コード 0 で終わります。修正では、同じ記録の中で店舗と番号の両方が一致する必要があります。変更を上の動く版と見比べてください。Depot は引き続き「Ready for pickup」、Passage は「Shipped」と表示されるはずです。両方のコマンドをもう一度実行し、エージェントの結果を表と照らし合わせます。Bash では `echo $?` で直前のコマンドの終了コードが見られます。
 
-## When the agent keeps editing and the bug persists {#agent-debug-hypotheses}
+## エージェントが修正を重ねてもバグが残るとき {#agent-debug-hypotheses}
 
-Imagine the service now has a web form. The command line says “Shipped” for A-17 at Passage, but the operator still sees “Ready for pickup” on screen. The agent proposes rewriting `find_status` again. You have two plausible explanations already. The form might send the wrong store code, or it might display a stale result. Another lookup edit won’t tell you which happened.
+このサービスに Web のフォームができたとします。コマンドラインでは Passage の A-17 は「Shipped」と出るのに、オペレーターの画面にはまだ「Ready for pickup」と表示されます。エージェントは `find_status` をもう一度書き直そうと提案してきます。もっともらしい説明はすでに2つあります。フォームが間違った店舗コードを送っているのか、古い結果を表示しているのか。検索をもう一度直しても、どちらが起きたのかはわかりません。
 
-> Pause the edits. Select Passage in the test form and enter A-17. For that same request, record the store code the form sent, the status the API returned, and the status on screen in your Markdown session log in `md_protocols/`.
+> 修正をいったん止めてください。テスト用のフォームで Passage を選び、A-17 を入力します。その同じリクエストについて、フォームが送った店舗コード、API が返したステータス、画面に表示されたステータスを、`md_protocols/` の Markdown の作業ログに記録してください。
 
-Suppose the request contains `passage` and the response says “Shipped.” If the form displays “Ready for pickup,” ask the agent to trace what the form does with that response. If the request already contains `depot`, first check how the selected store gets into the request. If the agent only has terminal access, you can capture the request and response in your test browser. Until then the cause is open. After the fix, repeat the operator’s steps through the form.
+リクエストに `passage` が入っていて、レスポンスが「Shipped」だったとします。それでもフォームに「Ready for pickup」と出るなら、フォームがそのレスポンスをどう扱っているかをエージェントに追ってもらいます。リクエストの時点で `depot` が入っているなら、選んだ店舗がどうやってリクエストに入るのかを先に確かめます。エージェントがターミナルしか使えない場合は、テスト用のブラウザーでリクエストとレスポンスを自分で取得してもかまいません。それまでは原因はわかっていません。修正後は、オペレーターと同じ手順をフォームでもう一度たどります。
 
-Here, support already knows what the operator should see. Where do you start if an order is missing from the selected store and nobody has decided what the screen should say? [Choosing an approach](#agent-methods)
+今回は、オペレーターに何が表示されるべきかをサポートがすでに知っていました。では、選んだ店舗で注文が見つからず、画面に何を出すかを誰も決めていないときは、どこから始めればよいでしょうか？[進め方を選ぶ](#agent-methods)

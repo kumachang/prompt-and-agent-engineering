@@ -1,12 +1,12 @@
-# Turning a manual check into a test {#agent-script-workshop}
+# 手での確認をテストにする {#agent-script-workshop}
 
-**Before you start.** In your terminal, switch to the directory containing the working `orders.py`. Python 3 includes `unittest`. You only need `sh` for the [comparison with legacy scripts](#agent-script-inventory).
+**始める前に。** ターミナルで、動く `orders.py` のあるディレクトリに移動します。`unittest` は Python 3 に含まれています。`sh` が必要なのは[既存スクリプトとの比較](#agent-script-inventory)のときだけです。
 
-You checked A-17 in both stores. After the next edit, you or an agent in a fresh session will need the same commands and expected statuses. Turn them into a check you can run from the project root.
+あなたは両方の店舗で A-17 を確かめました。次の編集のあと、あなたか、新しいセッションのエージェントが、同じコマンドと期待するステータスを必要とします。それを、プロジェクトのルートから実行できるチェックにしましょう。
 
-## Four cases in one file {#agent-script-parity}
+## 4つのケースを1つのファイルに {#agent-script-parity}
 
-Save the `test_orders.py` below next to the working [orders.py](#agent-order-example) and run `python3 -m unittest -v test_orders` in that directory. Each test runs the operator’s actual command. All four use `check_lookup` to check the result, supplying their own store, number, and expectations. An exit code of 1 from `orders.py` is expected for a missing order. If the program returns that code and prints “Order not found,” the test passes.
+次の `test_orders.py` を、動く [orders.py](#agent-order-example) と同じ場所に保存し、そのディレクトリで `python3 -m unittest -v test_orders` を実行します。どのテストも、オペレーターが実際に使うコマンドを実行します。4つとも `check_lookup` で結果を確かめ、店舗・番号・期待する結果はそれぞれが渡します。注文が見つからないとき `orders.py` が終了コード 1 を返すのは想定どおりです。そのコードを返して「Order not found」と表示すれば、テストは通ります。
 
 ```python
 from pathlib import Path
@@ -39,16 +39,16 @@ class OrderLookupTests(unittest.TestCase):
         self.check_lookup("passage", "B-04", "Order not found", 1)
 ```
 
-All four tests pass on the working version. Two fail with the original bug: Passage gets the other store’s status for A-17, and B-04 is found outside the selected store. In the next chapter, [make these checks part of the project harness](#agent-harness-growth).
+動く版では4つのテストがすべて通ります。元のバグがあると2つが失敗します。Passage の A-17 にもう一方の店舗のステータスが返り、B-04 が選んだ店舗の外で見つかってしまうからです。次の章では、[これらのチェックをプロジェクトの作業環境に組み込みます](#agent-harness-growth)。
 
-!!! analogy "Everyday analogy"
-    After replacing a hotel lock, try two key cards. The guest’s card should open the door, and the neighboring guest’s card should leave it locked. Trying only the first card would miss a lock that opens for everyone. In the lookup tests, B-04 must be found in Depot and produce “Order not found” in Passage.
+!!! analogy "身近なたとえ"
+    ホテルの錠前を交換したら、カードキーを2枚試します。泊まっているお客さまのカードでは扉が開き、隣の部屋のお客さまのカードでは閉まったままでなければなりません。1枚目しか試さなければ、誰のカードでも開く錠前を見逃します。検索のテストでも、B-04 は Depot では見つかり、Passage では「Order not found」にならなければなりません。
 
-## If the project already has one-off scripts {#agent-script-inventory}
+## プロジェクトに使い捨てのスクリプトがすでにあるとき {#agent-script-inventory}
 
-This example uses a POSIX `sh` shell. Suppose support wrote separate checks for Depot and Passage over the past month. Compare them with the first two tests above.
+この例では POSIX の `sh` シェルを使います。この1か月で、サポートが Depot と Passage 用に別々のチェックを書いていたとします。上の最初の2つのテストと比べてみましょう。
 
-Here are the two scripts from the working directory. Save them next to `orders.py`. The first, `check-depot.sh`, checks a number entered in lowercase with spaces around it.
+作業ディレクトリにある2つのスクリプトです。`orders.py` と同じ場所に保存します。1つ目の `check-depot.sh` は、小文字で前後に空白を付けて入力した番号を確かめます。
 
 ```sh
 #!/bin/sh
@@ -56,7 +56,7 @@ status=$(python3 orders.py --store depot --number ' a-17 ') || exit 1
 [ "$status" = "Ready for pickup" ]
 ```
 
-The second, `check-passage.sh`, checks the other store.
+2つ目の `check-passage.sh` は、もう一方の店舗を確かめます。
 
 ```sh
 #!/bin/sh
@@ -64,10 +64,10 @@ status=$(python3 orders.py --store passage --number 'A-17') || exit 1
 [ "$status" = "Shipped" ]
 ```
 
-Run `sh check-depot.sh` and immediately check `echo $?`. Repeat for `check-passage.sh`. On the working version, both checks are silent and exit with code 0. If the lookup compares only the order number, the Depot check still passes and the Passage check returns 1.
+`sh check-depot.sh` を実行し、すぐに `echo $?` で確かめます。`check-passage.sh` でも同じことをします。動く版では、どちらのチェックも何も表示せず、終了コード 0 で終わります。検索が注文番号しか比べていない場合、Depot のチェックは通ったままですが、Passage のチェックは 1 を返します。
 
-The old scripts exercise the same command with different data. In `test_orders.py`, `check_lookup` handles the shared invocation. Two separate tests preserve the original expectations. Two more cover whitespace in stored data and a miss at the selected store.
+古いスクリプトは、同じコマンドを別のデータで試しています。`test_orders.py` では、共通の呼び出しを `check_lookup` が引き受けます。2つのテストが元の期待値をそのまま残し、さらに2つが、保存データの空白と、選んだ店舗で見つからない場合を確かめます。
 
-**Checking for extra spaces.** The `$(...)` substitution in `sh` removes trailing newlines and preserves spaces. For this output, Python’s `rstrip("\n")` does the same. In a copy of `orders.py`, replace `print(status)` with `print("  " + status + "  ")`. The Depot script exits with 1 and three status checks fail in the combined suite. Using `strip()` would hide the defect. Return to the working version for the next steps.
+**余分な空白を確かめる。** `sh` の `$(...)` による置き換えは、末尾の改行を取り除き、空白は残します。この出力については、Python の `rstrip("\n")` も同じ動きをします。`orders.py` のコピーで `print(status)` を `print("  " + status + "  ")` に置き換えてみてください。Depot のスクリプトは 1 で終わり、まとめたテストではステータスのチェックが3つ失敗します。`strip()` を使っていたら、この欠陥は隠れていたでしょう。次に進む前に、動く版に戻しておきます。
 
-Before replacing the scripts, run the old and new checks against the same data, including a version with a known defect. If an old script exercised a real service, keep that integration check as well. Switch CI and other callers to the common command after comparing the results.
+スクリプトを置き換える前に、既知の欠陥を入れた版も含め、古いチェックと新しいチェックを同じデータで走らせます。古いスクリプトが実際のサービスを相手にしていたなら、その結合チェックも残しておきます。結果を比べ終えてから、CI やほかの呼び出し元を共通のコマンドに切り替えます。

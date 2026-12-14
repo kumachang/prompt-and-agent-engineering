@@ -1,46 +1,46 @@
-# Spec-driven development {#agent-spec}
+# 仕様駆動開発 {#agent-spec}
 
-“Find the order by number” is enough for someone standing behind the counter. They already know which store they are in. An agent changing the lookup service needs that condition spelled out. In *spec-driven development* (SDD), you write down the agreement with the operator before implementation and keep an example you can check alongside it. If you open the project in another client tomorrow, give it the same file. [A workflow from GitHub Spec Kit](https://github.com/github/spec-kit)
+カウンターに立っている人なら「番号で注文を探して」で十分です。自分がどの店舗にいるかを知っているからです。検索サービスを書き換えるエージェントには、その条件をはっきり書いて渡す必要があります。*仕様駆動開発*（SDD）では、実装の前にオペレーターとの取り決めを書き出し、確かめられる例を一緒に残しておきます。明日別のクライアントでプロジェクトを開くときも、同じファイルを渡せば済みます。[GitHub Spec Kit のワークフロー](https://github.com/github/spec-kit)
 
-## A one-page specification {#agent-spec-example}
+## 1ページの仕様書 {#agent-spec-example}
 
-Ask the agent to write the specification for this feature in Markdown at `md_specs/order-status.md`. The excerpt below gives the implementer and the independent reviewer the same starting point.
+この機能の仕様書を、Markdown で `md_specs/order-status.md` に書くようエージェントに頼みます。次の抜粋があれば、実装する人と独立したレビュー担当が同じところから始められます。
 
-**Goal.** An operator selects a store they can access, enters the number from a customer’s message, and sees the order’s status at that store. The team has agreed that an order number is unique within a store after trimming surrounding whitespace and normalizing case.
+**目標。** オペレーターは自分が扱える店舗を選び、お客さまのメッセージにある番号を入力して、その店舗での注文のステータスを見る。前後の空白を取り除き、大文字と小文字をそろえた注文番号は、1つの店舗の中では重複しない。チームはこのことに合意している。
 
-| Rule | Acceptance example |
+| ルール | 受け入れの例 |
 | --- | --- |
-| The store is part of the lookup | For A-17, Depot returns “Ready for pickup” and Passage returns “Shipped.” |
-| Case and surrounding spaces do not affect the result | At Depot, `" a-17 "` finds A-17, and `b-04` finds the stored number `" B-04 "`. |
-| A miss ends the search in the selected store | If only Depot has B-04, an operator at Passage sees “Order not found.” |
-| Viewing the status leaves orders unchanged | Copy the records, perform a lookup, and compare the entire list with the copy. Try both a hit and a miss. |
+| 店舗は検索条件の一部である | A-17 について、Depot は「Ready for pickup」、Passage は「Shipped」を返す。 |
+| 大文字・小文字と前後の空白は結果に影響しない | Depot で `" a-17 "` を入れると A-17 が見つかり、`b-04` を入れると保存されている番号 `" B-04 "` が見つかる。 |
+| 見つからなければ、選んだ店舗で検索を終える | B-04 が Depot にしかない場合、Passage のオペレーターには「Order not found」と表示される。 |
+| ステータスを見ても注文は変わらない | 記録をコピーし、検索してから、リスト全体をコピーと比べる。見つかる場合と見つからない場合の両方で試す。 |
 
-Once you agree on the specification, the agent uses it to change `orders.py`, add checks to `test_orders.py`, and update the lookup guide in `docs/order-status.md`. A change in limits or response format also calls for updates to the affected API reference pages and examples. Link the implementation, guides, verification log, and independent review from the specification. [Where to keep the results](#agent-project-records)
+仕様に合意したら、エージェントはそれをもとに `orders.py` を変え、`test_orders.py` にチェックを足し、`docs/order-status.md` の検索ガイドを更新します。上限やレスポンスの形式が変わるなら、影響する API リファレンスのページと例も更新します。仕様書からは、実装、ガイド、確認ログ、独立したレビューへリンクを張っておきます。[成果物をどこに置くか](#agent-project-records)
 
-Distinguish the rule from the implementation decision. “The store is part of the lookup” applies to an in-memory list and to a SQL query. Three orders in a list are enough for the first exercise. In production, deciding which stores an operator may select is an access-control question. The [local example](#agent-order-example) assumes access to both stores. [Checking that records survive unchanged](#agent-acceptance-evidence)
+ルールと実装上の判断を分けて考えてください。「店舗は検索条件の一部である」は、メモリ上のリストにも SQL のクエリにも当てはまります。最初の演習なら、リストに3件の注文があれば足ります。本番では、オペレーターがどの店舗を選べるかはアクセス制御の問題です。[ローカルの例](#agent-order-example)では、両方の店舗を扱えることにしています。[記録が変わらないことを確かめる](#agent-acceptance-evidence)
 
-!!! analogy "Everyday analogy"
-    When you order a wardrobe, you specify that a long coat must fit under the rail. The carpenter chooses how to mount the rail. Similarly, specify whose order status the operator will receive and leave the storage design to the developer.
+!!! analogy "身近なたとえ"
+    洋服だんすを注文するときは「丈の長いコートがハンガーパイプの下に収まること」と伝えます。パイプをどう取り付けるかは家具職人が決めます。同じように、オペレーターが誰の注文のステータスを受け取るのかを仕様で決め、保存の設計は開発者に任せます。
 
-## From specification to change {#agent-spec-to-change}
+## 仕様から変更へ {#agent-spec-to-change}
 
-1. Choose one functional increment, a small result the user can already verify. Follow a request from the operator’s command through to the status. Add the same number at the other store. This second example exposes a defect that the first example misses.
-2. Write down who supplies the store code, which function looks up the order, and how the caller handles a miss. These three questions help you see whether everyone understands the interface.
-3. Tie each rule to something you can observe. Read the status in the response. To check a miss, use a number known to exist only at the neighboring store. Write down expected results before running the checks.
-4. If a test expects an automatic search in the neighboring store, revisit the agreement with support. If the owner changed the rule, update the specification, example, and check together. If the rule still stands, correct whichever test or line of code contradicts it.
+1. 機能の増分を1つ選びます。ユーザーがすでに確かめられる、小さな結果です。オペレーターのコマンドからステータスまで、1つのリクエストをたどります。そのうえで、もう一方の店舗に同じ番号を足します。この2つ目の例は、1つ目の例では見逃す欠陥を浮かび上がらせます。
+2. 店舗コードを誰が渡すのか、どの関数が注文を探すのか、見つからなかったとき呼び出し側がどう扱うのかを書き出します。この3つの問いで、全員がインターフェースを同じように理解しているかがわかります。
+3. ルールを1つずつ、観察できるものに結びつけます。ステータスはレスポンスで読み取ります。見つからない場合を確かめるには、隣の店舗にしかないとわかっている番号を使います。チェックを走らせる前に、期待する結果を書いておきます。
+4. 隣の店舗まで自動で探すことを期待するテストがあったら、サポートとの取り決めに立ち返ります。持ち主がルールを変えたのなら、仕様・例・チェックをまとめて更新します。ルールが変わっていないなら、それに反するテストかコードの行を直します。
 
-When a rule permits two outcomes, keep the example under open questions in `md_specs/order-status.md` and ask the data owner to decide. For example, `a-17` and `A-17` at the same store produce the same normalized key. Until the owner decides how to handle duplicates, neither row is a reliable reference.
+1つのルールから2通りの結果があり得るときは、その例を `md_specs/order-status.md` の「未決事項」に残し、データの持ち主に決めてもらいます。たとえば同じ店舗の `a-17` と `A-17` は、正規化すると同じキーになります。重複をどう扱うかを持ち主が決めるまで、どちらの行も信頼できる基準にはなりません。
 
-## When to ask for a plan before the first edit {#agent-research-plan}
+## 最初の編集の前に計画を求めるとき {#agent-research-plan}
 
-After [project orientation](#agent-session-warmup), you have a specific assignment. A customer gives a tracking number, but the operator can only search by order number. You agree that the operator must be able to find the order by its tracking number at the selected store. Older orders without shipments must still be searchable by order number. Which code needs to change?
+[プロジェクトの把握](#agent-session-warmup)が済んで、具体的な課題が来ました。お客さまは追跡番号を伝えてきますが、オペレーターは注文番号でしか検索できません。選んだ店舗で、追跡番号から注文を見つけられるようにすることで合意しました。発送前の古い注文も、これまでどおり注文番号で探せなければなりません。どのコードを変える必要があるでしょうか？
 
-Ask the agent to investigate before editing.
+編集の前に調べるよう、エージェントに頼みます。
 
-> Trace where the tracking number is stored and how the form calls the lookup. Show the existing interfaces, propose the smallest change, and tell me how you would check both searches. Return the plan as Markdown in the chat and leave the working files as they are.
+> 追跡番号がどこに保存されているか、フォームが検索をどう呼んでいるかを追ってください。既存のインターフェースを示し、いちばん小さな変更を提案し、2通りの検索をどう確かめるかを教えてください。計画は Markdown でチャットに返し、作業中のファイルはそのままにしておいてください。
 
-Suppose the first plan proposes adding a field to the import. When you review the shipping client together, you find an existing call that takes a store and tracking number and returns the order number. You can drop the import change from the plan.
+最初の計画では、取り込み処理にフィールドを足すことになっていたとします。配送クライアントを一緒に見てみると、店舗と追跡番号を受け取って注文番号を返す既存の呼び出しが見つかりました。計画から取り込みの変更は外せます。
 
-Walk through the revised plan. The form sends the type of number entered. For a tracking number, the service obtains the order number and runs the existing lookup in the same store. Once agreed, save the plan and acceptance criteria for this feature in `md_specs/tracking-lookup.md`. Include checks for both ways of finding an order. Look up a known shipment, then use an order number to find an older order. If it is unclear whether the shipping service scopes its response to the selected store, record that question and verify the contract before implementation. For a local fix whose cause you have already reproduced, the [shorter loop](#agent-first-run) is enough. [An example execution plan in the OpenAI Cookbook](https://developers.openai.com/cookbook/articles/codex_exec_plans)
+見直した計画を順にたどります。フォームは、入力された番号の種類を送ります。追跡番号なら、サービスが注文番号を取得し、同じ店舗で既存の検索を実行します。合意したら、この機能の計画と受け入れ条件を `md_specs/tracking-lookup.md` に保存します。注文を見つける2つの方法の両方についてチェックを入れておきます。わかっている発送で検索し、次に注文番号で古い注文を探します。配送サービスのレスポンスが選んだ店舗に限られているかがはっきりしないなら、その問いを書き残し、実装の前に契約を確かめます。原因をすでに再現できている局所的な修正なら、[短いループ](#agent-first-run)で十分です。[OpenAI Cookbook の実行計画の例](https://developers.openai.com/cookbook/articles/codex_exec_plans)
 
-Next, [prepare the agent’s working environment](#agent-harness).
+次は、[エージェントの作業環境を整えます](#agent-harness)。

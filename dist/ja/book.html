@@ -1058,7 +1058,7 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
         </div>
         <h1 id="pageTitle" tabindex="-1">プロンプトエンジニアリングとエージェント開発</h1>
         <div class="header-metadata">
-          <p class="build-date">ビルド: <time id="buildDate" datetime="2026-12-14T06:39:49+00:00">2026-12-14T06:39:49+00:00</time></p>
+          <p class="build-date">ビルド: <time id="buildDate" datetime="2026-12-14T07:49:33+00:00">2026-12-14T07:49:33+00:00</time></p>
           <div class="trainer-controls" hidden>
             <div class="learning-progress" id="learningProgress" role="group" tabindex="0"
                  aria-labelledby="progressLabel" aria-describedby="progressHint" data-summary="完了したトピック: {completed} / {total} · 基本コース: {coreCompleted} / {coreTotal}">
@@ -1475,14 +1475,14 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
 </li>
 </ul>
 </li>
-<li><a href="#agent-development">Part 4. Agentic software development</a><ul>
-<li><a href="#agent-loop">How an agent works in a repository</a></li>
-<li><a href="#agent-first-observation">Try the first check yourself</a><ul>
-<li><a href="#agent-order-example">The orders and a working orders.py</a></li>
-<li><a href="#agent-first-run">Find the bug and verify the fix</a></li>
+<li><a href="#agent-development">第4部 エージェントを使ったソフトウェア開発</a><ul>
+<li><a href="#agent-loop">リポジトリでエージェントはどう動くか</a></li>
+<li><a href="#agent-first-observation">最初の確認を自分でやってみる</a><ul>
+<li><a href="#agent-order-example">注文データと動く orders.py</a></li>
+<li><a href="#agent-first-run">バグを見つけ、修正を確かめる</a></li>
 </ul>
 </li>
-<li><a href="#agent-debug-hypotheses">When the agent keeps editing and the bug persists</a></li>
+<li><a href="#agent-debug-hypotheses">エージェントが修正を重ねてもバグが残るとき</a></li>
 </ul>
 </li>
 <li><a href="#agent-methods">Where to start on a task</a><ul>
@@ -1490,10 +1490,10 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
 <li><a href="#agent-method-combine">Choosing a development approach</a></li>
 </ul>
 </li>
-<li><a href="#agent-spec">Spec-driven development</a><ul>
-<li><a href="#agent-spec-example">A one-page specification</a></li>
-<li><a href="#agent-spec-to-change">From specification to change</a></li>
-<li><a href="#agent-research-plan">When to ask for a plan before the first edit</a></li>
+<li><a href="#agent-spec">仕様駆動開発</a><ul>
+<li><a href="#agent-spec-example">1ページの仕様書</a></li>
+<li><a href="#agent-spec-to-change">仕様から変更へ</a></li>
+<li><a href="#agent-research-plan">最初の編集の前に計画を求めるとき</a></li>
 </ul>
 </li>
 <li><a href="#agent-harness">What an agent needs in its working directory</a><ul>
@@ -1506,9 +1506,9 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
 <li><a href="#agent-workflow-eval">Did changing the instructions or skill help?</a></li>
 </ul>
 </li>
-<li><a href="#agent-script-workshop">Turning a manual check into a test</a><ul>
-<li><a href="#agent-script-parity">Four cases in one file</a></li>
-<li><a href="#agent-script-inventory">If the project already has one-off scripts</a></li>
+<li><a href="#agent-script-workshop">手での確認をテストにする</a><ul>
+<li><a href="#agent-script-parity">4つのケースを1つのファイルに</a></li>
+<li><a href="#agent-script-inventory">プロジェクトに使い捨てのスクリプトがすでにあるとき</a></li>
 </ul>
 </li>
 <li><a href="#agent-harness-growth">Growing a project harness from an agent’s one-off scripts</a><ul>
@@ -5877,7 +5877,7 @@ Hate symbols: NO
 </ul>
 <p><span id="16"></span>If both the block order and the explanatory sentence changed, one changed label cannot tell you the cause. Revisit the <a href="#2">four experimental variants</a>.</p>
 <p><span id="17"></span>Keep the chosen prompt with the reference answers and run conditions. Continue to the <a href="#agent-development">first agent task</a> or consult the <a href="#9_1">classification examples</a> and <a href="#appendix-a_1">prompt structure reference</a> for a specific case.</p>
-<nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#11_1"><span>← 前へ</span>A classification prompt template</a><a class="chapter-next" href="#9_1"><span>次へ →</span>Classification examples</a><a class="chapter-core" href="#agent-development"><span>基本コースを続ける →</span>Part 4. Agentic software development</a></nav>
+<nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#11_1"><span>← 前へ</span>A classification prompt template</a><a class="chapter-next" href="#9_1"><span>次へ →</span>Classification examples</a><a class="chapter-core" href="#agent-development"><span>基本コースを続ける →</span>第4部 エージェントを使ったソフトウェア開発</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/prompt-order/examples.md" data-track="reference">
 <h1 id="9_1">Classification examples</h1>
@@ -5948,7 +5948,7 @@ Seal: UNKNOWN
 </code></pre>
 <p>Expect <code>INSPECT</code>. For the second version, move INPUT ahead of RULES, keeping all fields and words. Run both versions with <code>BROKEN</code> and <code>INTACT</code> as well. The expected labels are <code>HOLD</code> and <code>ACCEPT</code>. If the field is already structured, ordinary code is a simpler, cheaper way to check these three branches. A model may help earlier, extracting the feature from a free-text inspection report.</p>
 <hr>
-<nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#14-"><span>← 前へ</span>A pre-release prompt checklist</a><a class="chapter-next" href="#appendix-a_1"><span>次へ →</span>Reference: what to change when classification fails</a><a class="chapter-core" href="#agent-development"><span>基本コースを続ける →</span>Part 4. Agentic software development</a></nav>
+<nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#14-"><span>← 前へ</span>A pre-release prompt checklist</a><a class="chapter-next" href="#appendix-a_1"><span>次へ →</span>Reference: what to change when classification fails</a><a class="chapter-core" href="#agent-development"><span>基本コースを続ける →</span>第4部 エージェントを使ったソフトウェア開発</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/prompt-order/structure-reference.md" data-track="reference">
 <h1 id="appendix-a_1">Reference: what to change when classification fails</h1>
@@ -6043,60 +6043,63 @@ Seal: UNKNOWN
 <p>A grammar can allow only an object with a Boolean <code>can_be_used</code> field. Both <code>true</code> and <code>false</code> have valid form. Check the actual value against the input features. Greedy decoding works with this constraint. <a href="#104-json-gbnf">GBNF example</a></p>
 <h3 id="84-seed">Seed and reproducibility</h3>
 <p>A seed sets the initial state of a pseudorandom number generator. It does not select the most probable token. Use the same set of seeds in both variants of a paired comparison. Record the build, hardware, and startup options. Pure argmax makes no random choice between tokens with unequal scores.</p>
-<nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#9_1"><span>← 前へ</span>Classification examples</a><a class="chapter-next" href="#agent-development"><span>次へ →</span>Part 4. Agentic software development</a></nav>
+<nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#9_1"><span>← 前へ</span>Classification examples</a><a class="chapter-next" href="#agent-development"><span>次へ →</span>第4部 エージェントを使ったソフトウェア開発</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/01-agent-loop.md" data-track="core">
-<h1 id="agent-development">Part 4. Agentic software development</h1>
+<h1 id="agent-development">第4部 エージェントを使ったソフトウェア開発</h1>
 <p class="document-path">第4部 · 基本コース</p>
-<p><strong>Workspace for Part 4.</strong> Create an empty directory. You need an editor, a terminal and Python 3 with its standard library. Check <code>python3 --version</code>. You should be able to read a Python function and run a command from the directory containing a file. Save <a href="#agent-order-example">orders.py</a> first, then add <a href="#agent-script-parity">the tests</a>. You can check the lookup manually.</p>
-<p>You maintain order lookup for two stores in the same retail chain, Depot and Passage. An operator at Passage files a ticket: “I looked up A-17. The screen says ‘Ready for pickup,’ but the customer has a shipping notification.” Support has checked the records. Passage’s A-17 has shipped. Depot has <strong>a different order with the same number</strong>, and that one is ready for pickup. You have the complaint and two known results. What would you check first?</p>
-<p>For your own project, start with the <a href="#agent-harness">agent harness</a> and <a href="#agent-project-records">directory layout</a>. After the first change, decide <a href="#agent-entropy-routine">whether to move on</a>. Use the <a href="#agent-practice-checklist">checklist</a> to assess your current practices.</p>
-<h2 id="agent-loop">How an agent works in a repository</h2>
-<p>To delegate the fix, open the exercise folder in <a href="https://code.claude.com/docs/en/overview" rel="noopener noreferrer" target="_blank">Claude Code</a>, <a href="https://opencode.ai/docs/" rel="noopener noreferrer" target="_blank">OpenCode</a> or another agent client. Allow it to work in that folder and run Python locally. The lookup on three fictional orders runs offline and needs no store credentials or production database. The listings were tested with Python 3.12.</p>
-<p>You set the goal and decide what result you will accept. The model proposes a step, such as locating the lookup function. The client checks permissions, runs the approved command and returns its output to the model. Based on that output, the model can propose another check, ask you a question or report the result. <a href="#43-tool-use-function-calling">How a model calls a tool</a></p>
-<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="The model chooses a step. The client runs a permitted command and returns its output to the model. Questions and results go to you.">Goal and acceptance criteria
-  |
-  v
-Model chooses the next step &lt;----------------+
-  |                                          |
-  +--&gt; Question for you or a report          |
-  |                                          |
-  v                                          |
-Client checks permissions                    |
-  |                                          |
-  +--&gt; Permitted command --&gt; output ---------+
+<p><strong>第4部の作業場所。</strong> 空のディレクトリを1つ作ります。必要なのはエディター、ターミナル、標準ライブラリ付きの Python 3 です。<code>python3 --version</code> で確かめてください。Python の関数が読めて、ファイルのあるディレクトリからコマンドを実行できれば十分です。まず <a href="#agent-order-example">orders.py</a> を保存し、そのあと<a href="#agent-script-parity">テスト</a>を足します。注文の検索は手で確かめることもできます。</p>
+<p>あなたは、同じ小売チェーンに属する2つの店舗 Depot と Passage の注文検索を保守しています。Passage のオペレーターからチケットが届きました。「A-17 を検索したら、画面には『Ready for pickup（受け取り可能）』と出ました。でもお客さまには発送通知が届いています」。サポートが記録を確認したところ、Passage の A-17 は発送済みでした。Depot には<strong>同じ番号の別の注文</strong>があり、そちらは受け取り可能です。手元にあるのは苦情と、正しいとわかっている2つの結果です。まず何を確かめますか？</p>
+<p>自分のプロジェクトで使うなら、<a href="#agent-harness">エージェントの作業環境</a>と<a href="#agent-project-records">ディレクトリ構成</a>から始めてください。最初の変更のあとは、<a href="#agent-entropy-routine">次に進むかどうか</a>を判断します。今のやり方を見直すには<a href="#agent-practice-checklist">チェックリスト</a>を使います。</p>
+<h2 id="agent-loop">リポジトリでエージェントはどう動くか</h2>
+<p>修正を任せるには、演習用のフォルダを <a href="https://code.claude.com/docs/en/overview" rel="noopener noreferrer" target="_blank">Claude Code</a>、<a href="https://opencode.ai/docs/" rel="noopener noreferrer" target="_blank">OpenCode</a> などのエージェントクライアントで開きます。そのフォルダでの作業と、ローカルでの Python の実行を許可してください。3件の架空の注文に対する検索はオフラインで動き、店舗の認証情報も本番データベースも要りません。掲載したコードは Python 3.12 で確かめています。</p>
+<p>目標を決め、どんな結果なら受け入れるかを決めるのはあなたです。モデルは、検索関数の場所を探すといった次の一手を提案します。クライアントは権限を確かめ、許可されたコマンドを実行して、その出力をモデルに返します。モデルはその出力をもとに、別の確認を提案するか、あなたに質問するか、結果を報告します。<a href="#43-tool-use-function-calling">モデルがツールを呼び出す仕組み</a></p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="モデルが次の一手を選ぶ。クライアントは許可されたコマンドを実行し、出力をモデルに返す。質問と結果はあなたに届く。">     目標と受け入れ条件
+       |
+       v
++--&gt; モデルが次の一手を選ぶ
+|      |
+|      +--&gt; あなたへの質問、または報告
+|      |
+|      v
+|    クライアントが権限を確かめる
+|      |
+|      +--&gt; 許可されたコマンド
+|                |
+|                v
++-------------- 出力
 </code></pre>
-<h2 id="agent-first-observation">Try the first check yourself</h2>
-<h3 id="agent-order-example">The orders and a working orders.py</h3>
+<h2 id="agent-first-observation">最初の確認を自分でやってみる</h2>
+<h3 id="agent-order-example">注文データと動く orders.py</h3>
 <p><span id="agent-index-example"></span></p>
-<p>Start with a <strong>working version</strong> so you know what the right result looks like. You will change one line in a copy to reproduce the operator’s complaint. <code>depot</code> and <code>passage</code> identify two stores the operator can access. Notice the third order: the register stored its number with spaces on both sides.</p>
+<p>まずは<strong>動く版</strong>から始めて、正しい結果がどう見えるかを知っておきます。そのコピーの1行を変えて、オペレーターの苦情を再現します。<code>depot</code> と <code>passage</code> は、オペレーターが扱える2つの店舗を表します。3件目の注文に注目してください。レジが番号の前後に空白を付けたまま保存しています。</p>
 <table>
 <thead>
 <tr>
-<th>Store</th>
-<th>Number as stored</th>
-<th>Status</th>
+<th>店舗</th>
+<th>保存されている番号</th>
+<th>ステータス</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>depot</code> (Depot)</td>
+<td><code>depot</code>（Depot）</td>
 <td><code>A-17</code></td>
-<td>Ready for pickup</td>
+<td>Ready for pickup（受け取り可能）</td>
 </tr>
 <tr>
-<td><code>passage</code> (Passage)</td>
+<td><code>passage</code>（Passage）</td>
 <td><code>A-17</code></td>
-<td>Shipped</td>
+<td>Shipped（発送済み）</td>
 </tr>
 <tr>
-<td><code>depot</code> (Depot)</td>
+<td><code>depot</code>（Depot）</td>
 <td><code>" B-04 "</code></td>
-<td>Being packed</td>
+<td>Being packed（梱包中）</td>
 </tr>
 </tbody>
 </table>
-<p>Save the working example as <code>orders.py</code>. The command passes a store and an order number to <code>find_status</code>. The function scans the rows and returns the status of the first matching record. On a match, the command prints the status and exits with code 0. Otherwise it prints “Order not found” and exits with code 1.</p>
+<p>動く例を <code>orders.py</code> として保存します。コマンドは店舗と注文番号を <code>find_status</code> に渡します。この関数は行を順に調べ、最初に一致した記録のステータスを返します。一致すればステータスを表示して終了コード 0 で終わり、見つからなければ「Order not found」と表示して終了コード 1 で終わります。</p>
 <pre><code class="language-python">import argparse
 
 ORDERS = [
@@ -6134,23 +6137,23 @@ def main():
 if __name__ == &quot;__main__&quot;:
     raise SystemExit(main())
 </code></pre>
-<h3 id="agent-first-run">Find the bug and verify the fix</h3>
-<p>In your working copy of <code>orders.py</code>, remove just <code>order_store == store and</code> from the lookup condition. Give the agent the operator’s request:</p>
+<h3 id="agent-first-run">バグを見つけ、修正を確かめる</h3>
+<p>作業用にコピーした <code>orders.py</code> で、検索条件から <code>order_store == store and</code> だけを消します。そのうえで、オペレーターの依頼をエージェントに渡します。</p>
 <blockquote>
-<p>Order A-17 at Passage has shipped, but the lookup says “Ready for pickup.” Reproduce the problem and fix the lookup. Save the commands and actual results for both stores before and after the edit in the Markdown log <code>md_protocols/20261210T101500Z-order-status-claude.md</code>. Preserve the original order records.</p>
+<p>Passage の注文 A-17 は発送済みなのに、検索すると「Ready for pickup」と出ます。問題を再現して検索を直してください。修正の前と後で、両方の店舗について実行したコマンドと実際の結果を Markdown のログ <code>md_protocols/20261210T101500Z-order-status-claude.md</code> に残してください。元の注文データは変えないでください。</p>
 </blockquote>
-<p>Run these commands before and after the change. You can also run them independently of the agent.</p>
+<p>変更の前と後に、次のコマンドを実行します。エージェントとは別に、自分で実行してもかまいません。</p>
 <pre><code class="language-bash">python3 orders.py --store depot --number A-17
 python3 orders.py --store passage --number A-17
 </code></pre>
-<p>Before the fix, the number matches the first row for both queries. Both commands print “Ready for pickup” and exit with code 0. The fix must match the store and number in the same record. Compare the change with the working version above. Depot should still show “Ready for pickup,” and Passage should now show “Shipped.” Repeat both commands and check the agent’s results against the table. In Bash, <code>echo $?</code> displays the last command’s exit code.</p>
-<h2 id="agent-debug-hypotheses">When the agent keeps editing and the bug persists</h2>
-<p>Imagine the service now has a web form. The command line says “Shipped” for A-17 at Passage, but the operator still sees “Ready for pickup” on screen. The agent proposes rewriting <code>find_status</code> again. You have two plausible explanations already. The form might send the wrong store code, or it might display a stale result. Another lookup edit won’t tell you which happened.</p>
+<p>修正前は、どちらの問い合わせでも番号が1行目に一致します。2つのコマンドはどちらも「Ready for pickup」と表示し、終了コード 0 で終わります。修正では、同じ記録の中で店舗と番号の両方が一致する必要があります。変更を上の動く版と見比べてください。Depot は引き続き「Ready for pickup」、Passage は「Shipped」と表示されるはずです。両方のコマンドをもう一度実行し、エージェントの結果を表と照らし合わせます。Bash では <code>echo $?</code> で直前のコマンドの終了コードが見られます。</p>
+<h2 id="agent-debug-hypotheses">エージェントが修正を重ねてもバグが残るとき</h2>
+<p>このサービスに Web のフォームができたとします。コマンドラインでは Passage の A-17 は「Shipped」と出るのに、オペレーターの画面にはまだ「Ready for pickup」と表示されます。エージェントは <code>find_status</code> をもう一度書き直そうと提案してきます。もっともらしい説明はすでに2つあります。フォームが間違った店舗コードを送っているのか、古い結果を表示しているのか。検索をもう一度直しても、どちらが起きたのかはわかりません。</p>
 <blockquote>
-<p>Pause the edits. Select Passage in the test form and enter A-17. For that same request, record the store code the form sent, the status the API returned, and the status on screen in your Markdown session log in <code>md_protocols/</code>.</p>
+<p>修正をいったん止めてください。テスト用のフォームで Passage を選び、A-17 を入力します。その同じリクエストについて、フォームが送った店舗コード、API が返したステータス、画面に表示されたステータスを、<code>md_protocols/</code> の Markdown の作業ログに記録してください。</p>
 </blockquote>
-<p>Suppose the request contains <code>passage</code> and the response says “Shipped.” If the form displays “Ready for pickup,” ask the agent to trace what the form does with that response. If the request already contains <code>depot</code>, first check how the selected store gets into the request. If the agent only has terminal access, you can capture the request and response in your test browser. Until then the cause is open. After the fix, repeat the operator’s steps through the form.</p>
-<p>Here, support already knows what the operator should see. Where do you start if an order is missing from the selected store and nobody has decided what the screen should say? <a href="#agent-methods">Choosing an approach</a></p>
+<p>リクエストに <code>passage</code> が入っていて、レスポンスが「Shipped」だったとします。それでもフォームに「Ready for pickup」と出るなら、フォームがそのレスポンスをどう扱っているかをエージェントに追ってもらいます。リクエストの時点で <code>depot</code> が入っているなら、選んだ店舗がどうやってリクエストに入るのかを先に確かめます。エージェントがターミナルしか使えない場合は、テスト用のブラウザーでリクエストとレスポンスを自分で取得してもかまいません。それまでは原因はわかっていません。修正後は、オペレーターと同じ手順をフォームでもう一度たどります。</p>
+<p>今回は、オペレーターに何が表示されるべきかをサポートがすでに知っていました。では、選んだ店舗で注文が見つからず、画面に何を出すかを誰も決めていないときは、どこから始めればよいでしょうか？<a href="#agent-methods">進め方を選ぶ</a></p>
 <nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#appendix-a_1"><span>← 前へ</span>Reference: what to change when classification fails</a><a class="chapter-next" href="#agent-methods"><span>次へ →</span>Where to start on a task</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/02-choosing-a-method.md" data-track="core">
@@ -6187,64 +6190,64 @@ python3 orders.py --store passage --number A-17
 <h2 id="agent-method-combine">Choosing a development approach</h2>
 <p>A known typo calls for a direct edit and a quick rerun. If another change could easily reintroduce a bug, start with a failing test (test-driven development, or TDD). If the intended behavior needs agreement, start with a <a href="#agent-spec">specification with examples</a>. This is the basis of spec-driven development (SDD).</p>
 <p>When operators and developers need a shared vocabulary, write a “given–when–then” scenario (behavior-driven development, or BDD). When separate teams build the form and service, agree on the request fields and responses first (contract-first development). You can combine the two: the scenario describes what the operator sees, and the contract specifies what the form receives. <a href="https://cucumber.io/docs/gherkin/reference/" rel="noopener noreferrer" target="_blank">Example scenarios</a> · <a href="https://martinfowler.com/bliki/ContractTest.html" rel="noopener noreferrer" target="_blank">Contract tests</a></p>
-<nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#agent-development"><span>← 前へ</span>Part 4. Agentic software development</a><a class="chapter-next" href="#agent-spec"><span>次へ →</span>Spec-driven development</a></nav>
+<nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#agent-development"><span>← 前へ</span>第4部 エージェントを使ったソフトウェア開発</a><a class="chapter-next" href="#agent-spec"><span>次へ →</span>仕様駆動開発</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/03-spec-driven.md" data-track="core">
-<h1 id="agent-spec">Spec-driven development</h1>
+<h1 id="agent-spec">仕様駆動開発</h1>
 <p class="document-path">第4部 · 基本コース</p>
-<p>“Find the order by number” is enough for someone standing behind the counter. They already know which store they are in. An agent changing the lookup service needs that condition spelled out. In <em>spec-driven development</em> (SDD), you write down the agreement with the operator before implementation and keep an example you can check alongside it. If you open the project in another client tomorrow, give it the same file. <a href="https://github.com/github/spec-kit" rel="noopener noreferrer" target="_blank">A workflow from GitHub Spec Kit</a></p>
-<h2 id="agent-spec-example">A one-page specification</h2>
-<p>Ask the agent to write the specification for this feature in Markdown at <code>md_specs/order-status.md</code>. The excerpt below gives the implementer and the independent reviewer the same starting point.</p>
-<p><strong>Goal.</strong> An operator selects a store they can access, enters the number from a customer’s message, and sees the order’s status at that store. The team has agreed that an order number is unique within a store after trimming surrounding whitespace and normalizing case.</p>
+<p>カウンターに立っている人なら「番号で注文を探して」で十分です。自分がどの店舗にいるかを知っているからです。検索サービスを書き換えるエージェントには、その条件をはっきり書いて渡す必要があります。<em>仕様駆動開発</em>（SDD）では、実装の前にオペレーターとの取り決めを書き出し、確かめられる例を一緒に残しておきます。明日別のクライアントでプロジェクトを開くときも、同じファイルを渡せば済みます。<a href="https://github.com/github/spec-kit" rel="noopener noreferrer" target="_blank">GitHub Spec Kit のワークフロー</a></p>
+<h2 id="agent-spec-example">1ページの仕様書</h2>
+<p>この機能の仕様書を、Markdown で <code>md_specs/order-status.md</code> に書くようエージェントに頼みます。次の抜粋があれば、実装する人と独立したレビュー担当が同じところから始められます。</p>
+<p><strong>目標。</strong> オペレーターは自分が扱える店舗を選び、お客さまのメッセージにある番号を入力して、その店舗での注文のステータスを見る。前後の空白を取り除き、大文字と小文字をそろえた注文番号は、1つの店舗の中では重複しない。チームはこのことに合意している。</p>
 <table>
 <thead>
 <tr>
-<th>Rule</th>
-<th>Acceptance example</th>
+<th>ルール</th>
+<th>受け入れの例</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>The store is part of the lookup</td>
-<td>For A-17, Depot returns “Ready for pickup” and Passage returns “Shipped.”</td>
+<td>店舗は検索条件の一部である</td>
+<td>A-17 について、Depot は「Ready for pickup」、Passage は「Shipped」を返す。</td>
 </tr>
 <tr>
-<td>Case and surrounding spaces do not affect the result</td>
-<td>At Depot, <code>" a-17 "</code> finds A-17, and <code>b-04</code> finds the stored number <code>" B-04 "</code>.</td>
+<td>大文字・小文字と前後の空白は結果に影響しない</td>
+<td>Depot で <code>" a-17 "</code> を入れると A-17 が見つかり、<code>b-04</code> を入れると保存されている番号 <code>" B-04 "</code> が見つかる。</td>
 </tr>
 <tr>
-<td>A miss ends the search in the selected store</td>
-<td>If only Depot has B-04, an operator at Passage sees “Order not found.”</td>
+<td>見つからなければ、選んだ店舗で検索を終える</td>
+<td>B-04 が Depot にしかない場合、Passage のオペレーターには「Order not found」と表示される。</td>
 </tr>
 <tr>
-<td>Viewing the status leaves orders unchanged</td>
-<td>Copy the records, perform a lookup, and compare the entire list with the copy. Try both a hit and a miss.</td>
+<td>ステータスを見ても注文は変わらない</td>
+<td>記録をコピーし、検索してから、リスト全体をコピーと比べる。見つかる場合と見つからない場合の両方で試す。</td>
 </tr>
 </tbody>
 </table>
-<p>Once you agree on the specification, the agent uses it to change <code>orders.py</code>, add checks to <code>test_orders.py</code>, and update the lookup guide in <code>docs/order-status.md</code>. A change in limits or response format also calls for updates to the affected API reference pages and examples. Link the implementation, guides, verification log, and independent review from the specification. <a href="#agent-project-records">Where to keep the results</a></p>
-<p>Distinguish the rule from the implementation decision. “The store is part of the lookup” applies to an in-memory list and to a SQL query. Three orders in a list are enough for the first exercise. In production, deciding which stores an operator may select is an access-control question. The <a href="#agent-order-example">local example</a> assumes access to both stores. <a href="#agent-acceptance-evidence">Checking that records survive unchanged</a></p>
+<p>仕様に合意したら、エージェントはそれをもとに <code>orders.py</code> を変え、<code>test_orders.py</code> にチェックを足し、<code>docs/order-status.md</code> の検索ガイドを更新します。上限やレスポンスの形式が変わるなら、影響する API リファレンスのページと例も更新します。仕様書からは、実装、ガイド、確認ログ、独立したレビューへリンクを張っておきます。<a href="#agent-project-records">成果物をどこに置くか</a></p>
+<p>ルールと実装上の判断を分けて考えてください。「店舗は検索条件の一部である」は、メモリ上のリストにも SQL のクエリにも当てはまります。最初の演習なら、リストに3件の注文があれば足ります。本番では、オペレーターがどの店舗を選べるかはアクセス制御の問題です。<a href="#agent-order-example">ローカルの例</a>では、両方の店舗を扱えることにしています。<a href="#agent-acceptance-evidence">記録が変わらないことを確かめる</a></p>
 <div class="admonition analogy">
-<p class="admonition-title">Everyday analogy</p>
-<p>When you order a wardrobe, you specify that a long coat must fit under the rail. The carpenter chooses how to mount the rail. Similarly, specify whose order status the operator will receive and leave the storage design to the developer.</p>
+<p class="admonition-title">身近なたとえ</p>
+<p>洋服だんすを注文するときは「丈の長いコートがハンガーパイプの下に収まること」と伝えます。パイプをどう取り付けるかは家具職人が決めます。同じように、オペレーターが誰の注文のステータスを受け取るのかを仕様で決め、保存の設計は開発者に任せます。</p>
 </div>
-<h2 id="agent-spec-to-change">From specification to change</h2>
+<h2 id="agent-spec-to-change">仕様から変更へ</h2>
 <ol>
-<li>Choose one functional increment, a small result the user can already verify. Follow a request from the operator’s command through to the status. Add the same number at the other store. This second example exposes a defect that the first example misses.</li>
-<li>Write down who supplies the store code, which function looks up the order, and how the caller handles a miss. These three questions help you see whether everyone understands the interface.</li>
-<li>Tie each rule to something you can observe. Read the status in the response. To check a miss, use a number known to exist only at the neighboring store. Write down expected results before running the checks.</li>
-<li>If a test expects an automatic search in the neighboring store, revisit the agreement with support. If the owner changed the rule, update the specification, example, and check together. If the rule still stands, correct whichever test or line of code contradicts it.</li>
+<li>機能の増分を1つ選びます。ユーザーがすでに確かめられる、小さな結果です。オペレーターのコマンドからステータスまで、1つのリクエストをたどります。そのうえで、もう一方の店舗に同じ番号を足します。この2つ目の例は、1つ目の例では見逃す欠陥を浮かび上がらせます。</li>
+<li>店舗コードを誰が渡すのか、どの関数が注文を探すのか、見つからなかったとき呼び出し側がどう扱うのかを書き出します。この3つの問いで、全員がインターフェースを同じように理解しているかがわかります。</li>
+<li>ルールを1つずつ、観察できるものに結びつけます。ステータスはレスポンスで読み取ります。見つからない場合を確かめるには、隣の店舗にしかないとわかっている番号を使います。チェックを走らせる前に、期待する結果を書いておきます。</li>
+<li>隣の店舗まで自動で探すことを期待するテストがあったら、サポートとの取り決めに立ち返ります。持ち主がルールを変えたのなら、仕様・例・チェックをまとめて更新します。ルールが変わっていないなら、それに反するテストかコードの行を直します。</li>
 </ol>
-<p>When a rule permits two outcomes, keep the example under open questions in <code>md_specs/order-status.md</code> and ask the data owner to decide. For example, <code>a-17</code> and <code>A-17</code> at the same store produce the same normalized key. Until the owner decides how to handle duplicates, neither row is a reliable reference.</p>
-<h2 id="agent-research-plan">When to ask for a plan before the first edit</h2>
-<p>After <a href="#agent-session-warmup">project orientation</a>, you have a specific assignment. A customer gives a tracking number, but the operator can only search by order number. You agree that the operator must be able to find the order by its tracking number at the selected store. Older orders without shipments must still be searchable by order number. Which code needs to change?</p>
-<p>Ask the agent to investigate before editing.</p>
+<p>1つのルールから2通りの結果があり得るときは、その例を <code>md_specs/order-status.md</code> の「未決事項」に残し、データの持ち主に決めてもらいます。たとえば同じ店舗の <code>a-17</code> と <code>A-17</code> は、正規化すると同じキーになります。重複をどう扱うかを持ち主が決めるまで、どちらの行も信頼できる基準にはなりません。</p>
+<h2 id="agent-research-plan">最初の編集の前に計画を求めるとき</h2>
+<p><a href="#agent-session-warmup">プロジェクトの把握</a>が済んで、具体的な課題が来ました。お客さまは追跡番号を伝えてきますが、オペレーターは注文番号でしか検索できません。選んだ店舗で、追跡番号から注文を見つけられるようにすることで合意しました。発送前の古い注文も、これまでどおり注文番号で探せなければなりません。どのコードを変える必要があるでしょうか？</p>
+<p>編集の前に調べるよう、エージェントに頼みます。</p>
 <blockquote>
-<p>Trace where the tracking number is stored and how the form calls the lookup. Show the existing interfaces, propose the smallest change, and tell me how you would check both searches. Return the plan as Markdown in the chat and leave the working files as they are.</p>
+<p>追跡番号がどこに保存されているか、フォームが検索をどう呼んでいるかを追ってください。既存のインターフェースを示し、いちばん小さな変更を提案し、2通りの検索をどう確かめるかを教えてください。計画は Markdown でチャットに返し、作業中のファイルはそのままにしておいてください。</p>
 </blockquote>
-<p>Suppose the first plan proposes adding a field to the import. When you review the shipping client together, you find an existing call that takes a store and tracking number and returns the order number. You can drop the import change from the plan.</p>
-<p>Walk through the revised plan. The form sends the type of number entered. For a tracking number, the service obtains the order number and runs the existing lookup in the same store. Once agreed, save the plan and acceptance criteria for this feature in <code>md_specs/tracking-lookup.md</code>. Include checks for both ways of finding an order. Look up a known shipment, then use an order number to find an older order. If it is unclear whether the shipping service scopes its response to the selected store, record that question and verify the contract before implementation. For a local fix whose cause you have already reproduced, the <a href="#agent-first-run">shorter loop</a> is enough. <a href="https://developers.openai.com/cookbook/articles/codex_exec_plans" rel="noopener noreferrer" target="_blank">An example execution plan in the OpenAI Cookbook</a></p>
-<p>Next, <a href="#agent-harness">prepare the agent’s working environment</a>.</p>
+<p>最初の計画では、取り込み処理にフィールドを足すことになっていたとします。配送クライアントを一緒に見てみると、店舗と追跡番号を受け取って注文番号を返す既存の呼び出しが見つかりました。計画から取り込みの変更は外せます。</p>
+<p>見直した計画を順にたどります。フォームは、入力された番号の種類を送ります。追跡番号なら、サービスが注文番号を取得し、同じ店舗で既存の検索を実行します。合意したら、この機能の計画と受け入れ条件を <code>md_specs/tracking-lookup.md</code> に保存します。注文を見つける2つの方法の両方についてチェックを入れておきます。わかっている発送で検索し、次に注文番号で古い注文を探します。配送サービスのレスポンスが選んだ店舗に限られているかがはっきりしないなら、その問いを書き残し、実装の前に契約を確かめます。原因をすでに再現できている局所的な修正なら、<a href="#agent-first-run">短いループ</a>で十分です。<a href="https://developers.openai.com/cookbook/articles/codex_exec_plans" rel="noopener noreferrer" target="_blank">OpenAI Cookbook の実行計画の例</a></p>
+<p>次は、<a href="#agent-harness">エージェントの作業環境を整えます</a>。</p>
 <nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#agent-methods"><span>← 前へ</span>Where to start on a task</a><a class="chapter-next" href="#agent-harness"><span>次へ →</span>What an agent needs in its working directory</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/06-project-harness.md" data-track="core">
@@ -6439,15 +6442,15 @@ Which files and recorded results support your account? Note any discrepancies yo
 <p>Run each task several times with the old and new <code>AGENTS.md</code>. Start each attempt in a fresh session with its own copy of the starting revision. Keep the model, permissions, tools, and limits the same. You can compare two versions of a skill this way too. If you change the client and model along with the rule, the result applies to the whole configuration. To isolate the rule, repeat the comparison with the same client and model.</p>
 <p>Save the comparison as a Markdown run log, for example <code>md_protocols/20261210T140000Z-harness-eval-codex.md</code>. For each task, record how many attempts passed acceptance out of the total, how often you had to intervene, and the cost of all attempts, including failures. If lookup fixes become more reliable but a help edit now triggers unnecessary runs, narrow the wording of the rule. Repeat the comparison on a task you didn’t use to tune it. <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents" rel="noopener noreferrer" target="_blank">Evaluating agent workflows</a></p>
 <p>Continue to the <a href="#agent-script-parity">automated lookup check</a>, then <a href="#agent-harness-growth">turn the agent’s scripts into reusable checks</a>. If your agent needs an external service, see <a href="#agent-tool-identity">the operator’s permissions</a>.</p>
-<nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#agent-spec"><span>← 前へ</span>Spec-driven development</a><a class="chapter-next" href="#agent-script-workshop"><span>次へ →</span>Turning a manual check into a test</a></nav>
+<nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#agent-spec"><span>← 前へ</span>仕様駆動開発</a><a class="chapter-next" href="#agent-script-workshop"><span>次へ →</span>手での確認をテストにする</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/07-consolidating-scripts.md" data-track="core">
-<h1 id="agent-script-workshop">Turning a manual check into a test</h1>
+<h1 id="agent-script-workshop">手での確認をテストにする</h1>
 <p class="document-path">第4部 · 基本コース</p>
-<p><strong>Before you start.</strong> In your terminal, switch to the directory containing the working <code>orders.py</code>. Python 3 includes <code>unittest</code>. You only need <code>sh</code> for the <a href="#agent-script-inventory">comparison with legacy scripts</a>.</p>
-<p>You checked A-17 in both stores. After the next edit, you or an agent in a fresh session will need the same commands and expected statuses. Turn them into a check you can run from the project root.</p>
-<h2 id="agent-script-parity">Four cases in one file</h2>
-<p>Save the <code>test_orders.py</code> below next to the working <a href="#agent-order-example">orders.py</a> and run <code>python3 -m unittest -v test_orders</code> in that directory. Each test runs the operator’s actual command. All four use <code>check_lookup</code> to check the result, supplying their own store, number, and expectations. An exit code of 1 from <code>orders.py</code> is expected for a missing order. If the program returns that code and prints “Order not found,” the test passes.</p>
+<p><strong>始める前に。</strong> ターミナルで、動く <code>orders.py</code> のあるディレクトリに移動します。<code>unittest</code> は Python 3 に含まれています。<code>sh</code> が必要なのは<a href="#agent-script-inventory">既存スクリプトとの比較</a>のときだけです。</p>
+<p>あなたは両方の店舗で A-17 を確かめました。次の編集のあと、あなたか、新しいセッションのエージェントが、同じコマンドと期待するステータスを必要とします。それを、プロジェクトのルートから実行できるチェックにしましょう。</p>
+<h2 id="agent-script-parity">4つのケースを1つのファイルに</h2>
+<p>次の <code>test_orders.py</code> を、動く <a href="#agent-order-example">orders.py</a> と同じ場所に保存し、そのディレクトリで <code>python3 -m unittest -v test_orders</code> を実行します。どのテストも、オペレーターが実際に使うコマンドを実行します。4つとも <code>check_lookup</code> で結果を確かめ、店舗・番号・期待する結果はそれぞれが渡します。注文が見つからないとき <code>orders.py</code> が終了コード 1 を返すのは想定どおりです。そのコードを返して「Order not found」と表示すれば、テストは通ります。</p>
 <pre><code class="language-python">from pathlib import Path
 import subprocess
 import sys
@@ -6477,27 +6480,27 @@ class OrderLookupTests(unittest.TestCase):
     def test_missing_in_selected_store(self):
         self.check_lookup(&quot;passage&quot;, &quot;B-04&quot;, &quot;Order not found&quot;, 1)
 </code></pre>
-<p>All four tests pass on the working version. Two fail with the original bug: Passage gets the other store’s status for A-17, and B-04 is found outside the selected store. In the next chapter, <a href="#agent-harness-growth">make these checks part of the project harness</a>.</p>
+<p>動く版では4つのテストがすべて通ります。元のバグがあると2つが失敗します。Passage の A-17 にもう一方の店舗のステータスが返り、B-04 が選んだ店舗の外で見つかってしまうからです。次の章では、<a href="#agent-harness-growth">これらのチェックをプロジェクトの作業環境に組み込みます</a>。</p>
 <div class="admonition analogy">
-<p class="admonition-title">Everyday analogy</p>
-<p>After replacing a hotel lock, try two key cards. The guest’s card should open the door, and the neighboring guest’s card should leave it locked. Trying only the first card would miss a lock that opens for everyone. In the lookup tests, B-04 must be found in Depot and produce “Order not found” in Passage.</p>
+<p class="admonition-title">身近なたとえ</p>
+<p>ホテルの錠前を交換したら、カードキーを2枚試します。泊まっているお客さまのカードでは扉が開き、隣の部屋のお客さまのカードでは閉まったままでなければなりません。1枚目しか試さなければ、誰のカードでも開く錠前を見逃します。検索のテストでも、B-04 は Depot では見つかり、Passage では「Order not found」にならなければなりません。</p>
 </div>
-<h2 id="agent-script-inventory">If the project already has one-off scripts</h2>
-<p>This example uses a POSIX <code>sh</code> shell. Suppose support wrote separate checks for Depot and Passage over the past month. Compare them with the first two tests above.</p>
-<p>Here are the two scripts from the working directory. Save them next to <code>orders.py</code>. The first, <code>check-depot.sh</code>, checks a number entered in lowercase with spaces around it.</p>
+<h2 id="agent-script-inventory">プロジェクトに使い捨てのスクリプトがすでにあるとき</h2>
+<p>この例では POSIX の <code>sh</code> シェルを使います。この1か月で、サポートが Depot と Passage 用に別々のチェックを書いていたとします。上の最初の2つのテストと比べてみましょう。</p>
+<p>作業ディレクトリにある2つのスクリプトです。<code>orders.py</code> と同じ場所に保存します。1つ目の <code>check-depot.sh</code> は、小文字で前後に空白を付けて入力した番号を確かめます。</p>
 <pre><code class="language-sh">#!/bin/sh
 status=$(python3 orders.py --store depot --number ' a-17 ') || exit 1
 [ &quot;$status&quot; = &quot;Ready for pickup&quot; ]
 </code></pre>
-<p>The second, <code>check-passage.sh</code>, checks the other store.</p>
+<p>2つ目の <code>check-passage.sh</code> は、もう一方の店舗を確かめます。</p>
 <pre><code class="language-sh">#!/bin/sh
 status=$(python3 orders.py --store passage --number 'A-17') || exit 1
 [ &quot;$status&quot; = &quot;Shipped&quot; ]
 </code></pre>
-<p>Run <code>sh check-depot.sh</code> and immediately check <code>echo $?</code>. Repeat for <code>check-passage.sh</code>. On the working version, both checks are silent and exit with code 0. If the lookup compares only the order number, the Depot check still passes and the Passage check returns 1.</p>
-<p>The old scripts exercise the same command with different data. In <code>test_orders.py</code>, <code>check_lookup</code> handles the shared invocation. Two separate tests preserve the original expectations. Two more cover whitespace in stored data and a miss at the selected store.</p>
-<p><strong>Checking for extra spaces.</strong> The <code>$(...)</code> substitution in <code>sh</code> removes trailing newlines and preserves spaces. For this output, Python’s <code>rstrip("\n")</code> does the same. In a copy of <code>orders.py</code>, replace <code>print(status)</code> with <code>print("  " + status + "  ")</code>. The Depot script exits with 1 and three status checks fail in the combined suite. Using <code>strip()</code> would hide the defect. Return to the working version for the next steps.</p>
-<p>Before replacing the scripts, run the old and new checks against the same data, including a version with a known defect. If an old script exercised a real service, keep that integration check as well. Switch CI and other callers to the common command after comparing the results.</p>
+<p><code>sh check-depot.sh</code> を実行し、すぐに <code>echo $?</code> で確かめます。<code>check-passage.sh</code> でも同じことをします。動く版では、どちらのチェックも何も表示せず、終了コード 0 で終わります。検索が注文番号しか比べていない場合、Depot のチェックは通ったままですが、Passage のチェックは 1 を返します。</p>
+<p>古いスクリプトは、同じコマンドを別のデータで試しています。<code>test_orders.py</code> では、共通の呼び出しを <code>check_lookup</code> が引き受けます。2つのテストが元の期待値をそのまま残し、さらに2つが、保存データの空白と、選んだ店舗で見つからない場合を確かめます。</p>
+<p><strong>余分な空白を確かめる。</strong> <code>sh</code> の <code>$(...)</code> による置き換えは、末尾の改行を取り除き、空白は残します。この出力については、Python の <code>rstrip("\n")</code> も同じ動きをします。<code>orders.py</code> のコピーで <code>print(status)</code> を <code>print("  " + status + "  ")</code> に置き換えてみてください。Depot のスクリプトは 1 で終わり、まとめたテストではステータスのチェックが3つ失敗します。<code>strip()</code> を使っていたら、この欠陥は隠れていたでしょう。次に進む前に、動く版に戻しておきます。</p>
+<p>スクリプトを置き換える前に、既知の欠陥を入れた版も含め、古いチェックと新しいチェックを同じデータで走らせます。古いスクリプトが実際のサービスを相手にしていたなら、その結合チェックも残しておきます。結果を比べ終えてから、CI やほかの呼び出し元を共通のコマンドに切り替えます。</p>
 <nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#agent-harness"><span>← 前へ</span>What an agent needs in its working directory</a><a class="chapter-next" href="#agent-harness-growth"><span>次へ →</span>Growing a project harness from an agent’s one-off scripts</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/growing-the-harness.md" data-track="core">
@@ -6596,7 +6599,7 @@ logs/42/passage/
 <p>Compare <a href="#agent-workflow-eval">the same tasks in fresh sessions</a>. Add up the input and output tokens across all calls through acceptance, including retries and tool results sent to the model. Check that the suite still catches known defects.</p>
 <p>Suppose building the shared operations took 2,400 tokens. Each task took 1,400 tokens with a one-off script and takes 600 with the reusable scenario. The totals break even after three tasks. For four tasks, one-off scripts use 4 × 1,400 = 5,600 tokens. The reusable scenario takes 2,400 + 4 × 600 = 4,800 including setup, a saving of 800 tokens. These are illustrative figures. For your project, include maintenance in the <a href="#agent-context-cost">total</a>, such as updating the actions when a form changes.</p>
 <p>Now <a href="#agent-acceptance">check whether four tests are enough for acceptance</a>.</p>
-<nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#agent-script-workshop"><span>← 前へ</span>Turning a manual check into a test</a><a class="chapter-next" href="#agent-acceptance"><span>次へ →</span>変更をユーザーの目線で確かめる</a></nav>
+<nav class="chapter-nav" aria-label="章のナビゲーション"><a class="chapter-previous" href="#agent-script-workshop"><span>← 前へ</span>手での確認をテストにする</a><a class="chapter-next" href="#agent-acceptance"><span>次へ →</span>変更をユーザーの目線で確かめる</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/09-acceptance.md" data-track="core">
 <h1 id="agent-acceptance">変更をユーザーの目線で確かめる</h1>
