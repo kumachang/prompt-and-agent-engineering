@@ -48,7 +48,7 @@
     - [`stop` 停止シーケンス](#-_1){.ctrl}
     - [`stop` max_tokens / n_predict](#36-token-limit-rate-limit){.ctrl}
 
-文法は、選ばれたトークンが許されているかを確かめ、必要ならサンプリングのやり直しに加わります。確率を必要とする段階ではソフトマックスを使います。[順番が効いてくる例](#12-sampler-chain)
+文法は、選ばれたトークンが許されているかを確かめ、必要ならサンプリングのやり直しに加わります。確率を必要とする段階ではソフトマックスを使います。[順番で結果が変わる例](#12-sampler-chain)
 
 ### パラメーターどうしの関係 {#decoding-interactions}
 
@@ -56,10 +56,10 @@
 
 |  | [温度](#21-temperature){.term-link} | [Top-K](#22-top-k){.term-link} | [Top-P](#23-top-p-nucleus-sampling){.term-link} | [Min-P](#24-min-p){.term-link} | [文法](#4-grammar-gbnf){.term-link} | [Rep.Pen](#51-repeat-penalty){.term-link} | [Mirostat](#72-mirostat){.term-link} |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **[温度](#21-temperature){.term-link}** | — {.rel-cell-neutral} | T > 0 なら順位は保たれる {.rel-cell-neutral} | 順番が効く {.rel-cell-conflict} | 順番が効く {.rel-cell-conflict} | T = 0 でよい {.rel-cell-synergy} | ペナルティでスコアが変わる {.rel-cell-neutral} | T の後に Mirostat {.rel-cell-neutral} |
+| **[温度](#21-temperature){.term-link}** | — {.rel-cell-neutral} | T > 0 なら順位は保たれる {.rel-cell-neutral} | 順番で結果が変わる {.rel-cell-conflict} | 順番で結果が変わる {.rel-cell-conflict} | T = 0 でよい {.rel-cell-synergy} | ペナルティでスコアが変わる {.rel-cell-neutral} | T の後に Mirostat {.rel-cell-neutral} |
 | **[Top-K](#22-top-k){.term-link}** | T > 0 なら順位は保たれる {.rel-cell-neutral} | — {.rel-cell-neutral} | 2重の足切り {.rel-cell-conflict} | 2重の足切り {.rel-cell-conflict} | k = 1 でよい {.rel-cell-synergy} | ペナルティで首位が変わりうる {.rel-cell-neutral} | Top-K は使われない {.rel-cell-neutral} |
-| **[Top-P](#23-top-p-nucleus-sampling){.term-link}** | 順番が効く {.rel-cell-conflict} | 2重の足切り {.rel-cell-conflict} | — {.rel-cell-neutral} | 2重の足切り {.rel-cell-conflict} | 両立する {.rel-cell-synergy} | 確率の合計が変わる {.rel-cell-neutral} | Top-P は使われない {.rel-cell-neutral} |
-| **[Min-P](#24-min-p){.term-link}** | 順番が効く {.rel-cell-conflict} | 2重の足切り {.rel-cell-conflict} | 2重の足切り {.rel-cell-conflict} | — {.rel-cell-neutral} | 両立する {.rel-cell-synergy} | 足切りが変わる {.rel-cell-neutral} | Min-P は使われない {.rel-cell-neutral} |
+| **[Top-P](#23-top-p-nucleus-sampling){.term-link}** | 順番で結果が変わる {.rel-cell-conflict} | 2重の足切り {.rel-cell-conflict} | — {.rel-cell-neutral} | 2重の足切り {.rel-cell-conflict} | 両立する {.rel-cell-synergy} | 確率の合計が変わる {.rel-cell-neutral} | Top-P は使われない {.rel-cell-neutral} |
+| **[Min-P](#24-min-p){.term-link}** | 順番で結果が変わる {.rel-cell-conflict} | 2重の足切り {.rel-cell-conflict} | 2重の足切り {.rel-cell-conflict} | — {.rel-cell-neutral} | 両立する {.rel-cell-synergy} | 足切りが変わる {.rel-cell-neutral} | Min-P は使われない {.rel-cell-neutral} |
 | **[文法](#4-grammar-gbnf){.term-link}** | T = 0 でよい {.rel-cell-synergy} | k = 1 でよい {.rel-cell-synergy} | 両立する {.rel-cell-synergy} | 両立する {.rel-cell-synergy} | — {.rel-cell-neutral} | 有効な候補から選ぶ {.rel-cell-neutral} | 両立する {.rel-cell-synergy} |
 | **[Repeat Penalty](#51-repeat-penalty){.term-link}** | ペナルティでスコアが変わる {.rel-cell-neutral} | ペナルティで首位が変わりうる {.rel-cell-neutral} | 確率の合計が変わる {.rel-cell-neutral} | 足切りが変わる {.rel-cell-neutral} | 有効な候補から選ぶ {.rel-cell-neutral} | — {.rel-cell-neutral} | ペナルティは使われない {.rel-cell-neutral} |
 | **[Mirostat](#72-mirostat){.term-link}** | T の後に Mirostat {.rel-cell-neutral} | Top-K は使われない {.rel-cell-neutral} | Top-P は使われない {.rel-cell-neutral} | Min-P は使われない {.rel-cell-neutral} | 両立する {.rel-cell-synergy} | ペナルティは使われない {.rel-cell-neutral} | — {.rel-cell-neutral} |

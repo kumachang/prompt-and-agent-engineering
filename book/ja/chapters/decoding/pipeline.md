@@ -2,7 +2,7 @@
 
 ## 1.1 生成のパイプライン {#11}
 
-各ステップで、モデルは候補のトークンごとのスコアである **[ロジット](#logits){.term-link}** を返します。生成中に効いてくる操作は3つです。
+各ステップで、モデルは候補のトークンごとのスコアである **[ロジット](#logits){.term-link}** を返します。生成中に結果を左右する操作は3つです。
 
 1. バイアスと、繰り返しペナルティのような設定済みのスコア変換を適用する。
 2. [文法](#4-grammar-gbnf)が有効なら、すでに生成した書き出しと矛盾しないトークンだけを許す。
@@ -10,7 +10,7 @@
 
 **マスクの例。** ある位置で、文法が数字だけを許すとします。マスクは正しくない続きを除外し、デコーダーは残ったトークンの中から選びます。確率が必要な段階ではソフトマックスを使います。
 
-**発展。** llama.cpp の共通サンプラーは、先に選んだ1つのトークンだけを確かめることもできます。文法がそれを拒否すると、サンプラーはスコアを元に戻し、全体にマスクをかけて選び直します。[選択と再サンプリングの実装](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/sampling.cpp)
+**発展。** llama.cpp の共通サンプラーは、先に選んだ1つのトークンだけを確かめることもできます。文法がそのトークンを拒否すると、サンプラーはスコアを元に戻し、全体にマスクをかけて選び直します。[選択と再サンプリングの実装](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/sampling.cpp)
 
 ```text
 logits → ordinary filter chain and selection ─┐
@@ -29,7 +29,7 @@ logits → ordinary filter chain and selection ─┐
 penalties → dry → top_n_sigma → top_k → typ_p → top_p → min_p → xtc → temperature
 ```
 
-[Top-N-Sigma](#top-n-sigma) はロジットのばらつきを使います。`typ_p` は典型サンプリング（typical sampling）を表します。既定の設定では効果のない段階もあります。たとえば倍率が0の DRY です。アプリケーションは順番を変えられますし、モデルの設定が値を上書きすることもあります。Mirostat は別の経路を使います。[既定の順番と値](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/common.h#L235-L284)
+[Top-N-Sigma](#top-n-sigma) はロジットのばらつきを使います。`typ_p` は典型サンプリング（typical sampling）を表します。既定の設定では効果のない段階もあります。たとえば倍率が0の DRY です。アプリケーションは順番を変えられますし、モデルの設定が値を上書きすることもあります。Mirostat は別の分岐を使います。[既定の順番と値](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/common.h#L235-L284)
 
 **なぜ順番が大事なのでしょうか？** 正の温度 T で割っても順位は変わりません。ほかの条件が同じなら、[top-K](#22-top-k) は同じ候補を残します。[Top-P](#23-top-p-nucleus-sampling) は累積確率に依存します。候補を除いたあと、残った確率は合計が1になるように正規化されます。
 
