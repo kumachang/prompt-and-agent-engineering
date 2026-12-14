@@ -1,590 +1,2364 @@
 {
   "session-transfer": {
-    "options": ["Wait for the background operation to finish or stop it before handing over write access","Transfer a snapshot of the working copy with local changes, new files and the journal","Send only the branch name and expect new files to appear in a clean checkout","Give the second agent write access to the same files while the first is finishing","Mark unsaved changes as complete based on the previous agent's last message"],
+    "options": [
+      "書き込み権限を渡す前に、バックグラウンドの操作が終わるのを待つか、止める",
+      "ローカルの変更、新しいファイル、ジャーナルを含む作業コピーのスナップショットを渡す",
+      "ブランチ名だけを送り、クリーンなチェックアウトに新しいファイルが現れると期待する",
+      "1つ目のエージェントが終わりかけている間に、2つ目のエージェントにも同じファイルへの書き込み権限を与える",
+      "前のエージェントの最後のメッセージをもとに、保存されていない変更を完了扱いにする"
+    ],
     "questions": [
-      {"prompt":"The client stopped responding, but a program it launched is still editing files. What should happen before another agent takes over?","answers":[0],"explanation":"A launched process may keep writing after disconnection. Prevent overlapping edits before handoff.","options":["Wait for the writer to finish or stop it","Immediately copy the files and session log","Hand over the latest commit without local edits","Start a parallel edit of the same files","Trust the last message that the edits were saved"],"revision":2},
-      {"prompt":"The replacement agent starts in a separate environment. The required tests and journal exist only as new uncommitted files. What should be handed over?","answers":[1],"explanation":"A branch names committed history. Transfer local edits and new files in the snapshot."}
+      {
+        "prompt": "クライアントは応答しなくなりましたが、それが起動したプログラムはまだファイルを編集しています。別のエージェントが引き継ぐ前に何をすべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "起動されたプロセスは、接続が切れたあとも書き込みを続けることがあります。引き継ぐ前に、編集が重ならないようにします。",
+        "options": [
+          "書き込み中のものが終わるのを待つか、止める",
+          "すぐにファイルとセッションログをコピーする",
+          "ローカルの編集を含まない最新のコミットを渡す",
+          "同じファイルの編集を並行して始める",
+          "編集を保存したという最後のメッセージを信じる"
+        ],
+        "revision": 2
+      },
+      {
+        "prompt": "交代のエージェントは別の環境で始めます。必要なテストとジャーナルは、コミットされていない新しいファイルとしてしか存在しません。何を渡すべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "ブランチ名が指すのはコミット済みの履歴です。ローカルの編集と新しいファイルはスナップショットで渡します。"
+      }
     ]
   },
   "agent-cost-accounting": {
-    "options": ["3 × (1,900 + 300) = 6,600 tokens","1,900 + 3 × 300 = 2,800 tokens","3 × 300 = 900 tokens","1,900 + 300 = 2,200 tokens","3 × 1,900 = 5,700 tokens"],
+    "options": [
+      "3 × (1,900 + 300) = 6,600 トークン",
+      "1,900 + 3 × 300 = 2,800 トークン",
+      "3 × 300 = 900 トークン",
+      "1,900 + 300 = 2,200 トークン",
+      "3 × 1,900 = 5,700 トークン"
+    ],
     "questions": [
-      {"prompt":"Three agent calls each used 1,900 input and 300 output tokens. What was the total token volume up to acceptance?","answers":[0],"explanation":"One call uses 1,900 + 300 = 2,200 tokens. Three such calls use 6,600."}
+      {
+        "prompt": "エージェントを3回呼び出し、それぞれ入力に1,900トークン、出力に300トークンを使いました。受け入れまでのトークン量の合計はいくつですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "1回の呼び出しで 1,900 + 300 = 2,200 トークンです。それを3回で 6,600 です。"
+      }
     ]
   },
   "cached-window": {
-    "options": ["Count in context at the cached rate","Omit from context at the cached rate","Count in context at the output rate","Exclude from both context and cost"],
+    "options": [
+      "コンテキストに数え、キャッシュの料金で計算する",
+      "コンテキストからは除き、キャッシュの料金で計算する",
+      "コンテキストに数え、出力の料金で計算する",
+      "コンテキストからもコストからも除く"
+    ],
     "questions": [
-      {"prompt":"On the next agent call a long prefix hits the cache. How should it be treated when budgeting for context space and cost?","answers":[0],"explanation":"Caching changes repeated computation and possibly price. The prefix still occupies context positions.","revision":2}
+      {
+        "prompt": "次のエージェント呼び出しで、長い接頭辞がキャッシュにヒットします。コンテキストの空きとコストの見積もりでは、それをどう扱うべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "キャッシュで変わるのは、繰り返される計算と、場合によっては料金です。接頭辞はやはりコンテキストの位置を占めます。",
+        "revision": 2
+      }
     ]
   },
   "skill-verification": {
-    "options": ["Compare against a trusted hash","Use the checksum from the same archive","Match file names and dates","Check the downloaded file size alone"],
+    "options": [
+      "信頼できるハッシュと比べる",
+      "同じアーカイブにあるチェックサムを使う",
+      "ファイル名と日付を照合する",
+      "ダウンロードしたファイルのサイズだけを確かめる"
+    ],
     "questions": [
-      {"prompt":"A checksum arrived with the new skill copy. How can you verify that it matches the intended version?","answers":[0],"explanation":"A file and its accompanying checksum can change together. Use an independent trusted reference.","revision":2},
-      {"prompt":"You have read the script in the new version of an order-check skill. How should you exercise it and preserve the result for the next engineer?","answers":[1,2],"explanation":"Fixtures let you compare stores without production keys. The log links outcomes to the version.","options":["Read only the skill description","Use sample orders without production keys","Log the revision and results from both stores","Keep only feedback from the previous release"],"revision":2}
+      {
+        "prompt": "新しいスキルのコピーと一緒にチェックサムが届きました。それが意図したバージョンと一致することは、どう確かめますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ファイルと付属のチェックサムは一緒に書き換えられることがあります。独立した信頼できる参照を使います。",
+        "revision": 2
+      },
+      {
+        "prompt": "注文確認スキルの新しいバージョンにあるスクリプトを読みました。それをどう試し、次のエンジニアのために結果をどう残すべきですか？",
+        "answers": [
+          1,
+          2
+        ],
+        "explanation": "フィクスチャがあれば、本番のキーなしで店舗を比べられます。ログは結果とバージョンを結びつけます。",
+        "options": [
+          "スキルの説明だけを読む",
+          "本番のキーなしでサンプルの注文を使う",
+          "リビジョンと両方の店舗の結果をログに残す",
+          "前のリリースへのフィードバックだけを残す"
+        ],
+        "revision": 2
+      }
     ]
   },
   "recovery-boundaries": {
-    "options": ["Report that the local journal contains no record of the original operation","Leave the outcome pending reconciliation with the service","Look up the current order status with the operator's permissions","Create another ticket with a new key to obtain a receipt","Report the stored ticket number as the current status of the order"],
+    "options": [
+      "元の操作の記録がローカルのジャーナルにないことを報告する",
+      "サービスとの突き合わせを待つ保留状態にしておく",
+      "オペレーターの権限で注文の現在のステータスを調べる",
+      "受領を得るために、新しいキーで別のチケットを作る",
+      "保存してあるチケット番号を、注文の現在のステータスとして報告する"
+    ],
     "questions": [
-      {"prompt":"You run resume before send in a fresh empty directory. Which result accurately reflects the information available?","answers":[0],"explanation":"An empty directory has no saved key for reconciliation. The local log says nothing about service state.","options":["No operation in the local log","The service has yet to create the ticket","The service confirmed ticket creation","A log entry is awaiting reconciliation"],"revision":2},
-      {"prompt":"The reply to a ticket creation request was lost. The operation key survived, but reconciliation is unavailable. How should the creation outcome be recorded until connectivity returns?","answers":[1],"explanation":"An unavailable service confirms neither success nor failure. Keep the key for later reconciliation.","options":["Record a failure when the response times out","Keep the outcome pending a check by operation key","Confirm creation because the journal has a key","Mark creation successful if the order exists"],"revision":2},
-      {"prompt":"Yesterday the service confirmed ticket T17. Today the customer asks whether the order is ready for pickup right now. What should you do?","answers":[2],"explanation":"T17 confirms ticket creation. Retrieve the order’s current status separately."}
+      {
+        "prompt": "新しい空のディレクトリで、send の前に resume を実行します。手元にある情報を正しく表している結果はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "空のディレクトリには、突き合わせに使う保存済みのキーがありません。ローカルのログは、サービスの状態について何も示しません。",
+        "options": [
+          "ローカルのログに操作がない",
+          "サービスはまだチケットを作っていない",
+          "サービスがチケットの作成を確認した",
+          "ログの記録が突き合わせ待ちになっている"
+        ],
+        "revision": 2
+      },
+      {
+        "prompt": "チケット作成のリクエストへの返信が失われました。操作キーは残っていますが、突き合わせはできません。接続が戻るまで、作成の結果をどう記録すべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "使えないサービスは、成功も失敗も確かめてくれません。後で突き合わせられるように、キーを残しておきます。",
+        "options": [
+          "応答がタイムアウトしたら失敗と記録する",
+          "操作キーで確かめるまで結果を保留にしておく",
+          "ジャーナルにキーがあるので作成済みと確定する",
+          "注文が存在すれば作成成功とする"
+        ],
+        "revision": 2
+      },
+      {
+        "prompt": "昨日、サービスはチケット T17 を確認しました。今日、お客さまから、注文が今すぐ受け取れる状態かと尋ねられました。どうすべきですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "T17 が裏づけるのはチケットの作成です。注文の現在のステータスは別に取得します。"
+      }
     ]
   },
   "review-followup": {
-    "options": ["Revision, inputs, commands, setup","Session counts per reviewer","Patch sizes and comment dates","Verdicts without the inputs"],
+    "options": [
+      "リビジョン、入力、コマンド、セットアップ",
+      "レビュー担当ごとのセッション数",
+      "パッチのサイズとコメントの日付",
+      "入力のない判定結果"
+    ],
     "questions": [
-      {"prompt":"A reviewer reproduces the failure, but the same command passes for the implementer. What should they compare before editing code?","answers":[0],"explanation":"Different data, revisions and environments can explain different outcomes of the same command.","revision":2},
-      {"prompt":"Review reveals a missing scenario, and the participants disagree on whether this release promises it. How should the decision be made?","answers":[1],"explanation":"Agreed requirements define scope. Record the owner’s decision for later checks.","options":["Decide by the number of findings","Agree on scope with the owner and record it","Use current code as the acceptance criterion","Include it on one reviewer’s decision"],"revision":2},
-      {"prompt":"On the fixed revision the reviewer repeated the check. The original issue is gone and the other store still works. Where should the reviewer record this result to link it to the finding?","answers":[2],"explanation":"A separate report preserves the history. Links tie the recheck to the fix.","options":["In the specification replacing the acceptance criterion","In the implementer’s log replacing the original evidence","In md_reviews/ linking the finding and fix revision","In the current branch description without the original finding"],"revision":3}
+      {
+        "prompt": "レビュー担当は失敗を再現しましたが、実装担当では同じコマンドが通ります。コードを編集する前に、何を比べるべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "データ、リビジョン、環境が違えば、同じコマンドでも結果が違うことがあります。",
+        "revision": 2
+      },
+      {
+        "prompt": "レビューで抜けているシナリオが見つかり、今回のリリースでそれを約束しているかどうかで意見が分かれています。どう決めるべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "合意した要件が範囲を決めます。後の確認のために、オーナーの判断を記録します。",
+        "options": [
+          "指摘の数で決める",
+          "オーナーと範囲を合意し、記録する",
+          "今のコードを受け入れ条件にする",
+          "レビュー担当1人の判断で含める"
+        ],
+        "revision": 2
+      },
+      {
+        "prompt": "修正したリビジョンで、レビュー担当がチェックを繰り返しました。元の問題はなくなり、もう一方の店舗も引き続き動きます。この結果を指摘と結びつけるには、どこに記録すべきですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "別の報告にすれば履歴が残ります。リンクで再確認と修正を結びつけます。",
+        "options": [
+          "仕様書の中で、受け入れ条件を置き換える",
+          "実装担当のログの中で、元の証拠を置き換える",
+          "md_reviews/ に、指摘と修正リビジョンへのリンクを付けて",
+          "今のブランチの説明に、元の指摘なしで"
+        ],
+        "revision": 3
+      }
     ]
   },
   "removal-evidence": {
-    "options": ["Handler registry and job schedules","Consumers of the legacy format","Module line count","Total time of the last run"],
+    "options": [
+      "ハンドラーの登録先とジョブのスケジュール",
+      "古い形式を利用しているもの",
+      "モジュールの行数",
+      "前回の実行の合計時間"
+    ],
     "questions": [
-      {"prompt":"A search for an old import handler finds no calls by name. Which two investigations can reveal who still uses it?","answers":[0,1],"explanation":"A registry, scheduled job or external consumer may invoke code that a local name search misses.","revision":2},
-      {"prompt":"The handler's purpose is understood. Which check shows whether removing it changed supported behavior?","answers":[2],"explanation":"Compare the same user scenario before and after removal, making sure it exercises that path.","options":["Search for the name after deletion","Compare import counts in both versions","Compare one scenario on both versions","Compare build durations"],"revision":2}
+      {
+        "prompt": "古いインポート用ハンドラーを検索しても、名前で呼んでいる箇所が見つかりません。まだ誰が使っているかを明らかにできる調査はどの2つですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "登録先、スケジュールされたジョブ、外部の利用者は、ローカルでの名前検索では見つからない形でコードを呼び出すことがあります。",
+        "revision": 2
+      },
+      {
+        "prompt": "ハンドラーの目的はわかっています。それを消したことでサポート対象の振る舞いが変わったかどうかを示すのは、どの確認ですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "削除の前後で同じユーザーのシナリオを比べます。そのシナリオが実際にその経路を通ることを確かめておきます。",
+        "options": [
+          "削除後に名前を検索する",
+          "両方のバージョンでインポート数を比べる",
+          "両方のバージョンで1つのシナリオを比べる",
+          "ビルド時間を比べる"
+        ],
+        "revision": 2
+      }
     ]
   },
   "workflow-tradeoffs": {
-    "options": ["Rerun both lookup and help tasks","Measure only the lookup success rate","Average time across both task types","Repeat one successful help edit"],
+    "options": [
+      "検索とヘルプの両方のタスクを再実行する",
+      "検索の成功率だけを測る",
+      "両方の種類のタスクで時間を平均する",
+      "うまくいったヘルプの編集を1回繰り返す"
+    ],
     "questions": [
-      {"prompt":"A new rule helps fix searches on the first attempt but triggers unnecessary checks for help-text edits. What should the engineer try next?","answers":[0],"explanation":"Test both lookup and documentation tasks. This shows whether the benefit remains without excess work elsewhere.","revision":3},
-      {"revision":4,"prompt":"The first run used the old AGENTS.md. For the second run you changed the rule, agent client and model together. The second run passed acceptance sooner. What do these two runs establish?","options":["The change to AGENTS.md produced the gain","The new setup was faster in this run","The change of agent client saved the time","Switching language models produced the gain"],"answers":[1],"explanation":"To assess the rule, compare its versions on the same tasks with the same client and model. Repeat the runs to see the variation."},
-      {"prompt":"A new instruction required three attempts and human intervention, although the final attempt was cheap. What belongs in the cost report?","answers":[2],"explanation":"The last call omits two attempts and human work. Account for the full path to acceptance.","options":["Final call duration and cost","Average cost of successful attempts only","Three attempts and human help","First attempt duration and patch size"],"revision":3}
+      {
+        "prompt": "新しいルールで、検索の修正は1回目で成功しやすくなりましたが、ヘルプ文の編集では不要なチェックが走るようになりました。エンジニアは次に何を試すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "検索とドキュメントの両方のタスクを試します。そうすれば、ほかの所で余計な作業を増やさずに効果が残るかどうかがわかります。",
+        "revision": 3
+      },
+      {
+        "revision": 4,
+        "prompt": "1回目の実行では古い AGENTS.md を使いました。2回目では、ルール、エージェントクライアント、モデルをまとめて変えました。2回目のほうが早く受け入れに達しました。この2回の実行から何が言えますか？",
+        "options": [
+          "AGENTS.md の変更が改善をもたらした",
+          "この実行では新しい構成のほうが速かった",
+          "エージェントクライアントの変更が時間を節約した",
+          "言語モデルの切り替えが改善をもたらした"
+        ],
+        "answers": [
+          1
+        ],
+        "explanation": "ルールを評価するには、同じクライアントとモデルで、同じタスクに対してルールのバージョンを比べます。実行を繰り返して、ばらつきを確かめます。"
+      },
+      {
+        "prompt": "新しい指示では、3回の試行と人の介入が必要でした。ただし最後の試行は安く済みました。コストの報告には何を入れるべきですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "最後の呼び出しだけでは、2回の試行と人の作業が抜けます。受け入れまでの全行程を計上します。",
+        "options": [
+          "最後の呼び出しの時間とコスト",
+          "成功した試行だけの平均コスト",
+          "3回の試行と人の手助け",
+          "最初の試行の時間とパッチのサイズ"
+        ],
+        "revision": 3
+      }
     ]
   },
   "verifier-contract": {
-    "options": ["Clarify hyphen handling with the owner","Remove hyphens to match the hidden test","Drop the check without agreement","Adopt the latest output as the reference"],
+    "options": [
+      "ハイフンの扱いをオーナーに確認する",
+      "隠れたテストに合わせてハイフンを除く",
+      "合意なしにそのチェックを外す",
+      "最新の出力を参照として採用する"
+    ],
     "questions": [
-      {"prompt":"The spec covers trimming spaces only. A hidden test also requires removing hyphens from order numbers. What should happen first?","answers":[0],"explanation":"A hidden check cannot establish a new requirement. Resolve whether hyphens affect identity with the owner.","revision":2},
-      {"prompt":"Another agent change landed after acceptance, so the release will use a new commit. Which check now establishes readiness?","answers":[1],"explanation":"The edit changed the code. A clean checkout of the release revision excludes unrelated local files.","options":["Run the previous commit’s tests","Test a clean release revision checkout","Check the latest commit message","Test a local branch with earlier edits"],"revision":2}
+      {
+        "prompt": "仕様書が扱っているのは空白の除去だけです。隠れたテストは、注文番号からハイフンを除くことも求めています。最初に何をすべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "隠れたチェックで新しい要件を決めることはできません。ハイフンが注文の同一性に関わるかどうかを、オーナーと決めます。",
+        "revision": 2
+      },
+      {
+        "prompt": "受け入れのあとに別のエージェントの変更が入ったので、リリースには新しいコミットを使います。今、準備ができていることを示すのはどの確認ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "その編集でコードが変わりました。リリースのリビジョンをクリーンにチェックアウトすれば、関係のないローカルファイルは含まれません。",
+        "options": [
+          "前のコミットのテストを実行する",
+          "リリースのリビジョンのクリーンなチェックアウトをテストする",
+          "最新のコミットメッセージを確かめる",
+          "以前の編集が残ったローカルブランチをテストする"
+        ],
+        "revision": 2
+      }
     ]
   },
   "stores": {
-    "options": ["Depot — ready for pickup","Passage — shipped","Depot — shipped","Passage — ready for pickup"],
+    "options": [
+      "Depot — ready for pickup",
+      "Passage — shipped",
+      "Depot — shipped",
+      "Passage — ready for pickup"
+    ],
     "questions": [
-      {"prompt":"The records for A-17 say “Passage — shipped” and “Depot — ready for pickup”. Which result should the operator see after selecting Passage and entering A-17?","answers":[1],"explanation":"Two rows share the number. The selected Passage row says “Shipped.”","revision":2},
-      {"prompt":"Two stores each have an order A-17. The records say Depot’s is ready for pickup and Passage’s has shipped. Which two results should you see if you keep A-17 and switch stores?","answers":[0,1],"explanation":"With the number fixed, changing stores must select the other record and its own status.","revision":2}
+      {
+        "prompt": "A-17 の記録には「Passage — shipped」と「Depot — ready for pickup」とあります。Passage を選んで A-17 を入力したあと、オペレーターに見えるべき結果はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "2つの行が同じ番号を持っています。選んだ Passage の行は「Shipped」です。",
+        "revision": 2
+      },
+      {
+        "prompt": "2つの店舗にそれぞれ注文 A-17 があります。記録では、Depot の注文は受け取り可能、Passage の注文は発送済みです。A-17 のまま店舗を切り替えると、見えるべき2つの結果はどれですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "番号を固定したまま店舗を変えたら、もう一方の記録と、そのステータスが選ばれなければなりません。",
+        "revision": 2
+      }
     ]
   },
   "loop": {
-    "options": ["Repeat the Passage lookup and log its result","Compare the two A-17 records in the source table","Look up A-17 at Depot and check its record","Edit the filter and rerun the Passage lookup"],
+    "options": [
+      "Passage での検索を繰り返し、その結果をログに残す",
+      "元の表にある2つの A-17 の記録を比べる",
+      "Depot で A-17 を検索し、その記録を確かめる",
+      "フィルターを編集し、Passage での検索を再実行する"
+    ],
     "questions": [
-      {"revision":4,"prompt":"An operator entered A-17 in Passage and saw “Ready for pickup”. The Passage record says “Shipped”. Which first step shows whether you can reproduce the complaint before editing the code?","answers":[0],"explanation":"Reproduction needs the same store, number and lookup path, plus the actual result from the original version. You can then investigate the discrepancy."},
-      {"prompt":"You have reproduced the A-17 issue at Passage. The CLI showed “Shipped,” but the form showed “Ready for pickup.” Which two actions on that form request will help locate the discrepancy?","answers":[1,2],"explanation":"Record the observations in the session’s Markdown log in md_protocols/. If the form sent passage and the API returned “Shipped” but the screen showed “Ready for pickup,” inspect how the form handles the response. Reproducing the symptom alone does not capture those values.","options":["Repeat the CLI query in another environment","Match store, response and screen for one request","Record observed values at each boundary","Compare different orders across the two interfaces"],"revision":2}
+      {
+        "revision": 4,
+        "prompt": "オペレーターが Passage で A-17 を入力したところ、「Ready for pickup」と表示されました。Passage の記録は「Shipped」です。コードを編集する前に、苦情を再現できるかどうかを示す最初の一手はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "再現には、同じ店舗、番号、検索の経路と、元のバージョンでの実際の結果が必要です。そのうえで食い違いを調べられます。"
+      },
+      {
+        "prompt": "Passage で A-17 の問題を再現しました。CLI には「Shipped」と出ましたが、フォームには「Ready for pickup」と出ました。食い違いの場所を突き止めるのに役立つ、そのフォームのリクエストに対する2つの行動はどれですか？",
+        "answers": [
+          1,
+          2
+        ],
+        "explanation": "観察したことは、md_protocols/ にあるセッションの Markdown ログに記録します。フォームが passage を送り、API が「Shipped」を返したのに画面には「Ready for pickup」と出たなら、フォームが応答をどう扱っているかを調べます。症状を再現するだけでは、それらの値は記録されません。",
+        "options": [
+          "別の環境で CLI のクエリを繰り返す",
+          "1つのリクエストについて、店舗、応答、画面を突き合わせる",
+          "境界ごとに観察した値を記録する",
+          "2つのインターフェースで別々の注文を比べる"
+        ],
+        "revision": 2
+      }
     ]
   },
   "method": {
-    "options": ["Capture the failure in a regression test","Run a time-boxed investigation","Agree on the rule with the requirement owner","Extract a shared comparison function"],
+    "options": [
+      "失敗を回帰テストに取り込む",
+      "時間を区切った調査を行う",
+      "要件のオーナーとルールを合意する",
+      "共通の比較関数を切り出す"
+    ],
     "questions": [
-      {"prompt":"Nobody knows how an older register encodes an order number. Which first step reduces that uncertainty?","answers":[1],"explanation":"The unknown is technical. A short investigation of register samples can reveal the encoding.","revision":2},
-      {"prompt":"Support and warehouse disagree on whether 0017 and 17 identify the same order. Who or what resolves this?","answers":[2],"explanation":"Number equivalence is a business rule. Resolve it before a test commits to either interpretation.","revision":3,"options":["Capture the current lookup result in a test","Compare the two order table formats","Ask the owner to settle the rule","Extract the comparison into a shared function"]},
-      {"prompt":"A known input reliably gives the neighboring store's status and the expected value is agreed. How can you begin?","answers":[0],"explanation":"The failure reproduces and the expected status is known. Capture that gap in a failing test before editing.","revision":2}
+      {
+        "prompt": "古いレジが注文番号をどう符号化しているのか、誰も知りません。その不確かさを減らす最初の一手はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "わからないのは技術的なことです。レジのサンプルを短時間調べれば、符号化の方法がわかるかもしれません。",
+        "revision": 2
+      },
+      {
+        "prompt": "サポートと倉庫で、0017 と 17 が同じ注文を指すかどうかについて意見が分かれています。誰が、または何がこれを決めますか？",
+        "answers": [
+          2
+        ],
+        "explanation": "番号が等しいとみなすかどうかは業務上のルールです。テストでどちらかの解釈に決めてしまう前に、それを決めます。",
+        "revision": 3,
+        "options": [
+          "今の検索結果をテストに取り込む",
+          "2つの注文表の形式を比べる",
+          "オーナーにルールを決めてもらう",
+          "比較を共通の関数に切り出す"
+        ]
+      },
+      {
+        "prompt": "既知の入力で、隣の店舗のステータスが確実に出ます。期待する値は合意済みです。どう始めればよいですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "失敗は再現でき、期待するステータスもわかっています。編集の前に、その差を失敗するテストに取り込みます。",
+        "revision": 2
+      }
     ]
   },
   "spec": {
-    "options": ["Lookup rule and acceptance example","Suggested local variable name","Function length and indentation","Line number of the current condition"],
+    "options": [
+      "検索のルールと受け入れの例",
+      "ローカル変数名の提案",
+      "関数の長さとインデント",
+      "今の条件がある行番号"
+    ],
     "questions": [
-      {"prompt":"What should md_specs/order-status.md provide to both the implementer and the reviewer?","answers":[0],"explanation":"A checkable example ties a requirement to a specific input and expected outcome.","revision":2},
-      {"prompt":"Two stored rows collapse to one normalized key. What should settle the expected behavior before coding?","answers":[1],"explanation":"Several collision policies are possible. Record the owner’s decision on how to handle them.","options":["Current table row order","The owner’s collision policy","Existing test execution order","Frequency of each number in samples"],"revision":2}
+      {
+        "prompt": "md_specs/order-status.md は、実装担当とレビュー担当の両方に何を示すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "確かめられる例は、要件を特定の入力と期待する結果に結びつけます。",
+        "revision": 2
+      },
+      {
+        "prompt": "保存されている2行が、正規化すると1つのキーにまとまってしまいます。コードを書く前に、期待する振る舞いを決めるのは何ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "衝突の扱い方はいくつも考えられます。どう扱うかについてのオーナーの判断を記録します。",
+        "options": [
+          "今の表の行の順番",
+          "オーナーが決めた衝突時の方針",
+          "既存のテストの実行順",
+          "サンプル中の各番号の頻度"
+        ],
+        "revision": 2
+      }
     ]
   },
   "research": {
-    "options": ["Trace a call to its data source","Compare the two clients’ file names","Inspect only the form label","Count shipping handlers"],
+    "options": [
+      "呼び出しをデータの出どころまでたどる",
+      "2つのクライアントのファイル名を比べる",
+      "フォームのラベルだけを調べる",
+      "発送用ハンドラーの数を数える"
+    ],
     "questions": [
-      {"prompt":"A shipping client may already resolve tracking numbers. What should the read-only investigation do first?","answers":[0],"explanation":"Tracing an existing call to its data source can reveal tracking-number support without editing code.","revision":2},
-      {"prompt":"The engineer and agent have now agreed how to preserve old orders. Where should the implementation plan go?","answers":[1],"explanation":"Keeping the plan with the requirement preserves the agreement for implementer and reviewer.","options":["Keep the plan in this chat","Include the agreed plan in the specification","Log only the final step","Put the proposal in a closed defect report"],"revision":2}
+      {
+        "prompt": "発送用のクライアントは、すでに追跡番号を解決できるかもしれません。読み取りだけの調査では、まず何をすべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "既存の呼び出しをデータの出どころまでたどれば、コードを編集せずに追跡番号に対応しているかがわかります。",
+        "revision": 2
+      },
+      {
+        "prompt": "エンジニアとエージェントは、古い注文を残す方法について合意しました。実装計画はどこに置くべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "計画を要件と一緒に置けば、実装担当とレビュー担当のために合意が残ります。",
+        "options": [
+          "計画をこのチャットに残しておく",
+          "合意した計画を仕様書に入れる",
+          "最後のステップだけをログに残す",
+          "提案を閉じた不具合報告に書く"
+        ],
+        "revision": 2
+      }
     ]
   },
   "harness": {
-    "options": ["Local program and fixtures","Repeatable check command","Yesterday’s screenshot","Previous session summary"],
+    "options": [
+      "ローカルのプログラムとフィクスチャ",
+      "繰り返せる確認コマンド",
+      "昨日のスクリーンショット",
+      "前のセッションの要約"
+    ],
     "questions": [
-      {"prompt":"Which resources are enough to exercise the prototype lookup in the project harness?","answers":[0,1],"explanation":"Local code and fixtures supply a reproducible input. The command defines how to repeat the check.","revision":2},
-      {"prompt":"An engineer wants another client to repeat yesterday's verification. Which part of the harness captures how to run it?","answers":[1],"explanation":"A command and its working directory reproduce the run in a new session.","revision":2}
+      {
+        "prompt": "プロジェクトの作業環境で試作版の検索を試すのに十分なのは、どの材料ですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "ローカルのコードとフィクスチャが、再現できる入力を与えます。コマンドが、確認の繰り返し方を決めます。",
+        "revision": 2
+      },
+      {
+        "prompt": "エンジニアは、昨日の検証を別のクライアントにも繰り返させたいと考えています。作業環境のどの部分に、その実行方法が記録されていますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "コマンドとその作業ディレクトリがあれば、新しいセッションで実行を再現できます。",
+        "revision": 2
+      }
     ]
   },
   "permissions": {
-    "options": ["Read access to that store’s data","Store code in the proposed call","Successful sign-in to the operator account","Availability of the tool in the client"],
+    "options": [
+      "その店舗のデータの読み取り権限",
+      "提案された呼び出しにある店舗コード",
+      "オペレーターアカウントへのサインインの成功",
+      "クライアントでそのツールが使えること"
+    ],
     "questions": [
-      {"prompt":"A logged-in operator asks for another store's record. Which check decides whether it may be read?","answers":[0],"explanation":"Access to one store need not include another. The service checks the selected resource.","revision":3},
-      {"prompt":"The local exercise only needs fictional records. How should the agent's execution permissions be set?","answers":[1],"explanation":"Fictional orders need only local execution. Customer data access is unnecessary.","options":["Read access to all stores","Local execution with fixtures","Read-only production API access","Full operator account permissions"],"revision":2}
+      {
+        "prompt": "ログイン中のオペレーターが、別の店舗の記録を求めています。それを読んでよいかを決めるのはどの確認ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "1つの店舗へのアクセス権に、別の店舗が含まれるとは限りません。サービスは選ばれたリソースについて確かめます。",
+        "revision": 3
+      },
+      {
+        "prompt": "ローカルの演習に必要なのは架空の記録だけです。エージェントの実行権限はどう設定すべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "架空の注文なら、ローカルでの実行だけで足ります。顧客データへのアクセスは要りません。",
+        "options": [
+          "すべての店舗の読み取り権限",
+          "フィクスチャを使ったローカルでの実行",
+          "本番 API への読み取り専用アクセス",
+          "オペレーターアカウントの全権限"
+        ],
+        "revision": 2
+      }
     ]
   },
   "rules": {
-    "options": ["AGENTS.md","AGENT.md","S.MD","README.md"],
+    "options": [
+      "AGENTS.md",
+      "AGENT.md",
+      "S.MD",
+      "README.md"
+    ],
     "questions": [
-      {"prompt":"What is the standard project instruction file in the root of the tutorial project?","answers":[0],"explanation":"The root AGENTS.md holds standing project rules and verification commands.","revision":2},
-      {"prompt":"In the same directory, which recognized file takes precedence over ordinary AGENTS.md?","answers":[2],"explanation":"Within one directory a nonempty AGENTS.override.md takes precedence over AGENTS.md.","options":["AGENT.md","AGENTS.local.md","AGENTS.override.md","AGENTS.default.md"],"revision":2}
+      {
+        "prompt": "チュートリアルのプロジェクトのルートにある、標準のプロジェクト指示ファイルはどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ルートの AGENTS.md には、常に守るプロジェクトのルールと検証コマンドを書きます。",
+        "revision": 2
+      },
+      {
+        "prompt": "同じディレクトリで、通常の AGENTS.md より優先される認識済みのファイルはどれですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "1つのディレクトリの中では、空でない AGENTS.override.md が AGENTS.md より優先されます。",
+        "options": [
+          "AGENT.md",
+          "AGENTS.local.md",
+          "AGENTS.override.md",
+          "AGENTS.default.md"
+        ],
+        "revision": 2
+      }
     ]
   },
   "records": {
-    "options": ["md_specs/","md_protocols/","md_reviews/","docs/"],
+    "options": [
+      "md_specs/",
+      "md_protocols/",
+      "md_reviews/",
+      "docs/"
+    ],
     "questions": [
-      {"prompt":"Where does a timestamped Markdown account of executed commands, outcomes and the next step belong?","answers":[1],"explanation":"The tutorial project keeps individual session histories in md_protocols/.","revision":2},
-      {"prompt":"Another agent has independently verified a regression. Where does its Markdown review belong?","answers":[2],"explanation":"An independent assessment belongs in the project’s review directory, md_reviews/.","revision":2},
-      {"prompt":"Where does the agreed Markdown specification for a new feature go before implementation?","answers":[0],"explanation":"Before implementation, requirements and acceptance examples go together in md_specs/.","revision":2}
+      {
+        "prompt": "実行したコマンド、結果、次の一手を、タイムスタンプ付きで記録した Markdown はどこに置きますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "チュートリアルのプロジェクトでは、セッションごとの履歴を md_protocols/ に置きます。",
+        "revision": 2
+      },
+      {
+        "prompt": "別のエージェントが、回帰を独立に検証しました。その Markdown のレビューはどこに置きますか？",
+        "answers": [
+          2
+        ],
+        "explanation": "独立した評価は、プロジェクトのレビュー用ディレクトリ md_reviews/ に置きます。",
+        "revision": 2
+      },
+      {
+        "prompt": "新機能について合意した Markdown の仕様書は、実装の前にどこに置きますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "実装の前に、要件と受け入れの例を一緒に md_specs/ に置きます。",
+        "revision": 2
+      }
     ]
   },
   "orientation": {
-    "options": ["Where to start reading rules and code","The planned edit for the next feature","A list of every resolved review finding","The release command for the current version"],
+    "options": [
+      "ルールとコードをどこから読み始めるか",
+      "次の機能のために予定している編集",
+      "解決済みのレビュー指摘の一覧",
+      "今のバージョンのリリースコマンド"
+    ],
     "questions": [
-      {"prompt":"What belongs in the reusable S.MD orientation prompt?","answers":[0],"explanation":"S.MD defines a reading sequence with a clear stopping point for project orientation.","revision":3},
-      {"prompt":"How does the agent finish the tutorial S.MD read-only orientation before a task is assigned?","answers":[1],"explanation":"For read-only orientation a chat summary is sufficient. File edits fall outside this step.","options":["Edit the project guide","Return a Markdown summary in chat","Create a review file in the project","Add a new test scenario"],"revision":2}
+      {
+        "prompt": "繰り返し使う S.MD のオリエンテーション用プロンプトには、何を書きますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "S.MD は、プロジェクトを把握するための読む順番と、はっきりした終わりの地点を決めます。",
+        "revision": 3
+      },
+      {
+        "prompt": "タスクを割り当てる前の、チュートリアルの S.MD による読み取りだけのオリエンテーションを、エージェントはどう終えますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "読み取りだけのオリエンテーションなら、チャットでの要約で十分です。ファイルの編集はこのステップの範囲外です。",
+        "options": [
+          "プロジェクトのガイドを編集する",
+          "チャットで Markdown の要約を返す",
+          "プロジェクトにレビューファイルを作る",
+          "新しいテストシナリオを追加する"
+        ],
+        "revision": 2
+      }
     ]
   },
   "workflow-eval": {
-    "options": ["Fresh sessions and copies of one revision for both rules","One session with a rule change after the first edit","Fresh sessions with the first fix in the second copy","One checkout with the new rule tested after the fix"],
+    "options": [
+      "両方のルールで、新しいセッションと、同じリビジョンのコピーを使う",
+      "1つのセッションで、最初の編集のあとにルールを変える",
+      "新しいセッションで、2つ目のコピーには最初の修正を入れておく",
+      "1つのチェックアウトで、修正のあとに新しいルールを試す"
+    ],
     "questions": [
-      {"prompt":"Does a new AGENTS.md line prompt the agent to run the lookup test? Tasks, model, permissions, tools and limits are fixed. How should the paired runs be organized?","answers":[0],"explanation":"Fresh sessions on copies of one starting revision isolate the instruction from chat memory and prior edits.","revision":2},
-      {"prompt":"An engineer used to remind the agent to run the lookup test. That step is now in the instructions. Which outcomes should the engineer compare to see whether the change helped?","answers":[1],"explanation":"Count accepted tasks, reminders and the cost of all attempts.","options":["Rule length and response length","Acceptance, help needed and cost","Test calls regardless of outcome","Final attempt speed and patch size"],"revision":3}
+      {
+        "prompt": "AGENTS.md に足した1行で、エージェントは検索のテストを実行するようになるでしょうか？ タスク、モデル、権限、ツール、制限は固定です。対になった実行はどう組むべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "同じ開始リビジョンのコピーで新しいセッションを使えば、チャットの記憶や以前の編集から指示の効果を切り離せます。",
+        "revision": 2
+      },
+      {
+        "prompt": "エンジニアは以前、検索のテストを実行するようエージェントに念押ししていました。今はその手順が指示に入っています。変更が役立ったかを見るには、どの結果を比べるべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "受け入れられたタスクの数、念押しの回数、すべての試行のコストを数えます。",
+        "options": [
+          "ルールの長さと応答の長さ",
+          "受け入れ、必要だった手助け、コスト",
+          "結果に関係なくテストの呼び出し回数",
+          "最後の試行の速度とパッチのサイズ"
+        ],
+        "revision": 3
+      }
     ]
   },
   "suite": {
-    "options": ["Run the operator’s command","Check stdout and exit status","Call just the internal function","Treat every nonzero exit as a test failure"],
+    "options": [
+      "オペレーターのコマンドを実行する",
+      "標準出力と終了ステータスを確かめる",
+      "内部の関数だけを呼ぶ",
+      "0以外の終了はすべてテストの失敗とみなす"
+    ],
     "questions": [
-      {"prompt":"Two one-off scripts are being consolidated. What should the new tests preserve from the original operator checks?","answers":[0,1],"explanation":"The shared test must exercise the operator’s command path and check both observable outputs.","revision":2},
-      {"prompt":"A documented miss prints “Order not found” and exits with 1. What must a passing test check?","answers":[1],"explanation":"A miss is expected. The test passes when both the message and the specified exit code 1 match.","options":["Only stdout text","Both stdout text and exit code","Any nonzero exit code","Stderr text and exit code 0"],"revision":2}
+      {
+        "prompt": "使い捨てのスクリプト2つを1つにまとめています。新しいテストは、元のオペレーター向けの確認から何を受け継ぐべきですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "共通のテストは、オペレーターのコマンドの経路を通し、観察できる2つの出力の両方を確かめる必要があります。",
+        "revision": 2
+      },
+      {
+        "prompt": "仕様にある「見つからない」場合は、「Order not found」と表示して1で終了します。通るテストは何を確かめなければなりませんか？",
+        "answers": [
+          1
+        ],
+        "explanation": "見つからないことは想定どおりです。メッセージと指定された終了コード1の両方が一致すれば、テストは通ります。",
+        "options": [
+          "標準出力のテキストだけ",
+          "標準出力のテキストと終了コードの両方",
+          "0以外の任意の終了コード",
+          "標準エラーのテキストと終了コード0"
+        ],
+        "revision": 2
+      }
     ]
   },
   "readonly": {
-    "options": ["Copy the records independently before lookup","Compare all fields after a hit and a miss","Compare order counts alone","Inspect only the status in stdout"],
+    "options": [
+      "検索の前に記録を独立にコピーしておく",
+      "見つかった場合と見つからない場合のあとで、全フィールドを比べる",
+      "注文の件数だけを比べる",
+      "標準出力のステータスだけを調べる"
+    ],
     "questions": [
-      {"prompt":"How can you verify the promise that lookup leaves order records unchanged?","answers":[0,1],"explanation":"A snapshot supplies the reference. Comparing after a hit and a miss covers both read paths.","revision":2},
-      {"prompt":"A bug rewrites a status without adding or removing rows. Which observation reveals it?","answers":[1],"explanation":"A status update preserves row count. Compare all record contents before and after lookup to detect the write.","options":["Compare row counts before and after lookup","Compare records before and after lookup","Compare order numbers before and after lookup","Compare exit codes from two successful lookups"],"revision":3}
+      {
+        "prompt": "検索が注文の記録を変えないという約束は、どう確かめますか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "スナップショットが参照になります。見つかった場合と見つからない場合のあとで比べれば、読み取りの両方の経路を確かめられます。",
+        "revision": 2
+      },
+      {
+        "prompt": "行を足しも消しもせずに、ステータスを書き換えてしまうバグがあります。それを明らかにするのはどの観察ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "ステータスの更新では行数は変わりません。書き込みを見つけるには、検索の前後で記録の中身をすべて比べます。",
+        "options": [
+          "検索の前後で行数を比べる",
+          "検索の前後で記録を比べる",
+          "検索の前後で注文番号を比べる",
+          "成功した2回の検索の終了コードを比べる"
+        ],
+        "revision": 3
+      }
     ]
   },
   "padded": {
-    "options": ["Passage with the padded number “ a-17 ”","Passage with the exact number “A-17”","Depot with the padded number “ a-17 ”","Expect “Shipped” and exit 0","Expect a miss and exit 1"],
+    "options": [
+      "Passage で、空白付きの番号「 a-17 」",
+      "Passage で、正確な番号「A-17」",
+      "Depot で、空白付きの番号「 a-17 」",
+      "「Shipped」と終了コード0を期待する",
+      "見つからないことと終了コード1を期待する"
+    ],
     "questions": [
-      {"prompt":"The mutant skips trimming input only at Passage. Which input distinguishes it from the working version?","answers":[0],"explanation":"Both Passage and padded input are required. An exact number hides missing trimming.","options":["passage · “ a-17 ”","passage · “A-17”","depot · “ a-17 ”","depot · “A-17”"],"revision":2},
-      {"prompt":"Order A-17 at Passage has shipped. The exact number works there, but lookup fails when the operator pastes a number with surrounding spaces. Which input and expected outcome belong in a regression test?","answers":[0,3],"explanation":"Padded input exercises the affected path. After normalization expect “Shipped” and success code 0."}
+      {
+        "prompt": "このミュータントは、Passage でだけ入力の空白除去を飛ばします。正しく動く版と見分けられる入力はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "Passage と空白付きの入力の両方が必要です。正確な番号では、空白除去の欠落が隠れてしまいます。",
+        "options": [
+          "passage · 「 a-17 」",
+          "passage · 「A-17」",
+          "depot · 「 a-17 」",
+          "depot · 「A-17」"
+        ],
+        "revision": 2
+      },
+      {
+        "prompt": "Passage の注文 A-17 は発送済みです。正確な番号なら検索できますが、オペレーターが前後に空白の付いた番号を貼り付けると検索に失敗します。回帰テストに入れるべき入力と期待する結果はどれですか？",
+        "answers": [
+          0,
+          3
+        ],
+        "explanation": "空白付きの入力なら、問題のある経路を通ります。正規化のあと、「Shipped」と成功コード0を期待します。"
+      }
     ]
   },
   "agent-budget": {
-    "options": ["The three lines and full log path","Line count and completion time","Log header and command list","The final summary line without the log"],
+    "options": [
+      "その3行とログ全体のパス",
+      "行数と完了時刻",
+      "ログのヘッダーとコマンドの一覧",
+      "ログなしで最後の要約行だけ"
+    ],
     "questions": [
-      {"prompt":"Only three lines explain a failure in a long log. What should the next session receive first?","answers":[0],"explanation":"The excerpt shows the cause immediately. A path lets the reader check surrounding lines.","revision":2},
-      {"prompt":"The first prompt fits the context window. What capacity will the investigation still need?","answers":[1],"explanation":"Command results and further output join the initial request as work proceeds. Reserve space for them.","options":["Larger model weights","Tool results and generated output","All project files on disk","New tokenizer vocabulary entries"],"revision":2}
+      {
+        "prompt": "長いログの中で、失敗を説明しているのは3行だけです。次のセッションには、まず何を渡すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "抜粋を見れば原因がすぐわかります。パスがあれば、読み手は前後の行も確かめられます。",
+        "revision": 2
+      },
+      {
+        "prompt": "最初のプロンプトはコンテキストウィンドウに収まります。調査では、ほかにどんな容量が必要になりますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "作業が進むにつれて、コマンドの結果やその後の出力が最初のリクエストに加わります。その分の空きを残しておきます。",
+        "options": [
+          "より大きなモデルの重み",
+          "ツールの結果と生成される出力",
+          "ディスク上のすべてのプロジェクトファイル",
+          "トークナイザーの新しい語彙"
+        ],
+        "revision": 2
+      }
     ]
   },
   "handoff": {
-    "options": ["A working copy with local edits","A clean copy of the latest commit","Branch name and last commit time","Task plan and list of affected files"],
+    "options": [
+      "ローカルの編集を含む作業コピー",
+      "最新コミットのクリーンなコピー",
+      "ブランチ名と最後のコミット時刻",
+      "タスクの計画と影響を受けるファイルの一覧"
+    ],
     "questions": [
-      {"prompt":"The first client hit its quota. What does its replacement need before it can continue a local edit?","answers":[0],"explanation":"A branch may lack uncommitted changes. Resume from the actual working files.","revision":3},
-      {"prompt":"Which steps establish what actually survived an interrupted session?","answers":[0,1],"explanation":"Files reveal what persisted. Rerunning the check reveals what still works.","options":["Inspect the checkout and local edits","Repeat the last recorded check","Use just the current branch name","Treat the latest plan as the outcome"],"revision":2}
+      {
+        "prompt": "最初のクライアントが利用上限に達しました。交代のクライアントがローカルの編集を続けるには、何が必要ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ブランチには、コミットしていない変更が含まれていないかもしれません。実際の作業ファイルから再開します。",
+        "revision": 3
+      },
+      {
+        "prompt": "中断されたセッションで実際に何が残ったかを明らかにするのは、どの手順ですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "ファイルを見れば、何が残ったかがわかります。チェックを再実行すれば、何がまだ動くかがわかります。",
+        "options": [
+          "チェックアウトとローカルの編集を調べる",
+          "最後に記録したチェックを繰り返す",
+          "今のブランチ名だけを使う",
+          "最新の計画を結果とみなす"
+        ],
+        "revision": 2
+      }
     ]
   },
   "milestone": {
-    "options": ["One testable operation from input to display","Database schema for all future operations","Part of a handler disconnected from the form","Interface outline without data"],
+    "options": [
+      "入力から表示まで、テストできる1つの操作",
+      "今後のすべての操作のためのデータベーススキーマ",
+      "フォームとつながっていないハンドラーの一部",
+      "データのないインターフェースの概略"
+    ],
     "questions": [
-      {"prompt":"Which milestone gives the engineer a usable stopping point between sessions?","answers":[0],"explanation":"A completed scenario can be replayed end to end. Partial layers do not yet offer that observation.","revision":2},
-      {"prompt":"What starting information helps the next agent pick up the first unfinished milestone?","answers":[1],"explanation":"The table identifies the next gap and the log lets the agent reproduce the last completed scenario.","options":["Changed file count and editor version","Scenarios and the latest check log","Request history and average response cost","Module list and estimate of remaining work"],"revision":3}
+      {
+        "prompt": "セッションとセッションの間で、エンジニアにとって使える区切りになるのはどのマイルストーンですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "完成したシナリオなら、最初から最後まで再生できます。部分的な層では、まだそうした観察ができません。",
+        "revision": 2
+      },
+      {
+        "prompt": "次のエージェントが、まだ終わっていない最初のマイルストーンに取りかかるのに役立つ開始情報はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "表を見れば次の抜けがわかり、ログがあればエージェントは最後に完成したシナリオを再現できます。",
+        "options": [
+          "変更したファイルの数とエディターのバージョン",
+          "シナリオと最新のチェックのログ",
+          "リクエストの履歴と平均の応答コスト",
+          "モジュールの一覧と残り作業の見積もり"
+        ],
+        "revision": 3
+      }
     ]
   },
   "entropy": {
-    "options": ["Locate every number comparison","Compare actual callers’ contracts","Compare function names alone","Compare module line counts"],
+    "options": [
+      "番号を比べている箇所をすべて探す",
+      "実際の呼び出し元の契約を比べる",
+      "関数名だけを比べる",
+      "モジュールの行数を比べる"
+    ],
     "questions": [
-      {"prompt":"Support fixed trimming but warehouse still misses the same order. What should the review inventory?","answers":[0],"explanation":"Divergent results after one edit can reveal a second implementation in the warehouse module.","revision":2},
-      {"prompt":"Two functions compare order numbers in similar ways. Before combining them, how do you tell whether both must handle spaces the same way?","answers":[1],"explanation":"Compare each caller’s inputs and expectations. Similar functions can serve different contracts.","revision":3,"options":["List every location comparing order numbers","Compare both callers’ requirements","Compare the source lines of the two functions","Benchmark both functions on the same input"]}
+      {
+        "prompt": "サポート側では空白除去が直りましたが、倉庫側では同じ注文がまだ見つかりません。レビューでは何を洗い出すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "1回の編集のあとで結果が食い違うなら、倉庫のモジュールに2つ目の実装があることがわかるかもしれません。",
+        "revision": 2
+      },
+      {
+        "prompt": "2つの関数が、似たやり方で注文番号を比べています。1つにまとめる前に、両方が空白を同じように扱う必要があるかどうかは、どう見分けますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "それぞれの呼び出し元の入力と期待を比べます。似た関数でも、違う契約に応えていることがあります。",
+        "revision": 3,
+        "options": [
+          "注文番号を比べている箇所をすべて挙げる",
+          "両方の呼び出し元の要件を比べる",
+          "2つの関数のソースの行を比べる",
+          "同じ入力で両方の関数の速度を測る"
+        ]
+      }
     ]
   },
   "refactor": {
-    "options": ["When comparing both numbers","Only when printing the label","Only for the entered number","Only for the stored number"],
+    "options": [
+      "両方の番号を比べるとき",
+      "ラベルを表示するときだけ",
+      "入力された番号だけ",
+      "保存されている番号だけ"
+    ],
     "questions": [
-      {"prompt":"Which use of normalization enables case-insensitive lookup?","answers":[0],"explanation":"Normalize both the input and stored number for comparison. Preserve the source record for display.","revision":2},
-      {"prompt":"Support and warehouse staff look up orders without regard to case. The warehouse prints the number on the label exactly as stored. Which two behaviors must survive a refactor that shares the lookup code?","answers":[0,1],"explanation":"Lookup needs the normalized key. Printing needs the original string from the register record.","options":["Compare normalized numbers","Print the original stored number","Print the normalized key","Compare raw strings case-sensitively"],"revision":2}
+      {
+        "prompt": "大文字小文字を区別しない検索を可能にする正規化の使い方はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "比べるときは、入力の番号と保存されている番号の両方を正規化します。表示用には元の記録をそのまま残します。",
+        "revision": 2
+      },
+      {
+        "prompt": "サポートと倉庫の担当者は、大文字小文字を区別せずに注文を検索します。倉庫では、保存されているとおりの番号をラベルに印刷します。検索のコードを共通化するリファクタリングのあとも残らなければならない振る舞いはどの2つですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "検索には正規化したキーが必要です。印刷にはレジの記録にある元の文字列が必要です。",
+        "options": [
+          "正規化した番号を比べる",
+          "保存されている元の番号を印刷する",
+          "正規化したキーを印刷する",
+          "生の文字列を大文字小文字を区別して比べる"
+        ],
+        "revision": 2
+      }
     ]
   },
   "dead": {
-    "options": ["Test discovery mechanism","User request log","Order format reference","Fixture table"],
+    "options": [
+      "テストを見つける仕組み",
+      "ユーザーのリクエストのログ",
+      "注文形式のリファレンス",
+      "フィクスチャの表"
+    ],
     "questions": [
-      {"prompt":"A search finds no callers for a test method. Which check could reveal a real caller?","answers":[0],"explanation":"unittest can discover a method by name without a direct source-level call.","revision":2},
-      {"prompt":"The method test_spaces_in_passage_input was renamed to example_spaces_in_passage_input. Other tests pass. How can you check whether this case still runs?","answers":[1],"explanation":"A passing run covers only discovered tests. Compare names to find the missing method.","options":["Compare the durations of the two runs","Check the test names and run count","Compare the exit codes of the two runs","Count the files in the test directory"],"revision":3}
+      {
+        "prompt": "検索しても、あるテストメソッドの呼び出し元が見つかりません。実際の呼び出し元を明らかにできるのはどの確認ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "unittest は、ソース上で直接呼び出されていなくても、名前でメソッドを見つけることがあります。",
+        "revision": 2
+      },
+      {
+        "prompt": "メソッド test_spaces_in_passage_input が example_spaces_in_passage_input に名前変更されました。ほかのテストは通ります。このケースがまだ実行されているかどうかは、どう確かめますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "実行が通っても、対象は見つかったテストだけです。名前を比べて、抜けているメソッドを見つけます。",
+        "options": [
+          "2回の実行の所要時間を比べる",
+          "テスト名と実行数を確かめる",
+          "2回の実行の終了コードを比べる",
+          "テストディレクトリのファイル数を数える"
+        ],
+        "revision": 3
+      }
     ]
   },
   "review": {
-    "options": ["A shared revision and acceptance criteria","Each author’s latest local copy","Only the implementer’s summary","Different versions of the specification"],
+    "options": [
+      "共通のリビジョンと受け入れ条件",
+      "各作成者の最新のローカルコピー",
+      "実装担当の要約だけ",
+      "仕様書の別々のバージョン"
+    ],
     "questions": [
-      {"prompt":"What should all independent reviewers receive to make their findings comparable?","answers":[0],"explanation":"A shared revision and contract make independent findings comparable.","revision":2},
-      {"prompt":"Which evidence makes a claim that Passage exposes another store's status actionable?","answers":[1],"explanation":"The input and expected versus actual outputs let others reproduce the discrepancy and verify a fix.","options":["Changed file names and line numbers","Input, expected and actual status","Screenshot of the store selection logic","Counts of tests that ran and were skipped"],"revision":3}
+      {
+        "prompt": "独立したレビュー担当たちの指摘を比べられるようにするには、全員に何を渡すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "共通のリビジョンと契約があれば、独立した指摘同士を比べられます。",
+        "revision": 2
+      },
+      {
+        "prompt": "Passage が別の店舗のステータスを見せてしまうという主張を、対応できるものにする証拠はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "入力と、期待する出力と実際の出力があれば、ほかの人も食い違いを再現し、修正を確かめられます。",
+        "options": [
+          "変更したファイル名と行番号",
+          "入力、期待するステータス、実際のステータス",
+          "店舗選択のロジックのスクリーンショット",
+          "実行されたテストとスキップされたテストの数"
+        ],
+        "revision": 3
+      }
     ]
   },
   "review-close": {
-    "options": ["Group by shared cause","Replay the case after the fix","Split by number of reviewers","Check only the fix description"],
+    "options": [
+      "共通の原因でまとめる",
+      "修正のあとでケースを再生する",
+      "レビュー担当の人数で分ける",
+      "修正の説明だけを確かめる"
+    ],
     "questions": [
-      {"prompt":"Two reviewers describe different symptoms of the same missing store comparison. How should you consolidate their findings?","answers":[0],"explanation":"One cause can have several symptoms. Group the findings and retain both reproduction cases.","revision":2},
-      {"prompt":"What evidence justifies closing the finding after the implementer's change?","answers":[1],"explanation":"Replaying the original failure on the fixed revision tests whether the discrepancy is gone.","revision":2}
+      {
+        "prompt": "2人のレビュー担当が、同じ「店舗の比較の欠落」による別々の症状を報告しています。指摘をどうまとめるべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "1つの原因に、いくつもの症状があることがあります。指摘をまとめ、再現ケースは両方とも残します。",
+        "revision": 2
+      },
+      {
+        "prompt": "実装担当の変更のあと、指摘を閉じてよいと言える証拠はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "修正したリビジョンで元の失敗を再生すれば、食い違いがなくなったかを確かめられます。",
+        "revision": 2
+      }
     ]
   },
   "delegate": {
-    "options": ["Which consumers depend on stdout format?","How many lines of code print the status?","Which client version last ran the command?","How many bytes does a reply occupy?"],
+    "options": [
+      "標準出力の形式に依存している利用者はどれか",
+      "ステータスを表示するコードは何行か",
+      "最後にこのコマンドを実行したのはどのバージョンのクライアントか",
+      "応答は何バイトか"
+    ],
     "questions": [
-      {"prompt":"The order lookup command prints the status as plain text. Support wants JSON instead. Which single question should a subagent investigate before you change the output format?","answers":[0],"explanation":"Changing stdout may break a downstream parser. Identify scripts that rely on the current format.","revision":2},
-      {"prompt":"The subagent says changing stdout will break a script. What evidence should the main agent request?","answers":[1],"explanation":"A file path and reproducible case let you verify the incompatibility claim.","options":["Names of affected files without test input","The file and a reproducing example","Runtime of the modified script","Number of changed lines in the new command"],"revision":3}
+      {
+        "prompt": "注文検索のコマンドは、ステータスをプレーンテキストで表示します。サポートは代わりに JSON を求めています。出力形式を変える前に、サブエージェントに調べさせるべき質問を1つ選ぶとしたらどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "標準出力を変えると、下流のパーサーが壊れるかもしれません。今の形式に頼っているスクリプトを特定します。",
+        "revision": 2
+      },
+      {
+        "prompt": "サブエージェントは、標準出力を変えるとあるスクリプトが壊れると言っています。メインのエージェントはどんな証拠を求めるべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "ファイルのパスと再現できるケースがあれば、互換性がないという主張を確かめられます。",
+        "options": [
+          "テスト入力なしの、影響を受けるファイル名",
+          "そのファイルと、再現する例",
+          "変更したスクリプトの実行時間",
+          "新しいコマンドで変わった行数"
+        ],
+        "revision": 3
+      }
     ]
   },
   "skill": {
-    "options": ["Record scope and steps in SKILL.md","Leave commands in one session history","Move the outcome to a review report","Save the previous test output"],
+    "options": [
+      "範囲と手順を SKILL.md に記録する",
+      "コマンドを1つのセッション履歴に残しておく",
+      "結果をレビュー報告に移す",
+      "前回のテスト出力を保存する"
+    ],
     "questions": [
-      {"prompt":"Whenever the lookup changes, you explain again which order tests the agent should run. How can you record the procedure once as a project skill?","answers":[0],"explanation":"SKILL.md combines a description of applicable tasks with a procedure for completing them.","revision":2},
-      {"prompt":"A skill worked in Claude Code but is absent from a different agent. What should you verify?","answers":[1],"explanation":"Clients may use different directories and discovery rules. Check the target client’s configuration.","options":["Final reply length","Skill search paths","Store data version","Previous log size"],"revision":2}
+      {
+        "prompt": "検索を変えるたびに、エージェントがどの注文テストを実行すべきかを説明し直しています。その手順を、プロジェクトのスキルとして一度だけ記録するにはどうしますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "SKILL.md には、対象となるタスクの説明と、それを完了させる手順を一緒に書きます。",
+        "revision": 2
+      },
+      {
+        "prompt": "あるスキルは Claude Code では動きましたが、別のエージェントには見当たりません。何を確かめるべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "クライアントによって、使うディレクトリや見つけ方のルールが違うことがあります。対象のクライアントの設定を確かめます。",
+        "options": [
+          "最後の応答の長さ",
+          "スキルの検索パス",
+          "店舗データのバージョン",
+          "前回のログのサイズ"
+        ],
+        "revision": 2
+      }
     ]
   },
   "skill-update": {
-    "options": ["Check the source and revision","Inspect executable scripts","Compare only skill names","Compare description lengths"],
+    "options": [
+      "出どころとリビジョンを確かめる",
+      "実行可能なスクリプトを調べる",
+      "スキル名だけを比べる",
+      "説明の長さを比べる"
+    ],
     "questions": [
-      {"prompt":"A skill update moves instructions into a shell script. What changes the basis for trusting it?","answers":[0,1],"explanation":"An update can change both provenance and behavior. Check the source and executable files.","revision":2},
-      {"prompt":"A skill keeps its name and description after an update, but now runs a script to check an order. Where should you look for operations that might change files or send data?","answers":[1],"explanation":"Names and descriptions can stay unchanged. The script implements the actual operations.","revision":2}
+      {
+        "prompt": "スキルの更新で、指示がシェルスクリプトに移りました。信頼してよいかの根拠を変えるものは何ですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "更新によって、出どころと振る舞いの両方が変わることがあります。出どころと実行ファイルを確かめます。",
+        "revision": 2
+      },
+      {
+        "prompt": "更新後もスキルの名前と説明は同じですが、注文を確かめるのにスクリプトを実行するようになりました。ファイルを変えたりデータを送ったりするかもしれない操作は、どこを見ればわかりますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "名前と説明は変わらないことがあります。実際の操作を実装しているのはスクリプトです。",
+        "revision": 2
+      }
     ]
   },
   "tool-eval": {
-    "options": ["Check both against shared references","Compare page counts for different orders","Test only orders found on the first page","Compare average successful search times"],
+    "options": [
+      "共通の参照に照らして両方を確かめる",
+      "別々の注文でページ数を比べる",
+      "最初のページにある注文だけをテストする",
+      "成功した検索の平均時間を比べる"
+    ],
     "questions": [
-      {"prompt":"How do you compare the correctness of a paginated scan and a direct order lookup?","answers":[0],"explanation":"Matched inputs and references test both paths, including misses and number normalization.","revision":3},
-      {"prompt":"Both tools produce the right status. Which additional observation shows the operational cost of scanning?","answers":[1],"explanation":"Returning a correct status may require several pages. Count every service call through completion.","options":["Size of the final result page","Request count for the service","Size of the final service response","Exit code of the last tool call"],"revision":3}
+      {
+        "prompt": "ページ送りしながらの走査と、注文の直接検索の正しさは、どう比べますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "同じ入力と参照を使えば、見つからない場合や番号の正規化も含めて、両方の経路を確かめられます。",
+        "revision": 3
+      },
+      {
+        "prompt": "どちらのツールも正しいステータスを返します。走査の運用コストを示す追加の観察はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "正しいステータスを返すまでに、何ページも必要なことがあります。完了までのサービス呼び出しをすべて数えます。",
+        "options": [
+          "最後の結果ページのサイズ",
+          "サービスへのリクエスト数",
+          "最後のサービス応答のサイズ",
+          "最後のツール呼び出しの終了コード"
+        ],
+        "revision": 3
+      }
     ]
   },
   "ticket": {
-    "options": ["Reuse the saved key","Check the ticket with the service","Create a ticket under a new key","Delete the first attempt record"],
+    "options": [
+      "保存してあるキーを使い回す",
+      "サービスでチケットを確かめる",
+      "新しいキーでチケットを作る",
+      "最初の試行の記録を消す"
+    ],
     "questions": [
-      {"prompt":"The server created T17 but its reply never reached the local session. What should resume do?","answers":[0,1],"explanation":"The original key links the request to T17. Reconciliation recovers the ID without a new write.","revision":2},
-      {"prompt":"The operation key is known and the local ticket number is empty. Which source can resolve that uncertainty?","answers":[1],"explanation":"The local log may lack the acknowledgment. The service can look up the actual record by key.","options":["Agent plan","Service ticket registry","Argument schema","Timeout configuration"],"revision":2}
+      {
+        "prompt": "サーバーは T17 を作りましたが、その返信はローカルのセッションに届きませんでした。resume は何をすべきですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "元のキーがリクエストと T17 を結びつけます。突き合わせれば、新たに書き込まずに ID を取り戻せます。",
+        "revision": 2
+      },
+      {
+        "prompt": "操作キーはわかっていて、ローカルのチケット番号は空です。この不確かさを解消できるのはどの情報源ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "ローカルのログには受領の記録がないかもしれません。サービスなら、キーで実際の記録を調べられます。",
+        "options": [
+          "エージェントの計画",
+          "サービスのチケット台帳",
+          "引数のスキーマ",
+          "タイムアウトの設定"
+        ],
+        "revision": 2
+      }
     ]
   },
   "self-assess": {
-    "options": ["Check results across several recent tasks","Several runs of the check during a single task","A rule requiring the check before each release","A check command available in all workspaces"],
+    "options": [
+      "最近のいくつかのタスクでのチェック結果",
+      "1つのタスクの中でのチェックの複数回の実行",
+      "リリースのたびにチェックを求めるルール",
+      "すべてのワークスペースで使えるチェックコマンド"
+    ],
     "questions": [
-      {"prompt":"What evidence supports rating an acceptance check as “Use regularly”?","answers":[0],"explanation":"Look at several tasks where the check applied. One task only shows that the practice was used on that occasion.","revision":3},
-      {"prompt":"You spent half an hour reconstructing a stopped session. How should that experience guide your next checklist choice?","answers":[1],"explanation":"Lost time points to a handoff problem. Improve state recording and check the next resumption.","options":["Compare system prompt lengths","Try a session handoff log","Increase concurrent task count","Change the final response format"],"revision":2}
+      {
+        "prompt": "受け入れチェックを「Use regularly（いつも使う）」と評価する根拠になるのはどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "そのチェックが当てはまったタスクをいくつか見ます。1つのタスクでは、そのときにその習慣が使われたことしかわかりません。",
+        "revision": 3
+      },
+      {
+        "prompt": "止まったセッションを組み立て直すのに30分かかりました。その経験を、次にチェックリストから選ぶ項目にどう生かすべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "失った時間は、引き継ぎに問題があることを示しています。状態の記録を改善し、次の再開で確かめます。",
+        "options": [
+          "システムプロンプトの長さを比べる",
+          "セッションの引き継ぎログを試す",
+          "同時に走らせるタスクの数を増やす",
+          "最終応答の形式を変える"
+        ],
+        "revision": 2
+      }
     ]
   },
   "approaches": {
-    "options": ["Test-driven development (TDD)","Spec-driven development (SDD)","Time-boxed investigation (spike)","Contract-first development"],
+    "options": [
+      "テスト駆動開発（TDD）",
+      "仕様駆動開発（SDD）",
+      "時間を区切った調査（スパイク）",
+      "契約ファースト開発"
+    ],
     "questions": [
-      {"prompt":"You first encode a known failure as a failing test, make it pass, then refactor. Which approach is this?","answers":[0],"explanation":"A failing test, a minimal fix and refactoring form the TDD cycle.","revision":2},
-      {"prompt":"Two teams implement a client and a service independently. Which approach starts by agreeing on the request and response formats between them?","answers":[3],"explanation":"A shared contract defines the component boundary before separate implementation.","revision":3,"options":["Test-driven development (TDD)","Spec-driven development (SDD)","A time-boxed investigation (spike)","Contract-first development"]}
+      {
+        "prompt": "まず既知の失敗を失敗するテストとして書き、それを通し、そのあとでリファクタリングします。これはどのやり方ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "失敗するテスト、最小限の修正、リファクタリングが TDD のサイクルです。",
+        "revision": 2
+      },
+      {
+        "prompt": "2つのチームが、クライアントとサービスを別々に実装します。まず両者の間のリクエストとレスポンスの形式を合意することから始めるのは、どのやり方ですか？",
+        "answers": [
+          3
+        ],
+        "explanation": "共通の契約が、別々に実装する前にコンポーネントの境界を決めます。",
+        "revision": 3,
+        "options": [
+          "テスト駆動開発（TDD）",
+          "仕様駆動開発（SDD）",
+          "時間を区切った調査（スパイク）",
+          "契約ファースト開発"
+        ]
+      }
     ]
   },
   "fixture": {
-    "options": ["Store and normalized order number","Case-insensitive number alone","Status and original number spelling","Store and order number length"],
+    "options": [
+      "店舗と正規化した注文番号",
+      "大文字小文字を区別しない番号だけ",
+      "ステータスと元の番号の綴り",
+      "店舗と注文番号の長さ"
+    ],
     "questions": [
-      {"prompt":"What identifies an order in the exercise data when A-17 appears twice?","answers":[0],"explanation":"Both stores use the number. Store identity separates the records, and normalization handles case and surrounding spaces.","revision":2},
-      {"prompt":"Order B-04 exists only at Depot. The operator selects Passage and enters B-04. What should the lookup return?","answers":[2],"explanation":"Lookup is scoped to the selected store. B-04 in Depot cannot satisfy a Passage lookup.","options":["B-04 status from Depot","A-17 status from Passage","A miss in Passage","Matches across the chain"],"revision":2}
+      {
+        "prompt": "演習のデータで A-17 が2回出てくるとき、注文を特定するのは何ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "どちらの店舗もその番号を使っています。店舗で記録を区別し、正規化で大文字小文字と前後の空白を扱います。",
+        "revision": 2
+      },
+      {
+        "prompt": "注文 B-04 は Depot にしかありません。オペレーターは Passage を選び、B-04 を入力します。検索は何を返すべきですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "検索の対象は選ばれた店舗に限られます。Depot の B-04 は、Passage での検索の答えにはなりません。",
+        "options": [
+          "Depot の B-04 のステータス",
+          "Passage の A-17 のステータス",
+          "Passage では見つからない",
+          "チェーン全体での一致"
+        ],
+        "revision": 2
+      }
     ]
   },
   "harness-diagnosis": {
-    "options": ["Check program and directory","Inspect loaded instructions","Check expected order statuses","Compare test durations"],
+    "options": [
+      "プログラムとディレクトリを確かめる",
+      "読み込まれた指示を調べる",
+      "期待する注文ステータスを確かめる",
+      "テストの所要時間を比べる"
+    ],
     "questions": [
-      {"prompt":"The agent chose the correct test command but the executable cannot be found. Which layer do you inspect first?","answers":[0],"explanation":"Launch failure precedes test execution. Check program availability and working directory.","revision":2},
-      {"prompt":"The client runs commands correctly but repeatedly overlooks the repository's rules. What should the engineer check?","answers":[1],"explanation":"A working terminal says little about which project rules reached the client. Check the loaded instructions.","revision":2}
+      {
+        "prompt": "エージェントは正しいテストコマンドを選びましたが、実行ファイルが見つかりません。最初に調べるのはどの層ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "起動の失敗は、テストの実行より前に起きています。プログラムが使えるかどうかと、作業ディレクトリを確かめます。",
+        "revision": 2
+      },
+      {
+        "prompt": "クライアントはコマンドを正しく実行しますが、リポジトリのルールを何度も見落とします。エンジニアは何を確かめるべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "ターミナルが動いていても、どのプロジェクトのルールがクライアントに届いたかはほとんどわかりません。読み込まれた指示を確かめます。",
+        "revision": 2
+      }
     ]
   },
   "diff-review": {
-    "options": ["Store argument through row selection","Normalization of the stored number","Status name translation","Status list sorting"],
+    "options": [
+      "店舗の引数が行の選択まで届いているか",
+      "保存されている番号の正規化",
+      "ステータス名の変換",
+      "ステータス一覧の並べ替え"
+    ],
     "questions": [
-      {"prompt":"Looking up A-17 at Passage returns the status from Depot. Both stores have an order with that number. What should you trace in the code from the operator’s request to the record lookup?","answers":[0],"explanation":"The shared number cannot distinguish stores. Locate where the store argument is lost or ignored.","revision":2},
-      {"prompt":"Depot stores B-04 with spaces around the number. The operator selects Depot and enters B-04 without spaces, but the lookup finds nothing. What should you inspect in the code?","answers":[1],"explanation":"Clean input fails a literal match against a padded record. Inspect both sides.","revision":2}
+      {
+        "prompt": "Passage で A-17 を検索すると、Depot のステータスが返ってきます。どちらの店舗にもその番号の注文があります。オペレーターのリクエストから記録の検索まで、コードの中で何をたどるべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "共通の番号では店舗を区別できません。店舗の引数が失われたり無視されたりしている場所を突き止めます。",
+        "revision": 2
+      },
+      {
+        "prompt": "Depot は B-04 を番号の前後に空白を付けて保存しています。オペレーターは Depot を選び、空白なしで B-04 を入力しましたが、検索では何も見つかりません。コードの中で何を調べるべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "きれいな入力は、空白付きの記録との文字どおりの一致に失敗します。両側を調べます。",
+        "revision": 2
+      }
     ]
   },
   "skill-detail": {
-    "options": ["Task description","Last run output","List of previous operators","File creation time"],
+    "options": [
+      "タスクの説明",
+      "前回の実行の出力",
+      "これまでのオペレーターの一覧",
+      "ファイルの作成時刻"
+    ],
     "questions": [
-      {"prompt":"What helps a client choose check-orders for a matching request?","answers":[0],"explanation":"A short description connects a task to the skill before all steps are loaded.","revision":2},
-      {"prompt":"What distinguishes a usable checking procedure from a skill that merely says “review the order”?","answers":[1],"explanation":"A command, expected behavior and a recorded outcome make the procedure reproducible.","options":["A more descriptive procedure name","Commands and expected results","Link to the earlier conversation","List of clients used by the team"],"revision":3}
+      {
+        "prompt": "当てはまるリクエストに対して、クライアントが check-orders を選ぶ助けになるのは何ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "短い説明が、すべての手順を読み込む前に、タスクとスキルを結びつけます。",
+        "revision": 2
+      },
+      {
+        "prompt": "「注文を確認する」とだけ書いたスキルと、使える確認手順とを分けるものは何ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "コマンド、期待する振る舞い、記録した結果があれば、手順を再現できます。",
+        "options": [
+          "もっとわかりやすい手順名",
+          "コマンドと期待する結果",
+          "以前の会話へのリンク",
+          "チームが使っているクライアントの一覧"
+        ],
+        "revision": 3
+      }
     ]
   },
   "resume-state": {
-    "options": ["Match the revision to the checkout","Rerun the last accepted scenario","Check the log creation date","Compare the two session names"],
+    "options": [
+      "リビジョンをチェックアウトと照合する",
+      "最後に受け入れられたシナリオを再実行する",
+      "ログの作成日を確かめる",
+      "2つのセッション名を比べる"
+    ],
     "questions": [
-      {"prompt":"The log and working directory seem to disagree after a handoff. What establishes which snapshot is being examined?","answers":[0],"explanation":"A log refers to a particular revision. Also check local changes outside that revision.","revision":2},
-      {"prompt":"The previous milestone is marked complete. What confirms it still works before the next change?","answers":[1],"explanation":"Rerunning the scenario checks that the last accepted behavior still works in this checkout.","revision":2}
+      {
+        "prompt": "引き継ぎのあと、ログと作業ディレクトリが食い違っているように見えます。どのスナップショットを調べているのかを確定させるのは何ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ログは特定のリビジョンを指しています。そのリビジョンの外にあるローカルの変更も確かめます。",
+        "revision": 2
+      },
+      {
+        "prompt": "前のマイルストーンは完了と記されています。次の変更の前に、それがまだ動くことを確かめるのは何ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "シナリオを再実行すれば、最後に受け入れられた振る舞いがこのチェックアウトでもまだ動くかを確かめられます。",
+        "revision": 2
+      }
     ]
   },
   "client-change": {
-    "options": ["Both depend on one service","Both read the same rules file","Both open the same branch","Both run the same test command"],
+    "options": [
+      "どちらも同じサービスに依存している",
+      "どちらも同じルールファイルを読む",
+      "どちらも同じブランチを開く",
+      "どちらも同じテストコマンドを実行する"
+    ],
     "questions": [
-      {"prompt":"During vendor maintenance, why might a different agent interface fail in exactly the same way?","answers":[0],"explanation":"Different clients may share a model provider. Its outage affects both routes.","revision":2},
-      {"prompt":"The replacement runs elsewhere and sees the branch but not the new test file. What must be established before resuming?","answers":[1],"explanation":"A new file may exist only in the original working directory. Check which copy the successor can see.","options":["Output formatting settings","Local edits in the checkout","Mean test duration","Default branch name"],"revision":2}
+      {
+        "prompt": "提供元のメンテナンス中に、別のエージェントのインターフェースもまったく同じように失敗することがあるのはなぜですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "別々のクライアントでも、同じモデル提供元を使っていることがあります。その障害は両方の経路に影響します。",
+        "revision": 2
+      },
+      {
+        "prompt": "交代のエージェントは別の場所で動いていて、ブランチは見えますが、新しいテストファイルは見えません。再開する前に何を確かめる必要がありますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "新しいファイルは、元の作業ディレクトリにしかないかもしれません。後任がどのコピーを見られるかを確かめます。",
+        "options": [
+          "出力の書式設定",
+          "チェックアウト内のローカルの編集",
+          "テストの平均所要時間",
+          "デフォルトのブランチ名"
+        ],
+        "revision": 2
+      }
     ]
   },
   "journal-detail": {
-    "options": ["A timestamped Markdown file in md_protocols/","The revision and uncommitted changes","The observed command result and next step","A reconstructed account based only on chat intentions","Credentials needed to reproduce production access"],
+    "options": [
+      "md_protocols/ にある、タイムスタンプ付きの Markdown ファイル",
+      "リビジョンとコミットしていない変更",
+      "観察したコマンドの結果と次の一手",
+      "チャットで述べた意図だけをもとに組み立て直した記録",
+      "本番へのアクセスを再現するのに必要な認証情報"
+    ],
     "questions": [
-      {"prompt":"Which artifact is the session's development log?","answers":[0],"explanation":"A session log records versions, actions, results and the next step.","options":["Dated log in md_protocols/","Agreed specification in md_specs/","Review report in md_reviews/","Operator guide in docs/"],"revision":2},
-      {"prompt":"A timestamped Markdown file already exists in md_protocols/. Which two entries belong inside it so another agent can verify the state of the work and resume?","answers":[1,2],"explanation":"The revision and local edits identify the code under test. The command, its observed result and the next step show where to resume. The filename alone cannot tell you that."}
+      {
+        "prompt": "セッションの開発ログにあたる成果物はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "セッションログには、バージョン、行動、結果、次の一手を記録します。",
+        "options": [
+          "md_protocols/ にある日付付きのログ",
+          "md_specs/ にある合意済みの仕様書",
+          "md_reviews/ にあるレビュー報告",
+          "docs/ にあるオペレーター向けガイド"
+        ],
+        "revision": 2
+      },
+      {
+        "prompt": "md_protocols/ には、タイムスタンプ付きの Markdown ファイルがすでにあります。別のエージェントが作業の状態を確かめて再開できるようにするには、その中にどの2つの項目を書くべきですか？",
+        "answers": [
+          1,
+          2
+        ],
+        "explanation": "リビジョンとローカルの編集で、テスト対象のコードが特定できます。コマンド、観察した結果、次の一手で、どこから再開するかがわかります。ファイル名だけではそれはわかりません。"
+      }
     ]
   },
   "resource-auth": {
-    "options": ["Verified caller identity","Permission for the requested store","Store order in the results","Operator name in free text"],
+    "options": [
+      "確認済みの呼び出し元の身元",
+      "求められた店舗への権限",
+      "結果の中での店舗の順番",
+      "自由記述のオペレーター名"
+    ],
     "questions": [
-      {"prompt":"What should the service combine before disclosing the selected store's order?","answers":[0,1],"explanation":"Authentication identifies the caller. Authorization connects that caller to the requested store.","revision":2},
-      {"prompt":"The caller is authenticated but selects a different store. Which decision is still required?","answers":[1],"explanation":"Identity establishes who called. Access to the selected store requires a separate decision.","options":["Format of the operation ID","Access to the selected store","Store order in the list","User name in the request text"],"revision":2}
+      {
+        "prompt": "選ばれた店舗の注文を開示する前に、サービスは何を組み合わせるべきですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "認証で呼び出し元が誰かがわかります。認可で、その呼び出し元と求められた店舗が結びつきます。",
+        "revision": 2
+      },
+      {
+        "prompt": "呼び出し元は認証済みですが、別の店舗を選んでいます。まだ必要な判断はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "身元からわかるのは、誰が呼び出したかです。選ばれた店舗へのアクセスには、別の判断が必要です。",
+        "options": [
+          "操作 ID の形式",
+          "選ばれた店舗へのアクセス",
+          "一覧の中での店舗の順番",
+          "リクエストの本文にあるユーザー名"
+        ],
+        "revision": 2
+      }
     ]
   },
   "mutation": {
-    "options": ["Disable trimming in a copy","Replace the expected status in the test","Remove spaces from all inputs","Change data and program together"],
+    "options": [
+      "コピーで空白除去を無効にする",
+      "テストの期待するステータスを差し替える",
+      "すべての入力から空白を消す",
+      "データとプログラムを一緒に変える"
+    ],
     "questions": [
-      {"prompt":"All lookup tests pass. You suspect they would miss a bug in handling spaces. How should you prepare a control version of the program for testing the test suite itself?","answers":[0],"explanation":"Disable trimming in a separate copy. A known difference lets you measure test sensitivity.","revision":2},
-      {"prompt":"You have a working lookup and a copy with a known bug. What outcome when you run a new regression test on both shows that it detects this bug?","answers":[1],"explanation":"A pass on good code and failure after one mutation isolate the defect.","options":["Both pass","Only the correct version passes","Only the faulty version passes","Both fail"],"revision":2}
+      {
+        "prompt": "検索のテストはすべて通ります。でも、空白の扱いのバグがあっても見逃すのではないかと疑っています。テストスイートそのものを試すための、対照用のプログラムはどう用意すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "別のコピーで空白除去を無効にします。わかっている違いがあれば、テストの感度を測れます。",
+        "revision": 2
+      },
+      {
+        "prompt": "正しく動く検索と、既知のバグを入れたコピーがあります。新しい回帰テストを両方で実行したとき、そのバグを検出できることを示すのはどの結果ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "正しいコードで通り、1か所の変異のあとで失敗すれば、欠陥を切り分けられます。",
+        "options": [
+          "両方とも通る",
+          "正しいバージョンだけが通る",
+          "バグのあるバージョンだけが通る",
+          "両方とも失敗する"
+        ],
+        "revision": 2
+      }
     ]
   },
   "independent": {
-    "options": ["Keep references under reviewer control","Build expectations from current output","Read expectations from the candidate patch","Refresh the reference after every run"],
+    "options": [
+      "参照をレビュー担当の管理下に置く",
+      "今の出力から期待値を作る",
+      "候補のパッチから期待値を読む",
+      "実行のたびに参照を更新する"
+    ],
     "questions": [
-      {"prompt":"Which choice stops the process being tested from redefining its own acceptance target?","answers":[0],"explanation":"If the implementer controls the reference, an incorrect result can be made to pass by changing expectations.","revision":2},
-      {"prompt":"One solution uses an index and another scans rows. What should the checker do when both fulfill the lookup contract?","answers":[1],"explanation":"An index and a scan can produce the same behavior. The contract leaves the lookup algorithm open.","options":["Require equal comparison counts","Accept both by contract","Match an example index structure","Require the same traversal order"],"revision":2}
+      {
+        "prompt": "テストされている側が、自分の受け入れの目標を定義し直せないようにするのはどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "実装担当が参照を管理していると、期待値を変えることで誤った結果を通せてしまいます。",
+        "revision": 2
+      },
+      {
+        "prompt": "一方の解はインデックスを使い、もう一方は行を走査します。両方とも検索の契約を満たしているとき、確認する側はどうすべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "インデックスでも走査でも、同じ振る舞いになりえます。契約は検索のアルゴリズムを指定していません。",
+        "options": [
+          "比較の回数が同じであることを求める",
+          "契約に沿っていれば両方とも受け入れる",
+          "例にあるインデックス構造と一致させる",
+          "同じたどり方の順番を求める"
+        ],
+        "revision": 2
+      }
     ]
   },
   "signals": {
-    "options": ["Rule drift across modules","An order collision within one store","A change in test set size","More warehouse requests"],
+    "options": [
+      "モジュール間でルールがずれていく",
+      "1つの店舗内での注文の衝突",
+      "テストセットの規模の変化",
+      "倉庫からのリクエストの増加"
+    ],
     "questions": [
-      {"prompt":"Support normalizes spaces but warehouse no longer does. Which signal of entropy is present?","answers":[0],"explanation":"The same requirement now produces different outcomes depending on the caller.","revision":2},
-      {"prompt":"What maintenance cost suggests that several copies of policy need a shared owner?","answers":[1],"explanation":"Repeating a fix across callers increases cost and the chance of missing a copy.","options":["Modules use different function names","Every copy requires a separate fix","Functions take different argument counts","Tests reside in neighboring directories"],"revision":2}
+      {
+        "prompt": "サポートは空白を正規化しますが、倉庫ではもうそうしていません。どんなエントロピーの兆候が現れていますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "同じ要件なのに、呼び出し元によって結果が違うようになっています。",
+        "revision": 2
+      },
+      {
+        "prompt": "方針の複数のコピーに共通の持ち主が必要だと示す保守コストはどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "呼び出し元ごとに同じ修正を繰り返すと、コストが増え、コピーを見落とす危険も増えます。",
+        "options": [
+          "モジュールごとに関数名が違う",
+          "コピーごとに別々の修正が必要になる",
+          "関数ごとに引数の数が違う",
+          "テストが隣のディレクトリにある"
+        ],
+        "revision": 2
+      }
     ]
   },
   "sketch": {
-    "options": ["One working scenario in the form","New database fields without a display","Declarations for all future handlers","An internal message format draft"],
+    "options": [
+      "フォームで動く1つのシナリオ",
+      "表示のない新しいデータベースフィールド",
+      "今後のすべてのハンドラーの宣言",
+      "内部メッセージ形式の草案"
+    ],
     "questions": [
-      {"prompt":"Which kind of milestone lets the operator give meaningful feedback before the whole feature is complete?","answers":[0],"explanation":"A complete user scenario can be demonstrated and tested before the others are implemented.","revision":2},
-      {"prompt":"What should accompany a completed slice before an engineer hands off the next slice?","answers":[1],"explanation":"A repeatable check and recorded state give the next contributor a starting point.","options":["Estimate of remaining lines","Verified state and reproduction steps","Branch name without local changes","List of planned commands"],"revision":2}
+      {
+        "prompt": "機能全体が完成する前に、オペレーターが意味のあるフィードバックを返せるのは、どんな種類のマイルストーンですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "完成したユーザーシナリオなら、ほかのシナリオを実装する前に実演し、テストできます。",
+        "revision": 2
+      },
+      {
+        "prompt": "エンジニアが次の区切りを引き継ぐ前に、完成した区切りに添えるべきものは何ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "繰り返せる確認と記録した状態があれば、次の担当者の出発点になります。",
+        "options": [
+          "残りの行数の見積もり",
+          "確認済みの状態と再現の手順",
+          "ローカルの変更を含まないブランチ名",
+          "予定しているコマンドの一覧"
+        ],
+        "revision": 2
+      }
     ]
   },
   "instruction-files": {
-    "options": ["Root AGENTS.md and nested override, nested rule wins","Root AGENTS.md and nested override, root rule wins","Both nested files, regular AGENTS.md wins","Root and nested AGENTS.md without the override"],
+    "options": [
+      "ルートの AGENTS.md と下位の override。下位のルールが優先",
+      "ルートの AGENTS.md と下位の override。ルートのルールが優先",
+      "下位の2つのファイル。通常の AGENTS.md が優先",
+      "ルートと下位の AGENTS.md。override は読まれない"
+    ],
     "questions": [
-      {"prompt":"Codex starts in services/import. There is a root AGENTS.md and two nonempty files in services/import, AGENTS.md and AGENTS.override.md (override). Which files are read, and which rule wins if the commands conflict?","answers":[0],"explanation":"Root rules load first. The launch directory contributes its override file, and the closer instruction resolves the conflict.","revision":2}
+      {
+        "prompt": "Codex は services/import で起動します。ルートに AGENTS.md があり、services/import には空でないファイル AGENTS.md と AGENTS.override.md（override）の2つがあります。読まれるのはどのファイルで、コマンドが衝突したときはどのルールが優先されますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ルートのルールが先に読み込まれます。起動したディレクトリからは override ファイルが加わり、より近い指示が衝突を決着させます。",
+        "revision": 2
+      }
     ]
   },
   "skill-loading": {
-    "options": ["Descriptions → selected SKILL.md → needed resources","All instructions → all examples → selection","All attachments → names → selected instructions","All scripts → all instructions → descriptions"],
+    "options": [
+      "説明 → 選んだ SKILL.md → 必要な資料",
+      "すべての指示 → すべての例 → 選択",
+      "すべての添付 → 名前 → 選んだ指示",
+      "すべてのスクリプト → すべての指示 → 説明"
+    ],
     "questions": [
-      {"prompt":"A client has dozens of skills. With progressive loading, how does it find the order-check instructions while conserving context?","answers":[0],"explanation":"Descriptions guide selection. Load the selected instructions and then supporting files as needed.","revision":2}
+      {
+        "prompt": "あるクライアントには何十ものスキルがあります。段階的な読み込みでは、コンテキストを節約しながら、注文確認の指示をどうやって見つけますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "説明が選択の手がかりになります。選んだ指示を読み込み、必要に応じて補助ファイルを読み込みます。",
+        "revision": 2
+      }
     ]
   },
   "tool-run-cost": {
-    "options": ["Total cost and time per accepted task","Average page count during the final attempt","Size of the last service response per call","Time of the first attempt for successful cases"],
+    "options": [
+      "受け入れられたタスクあたりの合計コストと時間",
+      "最後の試行での平均ページ数",
+      "呼び出しごとの最後のサービス応答のサイズ",
+      "成功したケースでの最初の試行の時間"
+    ],
     "questions": [
-      {"prompt":"Direct lookup reads fewer pages, but the agent makes more retries. How do you compare cost per accepted result with the old tool on the same set of orders?","answers":[0],"explanation":"Retries consume tokens and time. Relate each method’s total costs to its accepted results.","revision":3}
+      {
+        "prompt": "直接検索は読むページが少ないものの、エージェントの再試行が増えます。同じ注文のセットで、受け入れられた結果あたりのコストを古いツールとどう比べますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "再試行はトークンと時間を消費します。それぞれの方法の合計コストを、受け入れられた結果と対応させます。",
+        "revision": 3
+      }
     ]
   },
   "instruction-fallback": {
-    "options": ["Add AGENT.md to project_doc_fallback_filenames and start a new project session","Place AGENT.md beside a nonempty AGENTS.md and expect Codex to read both","List AGENT.md in .gitignore so Codex discovers it at startup","Link to AGENT.md from the README and expect automatic instruction import","Start a new session with default settings, relying on the similar filenames"],
+    "options": [
+      "AGENT.md を project_doc_fallback_filenames に加え、プロジェクトの新しいセッションを始める",
+      "空でない AGENTS.md の隣に AGENT.md を置き、Codex が両方を読むと期待する",
+      "Codex が起動時に見つけるように、AGENT.md を .gitignore に書く",
+      "README から AGENT.md にリンクし、指示が自動で取り込まれると期待する",
+      "ファイル名が似ていることに頼って、デフォルト設定で新しいセッションを始める"
+    ],
     "questions": [
-      {"prompt":"In another project the only instruction file is named AGENT.md. How can you configure Codex to read it automatically while keeping that filename?","answers":[0],"explanation":"Configure the fallback file name. A new session collects the project instructions again."}
+      {
+        "prompt": "別のプロジェクトでは、指示ファイルは AGENT.md という名前のものしかありません。そのファイル名のまま、Codex に自動で読ませるにはどう設定しますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "代替のファイル名を設定します。新しいセッションで、プロジェクトの指示が改めて集められます。"
+      }
     ]
   },
   "project-instruction-content": {
-    "options": ["Working directory, command and expected result","Command, date and runtime of the previous check","Client version and the most recent review outcome","List of files and number of checks on the last run"],
+    "options": [
+      "作業ディレクトリ、コマンド、期待する結果",
+      "前回のチェックのコマンド、日付、実行時間",
+      "クライアントのバージョンと直近のレビュー結果",
+      "前回の実行でのファイルの一覧とチェックの数"
+    ],
     "questions": [
-      {"prompt":"You are writing the root AGENTS.md for an order lookup project. What should it contain so an agent in a fresh session can verify the next change?","answers":[0],"explanation":"A fresh session needs a working directory, command and pass criterion to evaluate the result independently.","revision":3}
+      {
+        "prompt": "注文検索プロジェクトのルートの AGENTS.md を書いています。新しいセッションのエージェントが次の変更を確かめられるようにするには、何を書くべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "新しいセッションで結果を自分で評価するには、作業ディレクトリ、コマンド、合格の基準が必要です。",
+        "revision": 3
+      }
     ]
   },
   "store-fixture-design": {
-    "options": ["Depot: K-8 shipped. Passage: K-9 shipped","Depot: K-8 ready. Depot: K-9 shipped","Depot: K-8 ready. Passage: K-8 shipped","Depot: K-8 ready. Passage: K-8 ready","Passage: K-8 ready. Passage: K-9 ready"],
+    "options": [
+      "Depot: K-8 shipped. Passage: K-9 shipped",
+      "Depot: K-8 ready. Depot: K-9 shipped",
+      "Depot: K-8 ready. Passage: K-8 shipped",
+      "Depot: K-8 ready. Passage: K-8 ready",
+      "Passage: K-8 ready. Passage: K-9 ready"
+    ],
     "questions": [
-      {"prompt":"Lookup takes the first matching number and ignores the store. We request K-8 in each store. Correct lookup must exit with code 0 both times. Which pair of records exposes the bug in the displayed status?","answers":[2],"explanation":"Two successful lookups require K-8 in both stores. Different statuses expose the mix-up. Different numbers can test a separate failure, returning another store’s order on a miss.","revision":2}
+      {
+        "prompt": "検索は、番号が一致する最初のものを取り、店舗を無視します。それぞれの店舗で K-8 を求めます。正しい検索なら、2回とも終了コード0で終わる必要があります。表示されるステータスのバグを明らかにするのはどの記録の組ですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "2回とも検索が成功するには、両方の店舗に K-8 が必要です。ステータスが違えば、取り違えがわかります。番号が違う組は別の失敗、つまり見つからないときに別の店舗の注文を返す失敗のテストに使えます。",
+        "revision": 2
+      }
     ]
   },
   "store-first-match": {
-    "options": ["“Packed”, then “Delivered”","“Delivered” both times","“Packed”, then “Order not found”","“Packed” both times","Both requests fail with a duplicate error"],
+    "options": [
+      "「Packed」、次に「Delivered」",
+      "2回とも「Delivered」",
+      "「Packed」、次に「Order not found」",
+      "2回とも「Packed」",
+      "両方のリクエストが重複エラーで失敗する"
+    ],
     "questions": [
-      {"prompt":"In a test copy, the first R-6 row says “Depot, packed” and the second says “Passage, delivered”. You remove the store check. What will a lookup in Depot followed by one in Passage return if each takes the first row matching R-6?","answers":[3],"explanation":"Without the store check, both requests stop at the first matching row."}
+      {
+        "prompt": "テスト用のコピーで、R-6 の1行目は「Depot, packed」、2行目は「Passage, delivered」です。店舗のチェックを外します。それぞれが R-6 に一致する最初の行を取るとき、Depot での検索に続いて Passage で検索すると、何が返りますか？",
+        "answers": [
+          3
+        ],
+        "explanation": "店舗のチェックがないと、どちらのリクエストも最初に一致した行で止まります。"
+      }
     ]
   },
   "store-miss-exit": {
-    "options": ["The command printed the Depot status and exited with 0","The command printed “Order not found” and exited with 1","The command printed “Order not found” and exited with 0","The command exited with 1 after a Python exception","The command was skipped because the order is absent from that store"],
+    "options": [
+      "コマンドが Depot のステータスを表示し、0で終了した",
+      "コマンドが「Order not found」と表示し、1で終了した",
+      "コマンドが「Order not found」と表示し、0で終了した",
+      "Python の例外のあと、コマンドが1で終了した",
+      "その店舗に注文がないので、コマンドが飛ばされた"
+    ],
     "questions": [
-      {"prompt":"The fixture contains order M-8 only in Depot. A test runs the command for M-8 in Passage. On a miss, the contract says to print “Order not found” and exit with code 1. Which observation means this test passed?","answers":[1],"explanation":"The test checks both the operator-facing message and the exit code. The expected lookup miss makes the test pass."}
+      {
+        "prompt": "フィクスチャには、注文 M-8 が Depot にだけあります。テストは Passage で M-8 についてコマンドを実行します。契約では、見つからないときは「Order not found」と表示して終了コード1で終わります。このテストが通ったことを意味する観察はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "テストは、オペレーター向けのメッセージと終了コードの両方を確かめます。期待どおり見つからないことで、テストは通ります。"
+      }
     ]
   },
   "store-acceptance-evidence": {
-    "options": ["The form’s status changed from Canceled to Delivered","The API response changed from canceled to delivered","The form’s heading changed from Depot to Passage","The lookup log shows a different store code for P-9"],
+    "options": [
+      "フォームのステータスが Canceled から Delivered に変わった",
+      "API の応答が canceled から delivered に変わった",
+      "フォームの見出しが Depot から Passage に変わった",
+      "検索のログに、P-9 について別の店舗コードが出ている"
+    ],
     "questions": [
-      {"prompt":"P-9 is canceled at Depot and delivered at Passage. Which observation after switching stores verifies the status on the operator’s screen?","answers":[0],"explanation":"Both expected statuses must appear on the form. A changed store and a correct API response alone do not prove the card updated.","revision":2}
+      {
+        "prompt": "P-9 は Depot ではキャンセル済み、Passage では配達済みです。店舗を切り替えたあと、オペレーターの画面上のステータスを確かめるのはどの観察ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "期待する2つのステータスが、どちらもフォームに表示される必要があります。店舗が変わったことや API の応答が正しいことだけでは、カードが更新されたことの証明になりません。",
+        "revision": 2
+      }
     ]
   },
   "agent-observed-command": {
-    "options": ["Task, inputs and expected status","Planned commands and allowed exit codes","Changed files and session end time","Command with args, output and exit code"],
+    "options": [
+      "タスク、入力、期待するステータス",
+      "予定しているコマンドと許される終了コード",
+      "変更したファイルとセッションの終了時刻",
+      "引数付きのコマンド、出力、終了コード"
+    ],
     "questions": [
-      {"prompt":"The agent writes, “I will check the lookup from the command line.” What would let you tell from the work log whether the check ran and what it returned?","answers":[3],"explanation":"The executed command and its result make the check reproducible. The task and the plan describe work still to be done.","revision":3}
+      {
+        "prompt": "エージェントは「コマンドラインから検索を確かめます」と書いています。チェックが実行されたかどうかと、何が返ったかを作業ログから判断できるようにするのは何ですか？",
+        "answers": [
+          3
+        ],
+        "explanation": "実行したコマンドとその結果があれば、チェックを再現できます。タスクと計画は、まだこれから行う作業を表しています。",
+        "revision": 3
+      }
     ]
   },
   "method-unknown-case": {
-    "options": ["Prepare a distinguishing case for the owner","Generalize the first register’s convention","Strip zeros before resolving the rule","Choose the option requiring fewer edits"],
+    "options": [
+      "オーナーのために、違いがはっきりするケースを用意する",
+      "最初のレジの慣習を一般化する",
+      "ルールが決まる前にゼロを取り除く",
+      "編集の少ない選択肢を選ぶ"
+    ],
     "questions": [
-      {"prompt":"Support has not decided whether 0017 and 17 identify the same order. What can you ask the agent to do before implementation?","answers":[0],"explanation":"A concrete case exposes the unresolved decision. The engineer can agree on expected behavior with the data owner.","revision":2}
+      {
+        "prompt": "サポートは、0017 と 17 が同じ注文を指すかどうかをまだ決めていません。実装の前に、エージェントに何を頼めますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "具体的なケースがあれば、決まっていない判断がはっきりします。エンジニアはデータのオーナーと、期待する振る舞いを合意できます。",
+        "revision": 2
+      }
     ]
   },
   "spec-acceptance-case": {
-    "options": ["Only Depot has K-8. Query Passage and expect a miss","Only Depot has K-8. Query Depot and expect its status","Neither store has K-8. Query Passage and expect a miss","Both stores have K-8. Query Passage and expect its status"],
+    "options": [
+      "K-8 は Depot にだけある。Passage を検索し、見つからないことを期待する",
+      "K-8 は Depot にだけある。Depot を検索し、そのステータスを期待する",
+      "K-8 はどちらの店舗にもない。Passage を検索し、見つからないことを期待する",
+      "K-8 は両方の店舗にある。Passage を検索し、そのステータスを期待する"
+    ],
     "questions": [
-      {"prompt":"The specification already covers two successful lookups of a shared number. Which additional case catches a fallback to another store’s order with the same number on a miss?","answers":[0],"explanation":"Passage should return “Order not found” and exit code 1. A faulty fallback returns the Depot status and exits with code 0.","revision":3}
+      {
+        "prompt": "仕様書には、共通の番号を2回とも検索に成功するケースがすでにあります。見つからないときに、同じ番号を持つ別の店舗の注文に切り替えてしまう誤りを捕まえるには、どのケースを追加しますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "Passage は「Order not found」と終了コード1を返すべきです。誤った切り替えがあると、Depot のステータスを返して終了コード0で終わります。",
+        "revision": 3
+      }
     ]
   },
   "harness-fresh-run": {
-    "options": ["Set up the path and rerun in a clean session","Rerun the check in the original terminal","Copy the previous environment’s output","Change the expected result for an empty dataset"],
+    "options": [
+      "パスを整え、クリーンなセッションで再実行する",
+      "元のターミナルでチェックを再実行する",
+      "前の環境の出力をコピーする",
+      "空のデータセットに対する期待する結果を変える"
+    ],
     "questions": [
-      {"prompt":"A check passes in your terminal. A fresh agent session cannot repeat it because the test-data path existed only in the old terminal. What should you change in the project environment?","answers":[0],"explanation":"A fresh run tests whether the project files and instructions are sufficient to reproduce the check.","revision":2}
+      {
+        "prompt": "あなたのターミナルではチェックが通ります。新しいエージェントのセッションでは、テストデータのパスが古いターミナルにしかなかったので、繰り返せません。プロジェクトの環境で何を変えるべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "新しい実行で、プロジェクトのファイルと指示だけでチェックを再現できるかどうかを確かめます。",
+        "revision": 2
+      }
     ]
   },
   "cli-regression-case": {
-    "options": ["“Order not found” with code 0","The Depot order status with code 1","No output from the command with code 1","“Invalid order number” with code 1"],
+    "options": [
+      "コード0での「Order not found」",
+      "コード1での Depot の注文ステータス",
+      "コード1で、コマンドの出力なし",
+      "コード1での「Invalid order number」"
+    ],
     "questions": [
-      {"prompt":"A manual CLI check expected “Order not found” and exit code 1. Its replacement test checks only the text. Which regression will it miss?","answers":[0],"explanation":"The exit code is part of the result for a script calling the CLI. Check it separately.","revision":2}
+      {
+        "prompt": "手動の CLI チェックでは、「Order not found」と終了コード1を期待していました。それに代わるテストはテキストしか確かめません。見逃すのはどの回帰ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "CLI を呼び出すスクリプトにとって、終了コードは結果の一部です。別に確かめます。",
+        "revision": 2
+      }
     ]
   },
   "store-miss-case": {
-    "options": ["“Order not found,” exit code 1","The Depot status, exit code 0","An empty status, exit code 0","The last displayed status, exit code 1"],
+    "options": [
+      "「Order not found」、終了コード1",
+      "Depot のステータス、終了コード0",
+      "空のステータス、終了コード0",
+      "最後に表示されたステータス、終了コード1"
+    ],
     "questions": [
-      {"prompt":"B-04 exists only at Depot. Under the agreed selected-store-only rule, what should the operator get when looking for B-04 at Passage?","answers":[0],"explanation":"A miss in the selected store ends the lookup. The other store’s record is outside its scope."}
+      {
+        "prompt": "B-04 は Depot にしかありません。選ばれた店舗だけを対象にするという合意済みのルールのもとで、Passage で B-04 を探したオペレーターには何が返るべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "選ばれた店舗で見つからなければ、検索はそこで終わります。別の店舗の記録は対象外です。"
+      }
     ]
   },
   "context-first-read": {
-    "options": ["The path, command and expected status","The complete archive before the first run","Recent messages without the command or status","The complete output from all previous tests"],
+    "options": [
+      "パス、コマンド、期待するステータス",
+      "最初の実行前のアーカイブ全体",
+      "コマンドやステータスを含まない最近のメッセージ",
+      "これまでのすべてのテストの出力全体"
+    ],
     "questions": [
-      {"prompt":"A fresh session must reproduce one lookup error. You have the path to orders.py, the operator’s command, the expected status and 300 pages of support chat. What should go into context first?","answers":[0],"explanation":"Those three facts define a reproducible check. Fetch more history when a specific question calls for it.","revision":2}
+      {
+        "prompt": "新しいセッションで、検索の誤りを1つ再現する必要があります。手元には orders.py のパス、オペレーターのコマンド、期待するステータス、300ページ分のサポートのチャットがあります。最初にコンテキストに入れるべきものはどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "この3つの事実で、再現できるチェックが決まります。具体的な疑問が出てきたときに、さらに履歴を取り出します。",
+        "revision": 2
+      }
     ]
   },
   "parallel-contract-case": {
-    "options": ["A shared format for hits and misses","Separate formats for the same function","A sample response only for a hit","Merge order without a shared format"],
+    "options": [
+      "見つかった場合と見つからない場合の共通の形式",
+      "同じ関数に対する別々の形式",
+      "見つかった場合だけの応答例",
+      "共通の形式なしでのマージの順番"
+    ],
     "questions": [
-      {"prompt":"One agent edits the CLI and another edits the form. Both call the lookup function and propose different return formats. What should you agree on before parallel edits?","answers":[0],"explanation":"Examples for the shared interface let each consumer be implemented and checked independently.","revision":2}
+      {
+        "prompt": "1つのエージェントが CLI を、もう1つがフォームを編集します。どちらも検索関数を呼び出し、それぞれ違う戻り値の形式を提案しています。並行して編集する前に、何を合意しておくべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "共通のインターフェースの例があれば、それぞれの利用側を独立に実装し、確かめられます。",
+        "revision": 2
+      }
     ]
   },
   "independent-counterexample": {
-    "options": ["Both queries find a local match before fallback","Different statuses hide a first-row lookup for A-17","Exit code 0 also proves the miss path was checked","Two queries for one number cover all lookup paths"],
+    "options": [
+      "どちらのクエリも、切り替えの前にその店舗内で一致を見つける",
+      "ステータスが違うと、A-17 で最初の行を取る検索が隠れてしまう",
+      "終了コード0は、見つからない経路が確かめられたことも証明する",
+      "1つの番号に対する2つのクエリで、検索のすべての経路をカバーできる"
+    ],
     "questions": [
-      {"prompt":"After a miss, lookup incorrectly checks other stores. Why could a test using A-17, present in both stores with different statuses, pass?","answers":[0],"explanation":"To exercise the faulty branch, request a number missing in the selected store but present in another one.","revision":3}
+      {
+        "prompt": "見つからなかったあと、検索が誤ってほかの店舗も調べてしまいます。両方の店舗にあり、ステータスが違う A-17 を使ったテストが通ってしまうことがあるのはなぜですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "誤った分岐を通すには、選んだ店舗にはないが別の店舗にはある番号を求めます。",
+        "revision": 3
+      }
     ]
   },
   "skill-procedure-case": {
-    "options": ["Trigger, command and what to log","Order number and previous run result","Available clients and their versions","File names and date of the last review"],
+    "options": [
+      "きっかけ、コマンド、ログに残す内容",
+      "注文番号と前回の実行結果",
+      "使えるクライアントとそのバージョン",
+      "ファイル名と前回のレビューの日付"
+    ],
     "questions": [
-      {"prompt":"Several agents needed the same instructions for running order checks and recording the results. What belongs in a skill for the next task?","answers":[0],"explanation":"A skill carries a repeatable procedure. The next agent can run it on a new revision and leave a verifiable result.","revision":3}
+      {
+        "prompt": "複数のエージェントが、注文のチェックを実行して結果を記録するための同じ指示を必要としていました。次のタスクのためにスキルに入れるべきものはどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "スキルは繰り返せる手順を運びます。次のエージェントは、新しいリビジョンでそれを実行し、確かめられる結果を残せます。",
+        "revision": 3
+      }
     ]
   },
   "lost-receipt-case": {
-    "options": ["Associate op-42 with the confirmed ticket T17","Create another ticket under a new key","Mark the original operation failed because the local field was empty","Store the order number in place of the ticket number"],
+    "options": [
+      "op-42 を、確認済みのチケット T17 と結びつける",
+      "新しいキーで別のチケットを作る",
+      "ローカルのフィールドが空だったので、元の操作を失敗とする",
+      "チケット番号の代わりに注文番号を保存する"
+    ],
     "questions": [
-      {"prompt":"After a disconnect, the local database contains key op-42 with an empty ticket number. The service returns T17 for that key. What should recovery persist?","answers":[0],"explanation":"The service confirms the first operation’s outcome. Persisting the receipt makes it available after another restart."}
+      {
+        "prompt": "接続が切れたあと、ローカルのデータベースにはキー op-42 があり、チケット番号は空です。サービスはそのキーについて T17 を返します。復旧では何を保存すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "サービスが、最初の操作の結果を確認しています。受領を保存しておけば、もう一度再起動したあとでも使えます。"
+      }
     ]
   },
   "journal-observation": {
-    "options": ["The command run and its actual result","The expected result before rerunning","A pass based on the previous plan","A failure inferred from the lost session"],
+    "options": [
+      "実行したコマンドとその実際の結果",
+      "再実行する前の期待する結果",
+      "前の計画にもとづく合格",
+      "失われたセッションから推測した失敗"
+    ],
     "questions": [
-      {"prompt":"An agent wrote “run tests next” in the session’s Markdown log in md_protocols/ and then disconnected. No test output was recorded. What should the agent taking over record?","answers":[0],"explanation":"A planned action has no observed outcome yet. The new entry ties the observation to a particular run.","revision":3}
+      {
+        "prompt": "エージェントは md_protocols/ にあるセッションの Markdown ログに「次にテストを実行する」と書き、そのあと接続が切れました。テストの出力は記録されていません。引き継ぐエージェントは何を記録すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "予定した行動には、まだ観察された結果がありません。新しい記録で、観察を特定の実行と結びつけます。",
+        "revision": 3
+      }
     ]
   },
   "form-boundary": {
-    "options": ["Store selection","Form request","Display of the result","Service response"],
+    "options": [
+      "店舗の選択",
+      "フォームのリクエスト",
+      "結果の表示",
+      "サービスの応答"
+    ],
     "questions": [
-      {"prompt":"Passage is selected. The form sends passage, the service returns “Shipped,” and the screen shows “Ready for pickup.” Where does the wrong status first appear?","answers":[2],"explanation":"The data is correct through the service response. Inspect the path from the returned status to the display."}
+      {
+        "prompt": "Passage が選ばれています。フォームは passage を送り、サービスは「Shipped」を返し、画面には「Ready for pickup」と表示されます。誤ったステータスが最初に現れるのはどこですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "サービスの応答まではデータは正しいです。返されたステータスから表示までの経路を調べます。"
+      }
     ]
   },
   "spike-outcome": {
-    "options": ["Repeat the register export on the same revision","Test a padded number before and after the fix","Check the trimming code against the proposed plan","Test an unpadded number before and after the fix"],
+    "options": [
+      "同じリビジョンでレジのエクスポートを繰り返す",
+      "修正の前後で、空白付きの番号をテストする",
+      "空白除去のコードを提案された計画と照らし合わせる",
+      "修正の前後で、空白なしの番号をテストする"
+    ],
     "questions": [
-      {"prompt":"A register investigation found padded order numbers. The owner confirmed that surrounding spaces should be trimmed. How can you now verify a fix?","answers":[1],"explanation":"Once the rule is known, the padded example becomes a regression check of observable behavior.","revision":2}
+      {
+        "prompt": "レジを調べたところ、空白付きの注文番号が見つかりました。オーナーは、前後の空白は除くべきだと確認しました。これで修正をどう確かめられますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "ルールが決まれば、空白付きの例は、観察できる振る舞いを確かめる回帰チェックになります。",
+        "revision": 2
+      }
     ]
   },
   "spec-key": {
-    "options": ["depot · K-8","passage · K-8","passage · K8","passage · K-08"],
+    "options": [
+      "depot · K-8",
+      "passage · K-8",
+      "passage · K8",
+      "passage · K-08"
+    ],
     "questions": [
-      {"prompt":"The spec matches store and number after trimming and case normalization. Which record matches passage, “ k-8 ”?","answers":[1],"explanation":"Whitespace and case normalize, but the hyphen and digits remain significant. The store must match too."}
+      {
+        "prompt": "仕様では、空白除去と大文字小文字の正規化のあと、店舗と番号で照合します。passage, 「 k-8 」に一致する記録はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "空白と大文字小文字は正規化されますが、ハイフンと数字はそのまま区別されます。店舗も一致する必要があります。"
+      }
     ]
   },
   "grow-harness": {
-    "options": ["Set a shared timeout for the list in the catalog","Merge all stores into a single test with one outcome","Extract store selection into a shared UI action","Preselect the store through the API before opening the form"],
+    "options": [
+      "カタログで、一覧に共通のタイムアウトを設定する",
+      "すべての店舗を、結果が1つの単一のテストにまとめる",
+      "店舗の選択を、共通の UI 操作として切り出す",
+      "フォームを開く前に、API で店舗をあらかじめ選んでおく"
+    ],
     "questions": [
-      {"prompt":"After a form redesign, five scenarios can no longer select a store. Each has a copy of the code for the store list. How can you remove duplication while keeping an independent form check in each scenario?","answers":[2],"explanation":"All five scenarios still need to exercise store selection on the form. A shared action lets you change how it works in one place."},
-      {"prompt":"A new agent needs to choose a store switch check before signing in. Where can it find the right scenario and its prerequisites?","answers":[1],"explanation":"The catalog describes what each scenario tests and what it needs. Past results help diagnose checks that have already run.","options":["In a summary of recent run durations","In the scenario catalog with prerequisites","In the network log from the last successful run","In the list of controls on the store selection form"],"revision":2}
+      {
+        "prompt": "フォームのデザイン変更のあと、5つのシナリオで店舗が選べなくなりました。どのシナリオにも、店舗一覧のコードのコピーがあります。各シナリオでフォームの独立したチェックを残したまま、重複をなくすにはどうしますか？",
+        "answers": [
+          2
+        ],
+        "explanation": "5つのシナリオはどれも、フォームでの店舗の選択を通す必要があります。共通の操作にすれば、その動き方を1か所で変えられます。"
+      },
+      {
+        "prompt": "新しいエージェントは、サインインの前に、店舗の切り替えのチェックを選ぶ必要があります。適切なシナリオとその前提条件はどこで見つけられますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "カタログには、各シナリオが何をテストし、何を必要とするかが書かれています。過去の結果は、すでに実行したチェックの診断に役立ちます。",
+        "options": [
+          "最近の実行時間の要約",
+          "前提条件付きのシナリオカタログ",
+          "前回成功した実行のネットワークログ",
+          "店舗選択フォームのコントロールの一覧"
+        ],
+        "revision": 2
+      }
     ]
   },
   "script-reuse": {
-    "options": ["Expected text and expected exit code","Expected text and the last run’s exit code","The result of find_status and the start time","Script name and actual exit code"],
+    "options": [
+      "期待するテキストと期待する終了コード",
+      "期待するテキストと前回の実行の終了コード",
+      "find_status の結果と開始時刻",
+      "スクリプト名と実際の終了コード"
+    ],
     "questions": [
-      {"prompt":"Two scripts invoke lookup the same way. One finds an order, the other expects a miss. What should each pass to the shared check besides store and number?","answers":[0],"explanation":"A match and a miss differ in both text and exit code. The scenario supplies both expectations in advance."},
-      {"prompt":"After removing the store condition, the single Passage A-17 test fails. What additional problem will the full set of four tests reveal?","answers":[3],"explanation":"The program compares just the number. For B-04 it returns the other store’s record instead of a miss. Case and whitespace handling are unchanged.","options":["Depot fails to find a-17 typed in lowercase","Depot misses B-04 entered without padding","Passage returns exit code 1 for A-17","Passage returns Depot’s B-04"],"revision":2}
+      {
+        "prompt": "2つのスクリプトが同じ方法で検索を呼び出します。一方は注文を見つけ、もう一方は見つからないことを期待します。それぞれ、店舗と番号のほかに、共通のチェックに何を渡すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "見つかる場合と見つからない場合では、テキストも終了コードも違います。シナリオが両方の期待値を前もって渡します。"
+      },
+      {
+        "prompt": "店舗の条件を外したあと、Passage の A-17 についての単独のテストが失敗します。4つのテストすべてを実行すると、ほかにどんな問題が明らかになりますか？",
+        "answers": [
+          3
+        ],
+        "explanation": "プログラムは番号しか比べていません。B-04 では、見つからない代わりに別の店舗の記録を返します。大文字小文字と空白の扱いは変わっていません。",
+        "options": [
+          "Depot で、小文字で入力した a-17 が見つからない",
+          "Depot で、空白なしで入力した B-04 が見つからない",
+          "Passage で、A-17 に終了コード1が返る",
+          "Passage で、Depot の B-04 が返る"
+        ],
+        "revision": 2
+      }
     ]
   },
   "harness-surfaces": {
-    "options": ["How the server looks up an order for passage","How the form passes the selected store","How the card translates shipped for display","How the shipping notification is created"],
+    "options": [
+      "サーバーが passage の注文をどう検索しているか",
+      "フォームが選ばれた店舗をどう渡しているか",
+      "カードが shipped を表示用にどう変換しているか",
+      "発送通知がどう作られているか"
+    ],
     "questions": [
-      {"prompt":"The operator selected Passage. The browser request still says depot and the server returned Depot’s status. What would you check first?","answers":[1],"explanation":"The first discrepancy is in the browser request. The server received the old store and returned the status for it."},
-      {"prompt":"The store sent several notifications for two A-17 orders today. How can you check who received the background job’s message for a particular event?","answers":[2],"explanation":"Two stores share this order number. The event ID identifies the right message in the test inbox. Its recipient tells you whether it reached the intended customer.","options":["Check the store and customer in the original event","Find the latest A-17 message and verify its recipient","Find the message by event ID and verify its recipient","Compare the number of messages sent with the event count"]}
+      {
+        "prompt": "オペレーターは Passage を選びました。ブラウザーのリクエストはまだ depot のままで、サーバーは Depot のステータスを返しました。最初に何を確かめますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "最初の食い違いはブラウザーのリクエストにあります。サーバーは古い店舗を受け取り、そのステータスを返しました。"
+      },
+      {
+        "prompt": "今日、店舗は2件の A-17 の注文について何通も通知を送りました。特定のイベントについて、バックグラウンドジョブのメッセージを誰が受け取ったかは、どう確かめますか？",
+        "answers": [
+          2
+        ],
+        "explanation": "2つの店舗がこの注文番号を共有しています。イベント ID で、テスト用の受信箱にある正しいメッセージを特定できます。その受信者を見れば、意図したお客さまに届いたかどうかがわかります。",
+        "options": [
+          "元のイベントにある店舗とお客さまを確かめる",
+          "最新の A-17 のメッセージを探し、受信者を確かめる",
+          "イベント ID でメッセージを探し、受信者を確かめる",
+          "送ったメッセージの数をイベントの数と比べる"
+        ]
+      }
     ]
   },
   "harness-savings": {
-    "options": ["Three","Four","Two","Five"],
+    "options": [
+      "3件",
+      "4件",
+      "2件",
+      "5件"
+    ],
     "questions": [
-      {"prompt":"Building shared operations took 1,500 tokens. Each accepted task now takes 500 instead of 1,100. After how many tasks will the new total first fall below the old one?","answers":[0],"explanation":"Each task saves 600 tokens. Two save 1,200, less than the setup cost. Three save 1,800, leaving a net saving of 300 tokens after setup."},
-      {"prompt":"The old card stayed on screen after switching stores. Which output helps distinguish a request bug from a display bug while keeping model input small?","answers":[3],"explanation":"You need the store in the request, the server response and the screen state for that same step. Details of other steps can stay in the log.","options":["HTTP status codes and timings across all scenarios","Before and after screenshots without network data","Requests and responses for all steps without screen state","Failed step with links to request, reply and UI image"],"revision":2}
+      {
+        "prompt": "共通の操作を作るのに1,500トークンかかりました。受け入れられるタスク1件あたりは、1,100トークンから500トークンになりました。何件のタスクのあとで、新しいやり方の合計が初めて古いやり方を下回りますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "1件ごとに600トークン節約できます。2件では1,200で、準備のコストに届きません。3件で1,800になり、準備のコストを引いても300トークンの節約になります。"
+      },
+      {
+        "prompt": "店舗を切り替えたあとも、古いカードが画面に残りました。モデルへの入力を小さく保ちながら、リクエストのバグと表示のバグを見分けるのに役立つ出力はどれですか？",
+        "answers": [
+          3
+        ],
+        "explanation": "同じステップについて、リクエストにある店舗、サーバーの応答、画面の状態が必要です。ほかのステップの詳細はログに残しておけば十分です。",
+        "options": [
+          "全シナリオの HTTP ステータスコードと所要時間",
+          "ネットワークのデータなしの、前後のスクリーンショット",
+          "画面の状態なしの、全ステップのリクエストと応答",
+          "失敗したステップと、そのリクエスト、応答、UI 画像へのリンク"
+        ],
+        "revision": 2
+      }
     ]
   },
   "script-parity": {
-    "options": ["Both pass","Only Passage fails","Only Depot fails","Both fail"],
+    "options": [
+      "両方とも通る",
+      "Passage だけが失敗する",
+      "Depot だけが失敗する",
+      "両方とも失敗する"
+    ],
     "questions": [
-      {"prompt":"Both scripts pass on the good version. With store filtering removed, only the Passage script fails. What should the same two unittest cases do on the faulty copy?","answers":[1],"explanation":"Migration should preserve detection of the defect. The first matching status still satisfies Depot."}
+      {
+        "prompt": "正しいバージョンでは、どちらのスクリプトも通ります。店舗の絞り込みを外すと、Passage のスクリプトだけが失敗します。同じ2つの unittest のケースは、バグのあるコピーでどうなるべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "移行しても、欠陥を検出できることは保たれるべきです。最初に一致したステータスでも、Depot の期待は満たされます。"
+      }
     ]
   },
   "stdout-spaces": {
-    "options": ["strip()","lstrip()","rstrip(\"\\n\")","split()[0]"],
+    "options": [
+      "strip()",
+      "lstrip()",
+      "rstrip(\"\\n\")",
+      "split()[0]"
+    ],
     "questions": [
-      {"prompt":"Surrounding spaces in the status matter. The command adds two leading spaces. Which stdout handling removes the trailing newline but preserves this defect?","answers":[2],"explanation":"rstrip(\"\\n\") removes only trailing newlines. The leading spaces remain visible to the comparison."}
+      {
+        "prompt": "ステータスの前後の空白には意味があります。コマンドは先頭に空白を2つ付けます。末尾の改行は取り除きつつ、この欠陥を残す標準出力の扱いはどれですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "rstrip(\"\\n\") が取り除くのは末尾の改行だけです。先頭の空白は比較に残ります。"
+      }
     ]
   },
   "retry-spend": {
-    "options": ["1400","2100","2400","1100"],
+    "options": [
+      "1400",
+      "2100",
+      "2400",
+      "1100"
+    ],
     "questions": [
-      {"prompt":"The first call used 900 input and 100 output tokens. A retry used 1,200 input and 200 output. How many tokens were processed in total?","answers":[2],"explanation":"The first attempt consumed 1,000 tokens and the second 1,400. Both count, including the failed one."}
+      {
+        "prompt": "最初の呼び出しでは入力に900、出力に100トークンを使いました。再試行では入力に1,200、出力に200トークンを使いました。処理されたトークンは合計でいくつですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "1回目の試行で1,000トークン、2回目で1,400トークンを使いました。失敗した試行も含めて、両方を数えます。"
+      }
     ]
   },
   "window-fit": {
-    "options": ["1000","1500","2500","4000"],
+    "options": [
+      "1000",
+      "1500",
+      "2500",
+      "4000"
+    ],
     "questions": [
-      {"prompt":"An 8,000-token window already holds 5,500 tokens. Reserve 1,500 for the reply. How much log text fits with no shifting or other overhead?","answers":[0],"explanation":"Of 2,500 free slots, 1,500 are reserved for the reply. The log gets 1,000."}
+      {
+        "prompt": "8,000トークンのウィンドウに、すでに5,500トークンが入っています。応答用に1,500を残しておきます。ずらしやほかのオーバーヘッドがないとき、ログのテキストはどれだけ入りますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "空きの2,500のうち、1,500は応答用に取っておきます。ログに使えるのは1,000です。"
+      }
     ]
   },
   "checkpoint-ui": {
-    "options": ["Card verified","API verified, display still pending","Display failed on incorrect data","History fully ready for acceptance"],
+    "options": [
+      "カードは確認済み",
+      "API は確認済み、表示は未確認",
+      "誤ったデータで表示が失敗した",
+      "履歴は受け入れの準備が完全にできている"
+    ],
     "questions": [
-      {"prompt":"The API returns history but the operator screen is not connected. The spec requires showing events on the order card. What goes in the log?","answers":[1],"explanation":"The evidence covers the API. Accepting the card requires observing events on the screen."}
+      {
+        "prompt": "API は履歴を返しますが、オペレーターの画面とはまだつながっていません。仕様では、注文カードにイベントを表示することが求められています。ログには何を書きますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "証拠が示しているのは API までです。カードを受け入れるには、画面上でイベントを観察する必要があります。"
+      }
     ]
   },
   "milestone-replay": {
-    "options": ["Order with one event","Order with dates in reverse order","Existing order with no events","Missing order number"],
+    "options": [
+      "イベントが1つある注文",
+      "日付が逆順の注文",
+      "イベントのない既存の注文",
+      "存在しない注文番号"
+    ],
     "questions": [
-      {"prompt":"After sorting was introduced, an empty history stopped opening. A populated card was already checked. What input should be added for acceptance?","answers":[2],"explanation":"A missing order exercises lookup failure. The target is an existing card with an empty event list."}
+      {
+        "prompt": "並べ替えを入れたあと、空の履歴が開かなくなりました。中身のあるカードはすでに確認しました。受け入れのために追加すべき入力はどれですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "存在しない注文では、検索の失敗の経路を通ります。対象にすべきなのは、イベント一覧が空の既存のカードです。"
+      }
     ]
   },
   "skill-explicit": {
-    "options": ["Retry the unrecognized command","Supply the name of the previous client","Give the file path and ask to follow its steps","Use the last run report as the complete procedure"],
+    "options": [
+      "認識されなかったコマンドを再試行する",
+      "前のクライアントの名前を渡す",
+      "ファイルのパスを渡し、その手順に従うよう頼む",
+      "前回の実行報告を、手順のすべてとして使う"
+    ],
     "questions": [
-      {"prompt":"A new client does not list /check-orders. SKILL.md is accessible and you need one check. How can you provide the procedure now?","answers":[2],"explanation":"An explicit path enables reading without automatic discovery. Execution still requires tools and permissions.","revision":2}
+      {
+        "prompt": "新しいクライアントには /check-orders が一覧に出てきません。SKILL.md にはアクセスでき、チェックを1回行う必要があります。今その手順を渡すにはどうしますか？",
+        "answers": [
+          2
+        ],
+        "explanation": "パスを明示すれば、自動で見つけてもらわなくても読めます。実行にはやはりツールと権限が必要です。",
+        "revision": 2
+      }
     ]
   },
   "page-calls": {
-    "options": ["2","3","4","5"],
+    "options": [
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
     "questions": [
-      {"prompt":"A store has five records. The list returns two per call and marks the last page. The number is absent. How many list calls confirm the miss?","answers":[1],"explanation":"The three pages contain 2, 2 and 1 records. The final marker makes an extra call unnecessary."}
+      {
+        "prompt": "ある店舗には記録が5件あります。一覧は1回の呼び出しで2件ずつ返し、最後のページには印を付けます。その番号は存在しません。見つからないことを確定させるには、一覧の呼び出しが何回必要ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "3ページにはそれぞれ2件、2件、1件の記録があります。最後の印があるので、それ以上の呼び出しは要りません。"
+      }
     ]
   },
   "increment-review": {
-    "options": ["Add sorting and compare the speed of both screens","Restore lookup to the service and test the UI","Keep the second lookup if one more order matches","Move both lookups from the service to the history screen"],
+    "options": [
+      "並べ替えを加え、両方の画面の速度を比べる",
+      "検索をサービスに戻し、UI をテストする",
+      "もう1件の注文が一致したら、2つ目の検索を残す",
+      "両方の検索をサービスから履歴画面に移す"
+    ],
     "questions": [
-      {"prompt":"Project rules assign order selection to the service. A new history screen searches the table itself and passes the A-17 example. What should happen before adding sorting?","answers":[1],"explanation":"One correct result is compatible with two implementations. Trace the call, restore the boundary, and check both stores.","revision":2},
-      {"prompt":"The current increment must display order history in the operator interface. Which result supports moving on to sorting events?","answers":[3],"explanation":"The scenario works through the screen, existing scenarios still pass, and the lookup boundary is intact. You can start the next increment.","options":["The API returned both histories, but only one card was opened","Both cards are correct with the other store’s checks disabled","Both cards are correct, but the UI duplicates the service rules","Cards correct, lookup in the service, regression checks passed"],"revision":2},
-      {"prompt":"The same test runs before and after the lookup fix. Where should the expected status of A-17 at Passage come from to detect a missing store filter?","answers":[0],"explanation":"The reference must include the store and be independent of the function under test. Two calls can return the same incorrect status.","options":["The Passage row in the agreed test data","A second call to the lookup function under test","The first row for A-17 regardless of store","A screenshot reproducing the reported bug"],"revision":2}
+      {
+        "prompt": "プロジェクトのルールでは、注文の選択はサービスの担当です。新しい履歴画面は自分で表を検索し、A-17 の例には通ります。並べ替えを加える前に何をすべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "正しい結果が1つあるだけなら、2通りの実装のどちらとも矛盾しません。呼び出しをたどり、境界を元に戻し、両方の店舗を確かめます。",
+        "revision": 2
+      },
+      {
+        "prompt": "今回の増分では、オペレーターのインターフェースに注文の履歴を表示する必要があります。イベントの並べ替えに進んでよいと言える結果はどれですか？",
+        "answers": [
+          3
+        ],
+        "explanation": "シナリオが画面を通して動き、既存のシナリオも引き続き通り、検索の境界も保たれています。次の増分を始められます。",
+        "options": [
+          "API は両方の履歴を返したが、開いたのは1枚のカードだけ",
+          "もう一方の店舗のチェックを無効にした状態で、両方のカードが正しい",
+          "両方のカードは正しいが、UI がサービスのルールを複製している",
+          "カードは正しく、検索はサービスにあり、回帰チェックも通った"
+        ],
+        "revision": 2
+      },
+      {
+        "prompt": "検索の修正の前後で、同じテストを実行します。店舗の絞り込みの欠落を検出するには、Passage での A-17 の期待するステータスをどこから取るべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "参照は店舗を含み、テスト対象の関数から独立している必要があります。2回の呼び出しが同じ誤ったステータスを返すこともあります。",
+        "options": [
+          "合意済みのテストデータにある Passage の行",
+          "テスト対象の検索関数をもう一度呼び出した結果",
+          "店舗に関係なく A-17 の最初の行",
+          "報告されたバグを再現するスクリーンショット"
+        ],
+        "revision": 2
+      }
     ]
   },
   "order-acceptance-case": {
-    "options": ["Rerun the old and new prompts on different order sets","Test both orders with the same example on matched inputs","Remove the example only from the original block order","Compare schema compliance in the two original runs"],
+    "options": [
+      "古いプロンプトと新しいプロンプトを、別々の注文セットで再実行する",
+      "同じ例を入れたまま、そろえた入力で両方の順番を試す",
+      "元のブロックの順番のほうからだけ例を消す",
+      "元の2回の実行でスキーマへの準拠を比べる"
+    ],
     "questions": [
-      {"prompt":"An agent reordered prompt blocks and added a store example. Errors on A-17 became less frequent. How can you isolate the effect of block order?","answers":[1],"explanation":"Hold the example, model and settings fixed. Vary only the block order on the same orders and compare correctness."},
-      {"prompt":"After a fix, both stores show the right statuses. A reviewer finds a copy of the order selection rule in the form. The specification assigns that rule to the service. What should happen before the next increment?","answers":[2],"explanation":"Two correct statuses do not establish compliance with the design. Keep selection in the service and verify the final revision, including a miss.","options":["Record the matching results and begin the next feature","Keep both implementations and test that their results agree","Remove the UI copy and rerun acceptance for both stores","Move order selection into the form and test only the UI"]}
+      {
+        "prompt": "エージェントがプロンプトのブロックを並べ替え、店舗の例を追加しました。A-17 での誤りが減りました。ブロックの順番の効果を切り分けるにはどうしますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "例、モデル、設定は固定します。同じ注文でブロックの順番だけを変え、正しさを比べます。"
+      },
+      {
+        "prompt": "修正のあと、両方の店舗で正しいステータスが表示されます。レビュー担当が、フォームの中に注文選択のルールのコピーを見つけました。仕様書では、このルールはサービスの担当です。次の増分の前に何をすべきですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "ステータスが2つ正しくても、設計に沿っていることにはなりません。選択はサービスに置いたままにし、見つからない場合も含めて最終リビジョンを確かめます。",
+        "options": [
+          "一致した結果を記録し、次の機能を始める",
+          "両方の実装を残し、結果が一致することをテストする",
+          "UI 側のコピーを消し、両方の店舗で受け入れを再実行する",
+          "注文の選択をフォームに移し、UI だけをテストする"
+        ]
+      }
     ]
   }
 }

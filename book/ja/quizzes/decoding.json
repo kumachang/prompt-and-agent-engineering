@@ -1,561 +1,2136 @@
 {
   "sampler-order-cases": {
-    "options": ["A different token may take the lead","Rank is locked before the penalty","Both survive to compete after top-K","The penalty affects only the next position"],
+    "options": [
+      "別のトークンが首位になることがある",
+      "順位はペナルティの前に固定される",
+      "どちらも top-K のあとまで残って競う",
+      "ペナルティは次の位置にしか効かない"
+    ],
     "questions": [
-      {"prompt":"The current leader occurred earlier. A repeat penalty runs before top_k=1. What can happen?","answers":[0],"explanation":"The penalty precedes ranking. If the leader drops below the runner-up, top-K = 1 keeps the new leader.","revision":2},
-      {"prompt":"The top-scoring token is forbidden by the grammar. With distinct remaining scores, how will pure greedy decoding continue?","answers":[1],"explanation":"The forbidden token leaves the comparison. Greedy takes the highest remaining score.","options":["Take the original leader","Take the allowed maximum","Draw randomly among allowed tokens","Take the first ID in the grammar"],"revision":2},
-      {"prompt":"A, B, C, and D have probabilities 0.48, 0.32, 0.15, and 0.05. Only top-P = 0.55 and min-P = 0.50 are active. A single token may survive. What remains with top-P → min-P and with the reverse order?","answers":[1],"revision":2,"options":["Only A in both orders","Top-P first leaves A and B. Min-P first leaves only A","Top-P first leaves only A. Min-P first leaves A and B","A and B in both orders"],"explanation":"Either filter alone keeps A and B. Renormalization gives them 0.60 and 0.40. Applied second, min-P keeps B at a cutoff of 0.30. Applied second, top-P reaches its target with A alone."}
+      {
+        "prompt": "今の首位のトークンは前にも出ていました。繰り返しペナルティは top_k=1 の前に適用されます。何が起こりえますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ペナルティは順位付けより先です。首位が2位より下がれば、top-K = 1 は新しい首位を残します。",
+        "revision": 2
+      },
+      {
+        "prompt": "スコア最高のトークンが文法で禁止されています。残りのスコアがすべて異なるとき、純粋な貪欲デコーディングはどう続けますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "禁止されたトークンは比較から外れます。貪欲法は残りの中で最も高いスコアを選びます。",
+        "options": [
+          "元の首位を選ぶ",
+          "許可された中の最大を選ぶ",
+          "許可されたトークンからランダムに引く",
+          "文法で最初の ID を選ぶ"
+        ],
+        "revision": 2
+      },
+      {
+        "prompt": "A、B、C、D の確率は 0.48、0.32、0.15、0.05 です。有効なのは top-P = 0.55 と min-P = 0.50 だけです。トークンは1つだけ残ることもあります。top-P → min-P の順と、その逆の順では、それぞれ何が残りますか？",
+        "answers": [
+          1
+        ],
+        "revision": 2,
+        "options": [
+          "どちらの順でも A だけ",
+          "top-P が先なら A と B、min-P が先なら A だけ",
+          "top-P が先なら A だけ、min-P が先なら A と B",
+          "どちらの順でも A と B"
+        ],
+        "explanation": "どちらのフィルターも、単独なら A と B を残します。再正規化すると 0.60 と 0.40 になります。min-P を後にかけると、カットオフ 0.30 で B が残ります。top-P を後にかけると、A だけで目標に届きます。"
+      }
     ]
   },
   "sampling-measurement": {
-    "options": ["Fraction of steps with exactly one candidate left","Frequency of unwanted repetitions and fraction of outputs retaining all required fields","Only the mean final answer length","Probability of the first token before filtering","Average time to load the model onto the server"],
+    "options": [
+      "候補がちょうど1つだけ残ったステップの割合",
+      "不要な繰り返しの頻度と、必須フィールドがすべて残っている出力の割合",
+      "最終的な回答の平均の長さだけ",
+      "フィルター前の最初のトークンの確率",
+      "モデルをサーバーに読み込む平均時間"
+    ],
     "questions": [
-      {"prompt":"You raised min-P. Which trace measurement shows how often the decoder has no choice left?","answers":[0],"explanation":"One survivor removes choice on that step. The share of such steps measures how often this happens."},
-      {"prompt":"A repeat penalty reduced redundant phrases, but users report missing fields. What should be compared before and after the change?","answers":[1],"explanation":"Separate counts show the benefit for repetition and the loss in field completeness.","options":["Token count and generation time","Repeat rate and field completeness","Call count and vocabulary size","Answer length and parsing speed"],"revision":2}
+      {
+        "prompt": "min-P を上げました。デコーダーに選択肢が残らない頻度を示すのは、トレースのどの測定値ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "生き残りが1つなら、そのステップには選択の余地がありません。そうしたステップの割合が、これがどのくらい起こるかを表します。"
+      },
+      {
+        "prompt": "繰り返しペナルティで冗長な言い回しは減りましたが、ユーザーからフィールドが欠けているという報告があります。変更の前後で何を比べるべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "別々に数えれば、繰り返しへの効果と、フィールドの欠けによる損失の両方がわかります。",
+        "options": [
+          "トークン数と生成時間",
+          "繰り返し率とフィールドの充足",
+          "呼び出し回数と語彙サイズ",
+          "回答の長さとパース速度"
+        ],
+        "revision": 2
+      }
     ]
   },
   "schema-counterexample": {
-    "options": ["Expect true for NO","Expect false for NO","Expect false again for YES","Check only the type for YES"],
+    "options": [
+      "NO に対して true を期待する",
+      "NO に対して false を期待する",
+      "YES に対して再び false を期待する",
+      "YES に対して型だけを確かめる"
+    ],
     "questions": [
-      {"prompt":"The classifier returned false for Famous person: YES. Which paired check catches an implementation that always returns false?","answers":[0],"explanation":"Constant false passes the blocked case. For NO the expected value flips to true, exposing the constant.","revision":2},
-      {"prompt":"The model returned valid JSON with can_be_used set to true. What should the test do before counting the record as correct?","answers":[2],"explanation":"The Boolean type checks representation. Applying the rule determines whether permission is correct.","options":["Compare the key with the sample","Check just the type against the schema","Check type and decision against the facts","Parse the outer object again"],"revision":2}
+      {
+        "prompt": "分類器は Famous person: YES に対して false を返しました。常に false を返す実装を捕まえられるのは、どの対のチェックですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "常に false でも、禁止されるケースは通ってしまいます。NO なら期待値は true に変わるので、定数であることがわかります。",
+        "revision": 2
+      },
+      {
+        "prompt": "モデルは can_be_used を true にした正しい JSON を返しました。このレコードを正解として数える前に、テストは何をすべきですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "真偽値の型が確かめるのは表現の形です。許可が正しいかどうかは、ルールを適用して決まります。",
+        "options": [
+          "キーをサンプルと比べる",
+          "スキーマに照らして型だけを確かめる",
+          "事実に照らして型と判定を確かめる",
+          "外側のオブジェクトをもう一度パースする"
+        ],
+        "revision": 2
+      }
     ]
   },
   "pipeline": {
-    "options": ["Adjust candidate scores","Filter candidates","Select the next token","Score the following position conditioned on a token yet to be selected"],
+    "options": [
+      "候補のスコアを調整する",
+      "候補を絞り込む",
+      "次のトークンを選ぶ",
+      "まだ選ばれていないトークンを条件として、その次の位置を採点する"
+    ],
     "questions": [
-      {"prompt":"Which operations can occur between a logits vector and appending one token?","answers":[0,1,2],"explanation":"One step can adjust logits and narrow the set. A token is then selected to continue.","revision":2},
-      {"prompt":"Scores and filters have already produced a shortlist. What completes this decoding step?","answers":[2],"explanation":"After all transformations the decoder selects one of the surviving tokens.","revision":2}
+      {
+        "prompt": "ロジットのベクトルから1つのトークンを追加するまでの間に、起こりうる操作はどれですか？",
+        "answers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "1つのステップで、ロジットを調整し、候補を絞り込めます。そのあと、続けるトークンが1つ選ばれます。",
+        "revision": 2
+      },
+      {
+        "prompt": "スコアとフィルターによって、すでに候補が絞り込まれています。このデコーディングのステップを完了させるのは何ですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "すべての変換のあと、デコーダーは生き残ったトークンから1つを選びます。",
+        "revision": 2
+      }
     ]
   },
   "temperature": {
-    "options": ["The leader gains probability","Probabilities move closer together","Logit order stays fixed","The leader’s advantage shrinks"],
+    "options": [
+      "首位の確率が上がる",
+      "確率同士が近づく",
+      "ロジットの順序は変わらない",
+      "首位の優位が縮まる"
+    ],
     "questions": [
-      {"prompt":"For a fixed set of unequal logits, what does lowering a positive temperature do?","answers":[0,2],"explanation":"Dividing by a smaller positive number widens logit gaps while preserving rank.","revision":2},
-      {"prompt":"Two logits differ. T rises from 1 to 2 with both candidates retained. How do their probabilities change?","answers":[1],"explanation":"The logit gap halves, bringing the probabilities closer together.","options":["The gap grows","The gap shrinks","The gap stays fixed","The leader changes"],"revision":2}
+      {
+        "prompt": "値の異なるロジットの組が固定されているとき、正の温度を下げると何が起こりますか？",
+        "answers": [
+          0,
+          2
+        ],
+        "explanation": "より小さい正の数で割ると、順位は保ったままロジットの差が広がります。",
+        "revision": 2
+      },
+      {
+        "prompt": "2つのロジットの値は異なります。両方の候補を残したまま、T を1から2に上げます。確率はどう変わりますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "ロジットの差が半分になり、確率同士が近づきます。",
+        "options": [
+          "差が広がる",
+          "差が縮まる",
+          "差は変わらない",
+          "首位が入れ替わる"
+        ],
+        "revision": 2
+      }
     ]
   },
   "topk": {
-    "options": ["Only the highest-ranked candidate","The two highest-ranked candidates","Candidates covering 90% of the mass","Candidates above a fraction of the leader","All candidates at the current stage"],
+    "options": [
+      "順位がいちばん高い候補だけ",
+      "順位が上位2つの候補",
+      "確率質量の90%をカバーする候補",
+      "首位のある割合を超える候補",
+      "現段階のすべての候補"
+    ],
     "questions": [
-      {"prompt":"Scores are distinct and four tokens survive earlier filters. What remains just after top_k = 2?","answers":[1],"explanation":"Top-K keeps the two highest of four scores. Their combined probability is unspecified."},
-      {"prompt":"Four tokens have different scores. Which candidates remain after applying top_k = 1?","answers":[0],"explanation":"K = 1 keeps the leader alone. Distinct scores rule out a tie."}
+      {
+        "prompt": "スコアはすべて異なり、それまでのフィルターで4つのトークンが残っています。top_k = 2 の直後に何が残りますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "top-K は4つのスコアのうち上位2つを残します。その合計確率は決まっていません。"
+      },
+      {
+        "prompt": "4つのトークンのスコアはすべて異なります。top_k = 1 を適用したあとに残る候補はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "K = 1 なら首位だけが残ります。スコアがすべて異なるので、同点はありません。"
+      }
     ]
   },
   "nucleus": {
-    "options": ["A only","A and B","A, B and C","All four","B and C only"],
+    "options": [
+      "A だけ",
+      "A と B",
+      "A、B、C",
+      "4つすべて",
+      "B と C だけ"
+    ],
     "questions": [
-      {"prompt":"Probabilities are A=.50, B=.30, C=.15, D=.05. Which smallest leading set reaches top_p=.75?","answers":[1],"explanation":"A contributes 0.50. Adding B brings the total to 0.80, first reaching the 0.75 target."}
+      {
+        "prompt": "確率は A=.50、B=.30、C=.15、D=.05 です。top_p=.75 に達する、上位からの最小の集合はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "A で 0.50 です。B を足すと合計 0.80 になり、ここで初めて目標の 0.75 に達します。"
+      }
     ]
   },
   "minp": {
-    "options": ["0.02","0.08","0.20","0.40","0.60"],
+    "options": [
+      "0.02",
+      "0.08",
+      "0.20",
+      "0.40",
+      "0.60"
+    ],
     "questions": [
-      {"prompt":"The leader has probability .40 and min_p=.20. What is the cutoff probability?","answers":[1],"explanation":"Multiply the leader’s probability by min-P. 0.40 × 0.20 = 0.08."}
+      {
+        "prompt": "首位の確率は .40 で、min_p=.20 です。カットオフの確率はいくつですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "首位の確率に min-P を掛けます。0.40 × 0.20 = 0.08 です。"
+      }
     ]
   },
   "greedy-choice": {
-    "options": ["Take the current allowed maximum","Compare scores of complete responses","Sample in proportion to weights","Choose by frequency of completed solutions"],
+    "options": [
+      "現時点で許可された中の最大を選ぶ",
+      "応答全体のスコアを比べる",
+      "重みに比例してサンプリングする",
+      "完成した解の頻度で選ぶ"
+    ],
     "questions": [
-      {"prompt":"Which choice defines greedy generation even if the eventual sentence is poor?","answers":[0],"explanation":"Greedy compares allowed next tokens at the current position. Future steps are outside that comparison.","revision":2},
-      {"prompt":"Why might an engineer begin comparing two classifiers with greedy decoding?","answers":[1],"explanation":"Removing random draws reduces one source of variation. Accuracy still needs reference labels.","options":["To increase label diversity","To reduce random variation","To compare without reference data","To select the best complete sequence"],"revision":2}
+      {
+        "prompt": "最終的にできる文がよくなくても、貪欲な生成を定義しているのはどの選び方ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "貪欲法は、現在の位置で許可された次のトークンを比べます。その先のステップは比較の対象外です。",
+        "revision": 2
+      },
+      {
+        "prompt": "エンジニアが2つの分類器の比較を貪欲デコーディングから始めることがあるのはなぜですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "ランダムな抽選をなくすと、ばらつきの原因が1つ減ります。正解率を測るには、やはり参照ラベルが必要です。",
+        "options": [
+          "ラベルの多様性を上げるため",
+          "ランダムなばらつきを減らすため",
+          "参照データなしで比べるため",
+          "最もよい系列全体を選ぶため"
+        ],
+        "revision": 2
+      }
     ]
   },
   "seed-repro": {
-    "options": ["Fix the generator’s initial state","Record the model, runtime and settings","Use a new seed on every repeat","Save just the output token count"],
+    "options": [
+      "生成器の初期状態を固定する",
+      "モデル、ランタイム、設定を記録する",
+      "繰り返すたびに新しいシードを使う",
+      "出力トークン数だけを保存する"
+    ],
     "questions": [
-      {"prompt":"What does setting a seed do for a sampled run?","answers":[0],"explanation":"A seed initializes the pseudorandom sequence used for draws.","revision":2},
-      {"prompt":"Which choices make a sampling experiment more readily repeatable?","answers":[0,1],"explanation":"Reproduction needs the same pseudorandom setup and the same conditions for computing distributions.","revision":2}
+      {
+        "prompt": "サンプリングを使う実行で、シードを設定すると何が起こりますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "シードは、抽選に使う疑似乱数列を初期化します。",
+        "revision": 2
+      },
+      {
+        "prompt": "サンプリングの実験を再現しやすくするのはどれですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "再現には、同じ疑似乱数の設定と、分布を計算する同じ条件が必要です。",
+        "revision": 2
+      }
     ]
   },
   "grammar-mask": {
-    "options": ["Excludes incompatible continuations","Picks the highest allowed score","Checks the value against an order record","Reserves tokens to close the object"],
+    "options": [
+      "両立しない続きを除外する",
+      "許可された中で最も高いスコアを選ぶ",
+      "値を注文の記録と突き合わせる",
+      "オブジェクトを閉じるためのトークンを確保しておく"
+    ],
     "questions": [
-      {"prompt":"What does a grammar enforce at the next generation step?","answers":[0],"explanation":"A grammar checks each continuation against the prefix already emitted.","revision":2},
-      {"prompt":"The top raw logit belongs to an illegal token. Which token should constrained greedy decoding select?","answers":[1],"explanation":"The mask rules out the original leader. Greedy compares scores among permitted continuations.","options":["The original leader before masking","The highest-scoring allowed continuation","A random allowed token","The first token listed in the grammar"],"revision":2}
+      {
+        "prompt": "文法は、生成の次のステップで何を強制しますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "文法は、それぞれの続きを、すでに出力された接頭辞に照らして確かめます。",
+        "revision": 2
+      },
+      {
+        "prompt": "生のロジットが最も高いのは、許されないトークンです。制約付きの貪欲デコーディングはどのトークンを選ぶべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "マスクによって元の首位は除外されます。貪欲法は許可された続きの中でスコアを比べます。",
+        "options": [
+          "マスク前の元の首位",
+          "許可された続きの中でスコアが最も高いもの",
+          "許可されたトークンからランダムに1つ",
+          "文法で最初に挙がっているトークン"
+        ],
+        "revision": 2
+      }
     ]
   },
   "grammar-debug": {
-    "options": ["Test a minimal example against the rule","Check stop reason and token limit","Compare candidate probability ranks","Retry with a different seed"],
+    "options": [
+      "最小限の例をルールに照らして試す",
+      "停止理由とトークン上限を確かめる",
+      "候補の確率の順位を比べる",
+      "別のシードで再試行する"
+    ],
     "questions": [
-      {"prompt":"A grammar rejects the intended object even offline. Which check isolates the rule error?","answers":[0],"explanation":"A minimal example helps isolate the rule rejecting a valid string.","revision":2},
-      {"prompt":"The server emitted a valid prefix and stopped before the closing brace. What would you inspect first?","answers":[1],"explanation":"A correct start can still be truncated. The stop reason reveals an exhausted budget.","revision":2}
+      {
+        "prompt": "オフラインでも、文法が意図したオブジェクトを受け付けません。ルールの誤りを切り分けるのはどの確認ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "最小限の例を使うと、正しい文字列を拒否しているルールを切り分けやすくなります。",
+        "revision": 2
+      },
+      {
+        "prompt": "サーバーは正しい接頭辞を出力し、閉じ波かっこの前で止まりました。最初に何を調べますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "始まりが正しくても、途中で切れることはあります。停止理由を見れば、上限を使い切ったことがわかります。",
+        "revision": 2
+      }
     ]
   },
   "repetition": {
-    "options": ["repeat_penalty","repeat_last_n","n_predict","n_ctx"],
+    "options": [
+      "repeat_penalty",
+      "repeat_last_n",
+      "n_predict",
+      "n_ctx"
+    ],
     "questions": [
-      {"prompt":"Which setting changes how strongly a seen token is discouraged, keeping the history window fixed?","answers":[0],"explanation":"The repeat_penalty factor controls adjustment size. The lookback is set by repeat_last_n.","revision":2},
-      {"prompt":"A token occurred 100 tokens ago but the configured lookback is 64. Which setting controls whether it is counted?","answers":[1],"explanation":"repeat_last_n sets history depth. A 64-token window misses a token 100 positions back.","revision":2}
+      {
+        "prompt": "履歴の範囲は変えずに、一度出たトークンをどのくらい強く抑えるかを変える設定はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "repeat_penalty の係数が調整の大きさを決めます。さかのぼる範囲は repeat_last_n で決まります。",
+        "revision": 2
+      },
+      {
+        "prompt": "あるトークンが100トークン前に出ていますが、設定されたさかのぼり範囲は64です。それが数えられるかどうかを決める設定はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "repeat_last_n は履歴の深さを決めます。64トークンの範囲では、100個前のトークンは見えません。",
+        "revision": 2
+      }
     ]
   },
   "counts": {
-    "options": ["presence_penalty","frequency_penalty","repeat_penalty","repeat_last_n"],
+    "options": [
+      "presence_penalty",
+      "frequency_penalty",
+      "repeat_penalty",
+      "repeat_last_n"
+    ],
     "questions": [
-      {"prompt":"Which positive penalty subtracts a fixed constant from the logit whenever the token has appeared at least once in the window, regardless of its count?","answers":[0],"explanation":"Presence subtracts the coefficient once. Frequency multiplies it by the count, while repeat rescales the logit itself.","revision":3}
+      {
+        "prompt": "範囲内にそのトークンが1回でも出ていれば、回数に関係なく一定の値をロジットから引く正のペナルティはどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "presence は係数を1回だけ引きます。frequency は係数に回数を掛け、repeat はロジットそのものを拡大縮小します。",
+        "revision": 3
+      }
     ]
   },
   "stop": {
-    "options": ["An output-token limit","A matched stop string","An end-of-generation token","An increase in input token count","A change of seed during decoding"],
+    "options": [
+      "出力トークンの上限",
+      "一致した停止文字列",
+      "生成終了トークン",
+      "入力トークン数の増加",
+      "デコーディング中のシードの変更"
+    ],
     "questions": [
-      {"prompt":"Generation in llama-server has ended. Which of these events could have stopped token output?","answers":[0,1,2],"explanation":"Output can end when the budget runs out, a string matches or an end token appears.","options":["New-token budget exhausted","Stop string matched","End token selected","Output count reached top-K","Output count reached repeat_last_n"],"revision":2},
-      {"prompt":"What condition can span token boundaries and leave its matched text out of the returned output?","answers":[1],"explanation":"A stop string matches text. Different tokens can supply its parts."}
+      {
+        "prompt": "llama-server での生成が終わりました。トークンの出力を止めた可能性があるのは、次のうちどの出来事ですか？",
+        "answers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "出力が終わるのは、上限を使い切ったとき、文字列が一致したとき、終了トークンが出たときです。",
+        "options": [
+          "新規トークンの上限を使い切った",
+          "停止文字列が一致した",
+          "終了トークンが選ばれた",
+          "出力数が top-K に達した",
+          "出力数が repeat_last_n に達した"
+        ],
+        "revision": 2
+      },
+      {
+        "prompt": "トークンの境界をまたいで成り立つことがあり、一致したテキストが返される出力から除かれる条件はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "停止文字列はテキストに対して一致します。その各部分が別々のトークンから来ることもあります。"
+      }
     ]
   },
   "bias": {
-    "options": ["Adds a value to one ID’s logit","Multiplies the logit by the bias","Adds a value to the final probability","Shifts every logit equally"],
+    "options": [
+      "1つの ID のロジットに値を足す",
+      "ロジットにバイアスを掛ける",
+      "最終的な確率に値を足す",
+      "すべてのロジットを同じだけずらす"
+    ],
     "questions": [
-      {"prompt":"What does a numeric logit bias do before selection?","answers":[0],"explanation":"Adding a bias changes a token’s relative score. Other scores still affect the final choice.","revision":2},
-      {"prompt":"A bias worked on one tokenizer but misses the word with a leading space. What should you inspect?","answers":[1],"explanation":"A leading space can produce a different token ID. The bias affects only the specified ID.","options":["Word length in letters","IDs of both tokenizations","Corpus-wide space frequency","Embedding table size"],"revision":2}
+      {
+        "prompt": "数値のロジットバイアスは、選択の前に何をしますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "バイアスを足すと、トークンの相対的なスコアが変わります。最終的な選択には、ほかのスコアも引き続き影響します。",
+        "revision": 2
+      },
+      {
+        "prompt": "あるトークナイザーではバイアスが効きましたが、先頭に空白が付いた単語には効きません。何を調べるべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "先頭に空白があると、別のトークン ID になることがあります。バイアスが効くのは指定した ID だけです。",
+        "options": [
+          "単語の文字数",
+          "両方のトークン化の ID",
+          "コーパス全体での空白の頻度",
+          "埋め込みテーブルのサイズ"
+        ],
+        "revision": 2
+      }
     ]
   },
   "mirostat": {
-    "options": ["mirostat_tau","mirostat_eta","temperature","top_p"],
+    "options": [
+      "mirostat_tau",
+      "mirostat_eta",
+      "temperature",
+      "top_p"
+    ],
     "questions": [
-      {"prompt":"Which control sets the level of surprise Mirostat tries to maintain?","answers":[0],"explanation":"Tau sets the target for average token surprise over a sequence of steps.","revision":2},
-      {"prompt":"Which control changes how strongly it reacts to the observed surprise?","answers":[1],"explanation":"Eta controls how strongly the sampler corrects deviations from tau.","revision":2}
+      {
+        "prompt": "Mirostat が保とうとする驚きの水準を決める設定はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "tau は、一連のステップにわたるトークンの平均的な驚きの目標値を決めます。",
+        "revision": 2
+      },
+      {
+        "prompt": "観測した驚きにどのくらい強く反応するかを変える設定はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "eta は、tau からのずれをサンプラーがどのくらい強く補正するかを決めます。",
+        "revision": 2
+      }
     ]
   },
   "mirostat-mode": {
-    "options": ["Estimate k from the distribution shape","Filter by an adaptive surprise threshold","Use a separate temperature–Mirostat branch","Apply every ordinary top-K/top-P stage as well","Disable grammar validity checks"],
+    "options": [
+      "分布の形から k を推定する",
+      "適応的な驚きのしきい値で絞り込む",
+      "温度と Mirostat の別の分岐を使う",
+      "通常の top-K/top-P の段階もすべて適用する",
+      "文法の妥当性チェックを無効にする"
+    ],
     "questions": [
-      {"prompt":"Which operation distinguishes Mirostat v1 from v2 in the implementation discussed?","answers":[0],"explanation":"Both versions use the separate temperature–Mirostat branch. V1 estimates the candidate count k. V2 uses an adaptive surprise cutoff.","revision":2},
-      {"prompt":"In the llama.cpp common sampler covered here, Mirostat v2 is enabled. How does it filter tokens, and which sampler path does it use?","answers":[1,2],"explanation":"In this branch temperature precedes Mirostat v2. Its threshold adapts after each draw."}
+      {
+        "prompt": "ここで扱った実装で、Mirostat v1 と v2 を区別する操作はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "どちらのバージョンも、温度と Mirostat の別の分岐を使います。v1 は候補数 k を推定します。v2 は適応的な驚きのカットオフを使います。",
+        "revision": 2
+      },
+      {
+        "prompt": "ここで扱う llama.cpp の共通サンプラーで、Mirostat v2 が有効になっています。トークンをどう絞り込み、どのサンプラーの経路を使いますか？",
+        "answers": [
+          1,
+          2
+        ],
+        "explanation": "この分岐では、温度が Mirostat v2 より先に来ます。しきい値は抽選のたびに適応します。"
+      }
     ]
   },
   "dry": {
-    "options": ["Accounts for the length of a matching sequence","Counts each ID independently","Checks only token presence","Applies an equal penalty to every word"],
+    "options": [
+      "一致した系列の長さを考慮する",
+      "ID をそれぞれ独立に数える",
+      "トークンが出たかどうかだけを確かめる",
+      "すべての単語に同じペナルティを課す"
+    ],
     "questions": [
-      {"prompt":"An unwanted four-word phrase keeps recurring. What distinguishes DRY from a penalty on one seen token?","answers":[0],"explanation":"DRY detects matching sequences. Extending a long repetition can incur a larger penalty.","revision":2},
-      {"prompt":"How should you configure DRY to stop extending a match across a newline?","answers":[1],"explanation":"A sequence breaker ends the match at the line boundary.","options":["Change the penalty window length","Set a DRY sequence breaker","Require a newline in the grammar","Use newline as a stop string"],"revision":2},
-      {"prompt":"The output contract mandates a line break. Which option expresses that requirement?","answers":[2],"explanation":"A grammar can require a newline at a given position. A DRY breaker only affects repeat matching.","options":["Change the penalty window length","Set a DRY sequence breaker","Require a newline in the grammar","Use newline as a stop string"],"revision":2}
+      {
+        "prompt": "不要な4語のフレーズが何度も出てきます。一度出たトークン1つに対するペナルティと DRY との違いはどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "DRY は一致する系列を見つけます。長い繰り返しを延ばすほど、大きなペナルティがかかることがあります。",
+        "revision": 2
+      },
+      {
+        "prompt": "改行をまたいで一致が延びないようにするには、DRY をどう設定すべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "シーケンスブレーカーを使うと、一致は行の境界で終わります。",
+        "options": [
+          "ペナルティの範囲の長さを変える",
+          "DRY のシーケンスブレーカーを設定する",
+          "文法で改行を必須にする",
+          "改行を停止文字列にする"
+        ],
+        "revision": 2
+      },
+      {
+        "prompt": "出力の契約では改行が必須です。この要件を表せるのはどの方法ですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "文法なら、決まった位置に改行を必須にできます。DRY のブレーカーは繰り返しの一致にしか効きません。",
+        "options": [
+          "ペナルティの範囲の長さを変える",
+          "DRY のシーケンスブレーカーを設定する",
+          "文法で改行を必須にする",
+          "改行を停止文字列にする"
+        ],
+        "revision": 2
+      }
     ]
   },
   "rope": {
-    "options": ["rope_freq_base, rope_freq_scale","repeat_last_n, repeat_penalty","top_k, top_p","mirostat_tau, mirostat_eta"],
+    "options": [
+      "rope_freq_base, rope_freq_scale",
+      "repeat_last_n, repeat_penalty",
+      "top_k, top_p",
+      "mirostat_tau, mirostat_eta"
+    ],
     "questions": [
-      {"prompt":"Which model-specific configuration matters when extending a RoPE model's working context?","answers":[0],"explanation":"Extending the window requires accounting for the model’s training-time positional scheme.","revision":2},
-      {"prompt":"The server accepts a longer prompt. How do you verify it can still use information far apart in the input?","answers":[1],"explanation":"Testing several positions shows whether the model can recover distant facts from a complete input.","options":["Measure the accepted prompt length","Test retrieval from start, middle and end","Compare first-token latency by length","Measure allocated cache size"],"revision":2}
+      {
+        "prompt": "RoPE モデルの実際に使えるコンテキストを広げるとき、重要になるモデル固有の設定はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ウィンドウを広げるには、モデルが訓練時に使った位置の表し方を考慮する必要があります。",
+        "revision": 2
+      },
+      {
+        "prompt": "サーバーは長いプロンプトを受け付けます。入力の離れた位置にある情報をモデルがまだ使えるかどうかは、どう確かめますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "いくつかの位置で試せば、完全な入力から離れた事実をモデルが取り出せるかがわかります。",
+        "options": [
+          "受け付けられるプロンプトの長さを測る",
+          "先頭・中ほど・末尾からの取り出しを試す",
+          "長さごとに最初のトークンまでの遅延を比べる",
+          "確保されたキャッシュのサイズを測る"
+        ],
+        "revision": 2
+      }
     ]
   },
   "chain-order": {
-    "options": ["The later step sees a single survivor","Temperature starts again from the full vocabulary","The first output token fixes all later ones","Temperature applies only to tied scores"],
+    "options": [
+      "後のステップには生き残りが1つしかない",
+      "温度は語彙全体からやり直す",
+      "最初の出力トークンが以降をすべて決める",
+      "温度は同点のスコアにしか効かない"
+    ],
     "questions": [
-      {"prompt":"Top-K has left one candidate. Why can increasing temperature later fail to add variety?","answers":[0],"explanation":"After top-K = 1 the survivor takes all probability mass at any positive temperature.","revision":2},
-      {"prompt":"Why record sampler order when reproducing a configuration?","answers":[0,1],"explanation":"Removing tokens with positive probability and renormalizing increases the remaining probabilities. The leader alone may now reach the same top-P threshold.","options":["Each filter receives the previous result","Removing positive mass and renormalizing changes the remaining probabilities","Each filter starts from the original distribution","Changing the order modifies the tokenizer vocabulary"],"revision":3}
+      {
+        "prompt": "top-K によって候補が1つだけ残っています。あとで温度を上げても多様性が増えないことがあるのはなぜですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "top-K = 1 のあとは、正の温度がいくつでも、生き残った1つが確率質量をすべて受け取ります。",
+        "revision": 2
+      },
+      {
+        "prompt": "設定を再現するとき、サンプラーの順番を記録するのはなぜですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "正の確率を持つトークンを除いて再正規化すると、残りの確率は大きくなります。そのため、首位だけで同じ top-P のしきい値に届くことがあります。",
+        "options": [
+          "各フィルターは前の結果を受け取る",
+          "正の確率質量を除いて再正規化すると、残りの確率が変わる",
+          "各フィルターは元の分布から始める",
+          "順番を変えるとトークナイザーの語彙が変わる"
+        ],
+        "revision": 3
+      }
     ]
   },
   "json-api": {
-    "options": ["json_schema","content","stop_type","n_predict"],
+    "options": [
+      "json_schema",
+      "content",
+      "stop_type",
+      "n_predict"
+    ],
     "questions": [
-      {"prompt":"You are calling llama-server’s native /completion endpoint. Which request field supplies the JSON Schema the output must follow?","answers":[0],"explanation":"In native /completion, json_schema carries the required structure of the generated object.","revision":2},
-      {"prompt":"A successful native completion contains a JSON object as generated text. How does the consumer obtain its fields?","answers":[1],"explanation":"The outer JSON is the API envelope. Parse the generated object separately from the content string.","options":["Read business fields at the API root","Parse the content string as JSON","Parse the stop_type value","Read values from the supplied schema"],"revision":2}
+      {
+        "prompt": "llama-server ネイティブの /completion エンドポイントを呼び出しています。出力が従うべき JSON Schema を渡すのは、リクエストのどのフィールドですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ネイティブの /completion では、json_schema が、生成するオブジェクトに求める構造を運びます。",
+        "revision": 2
+      },
+      {
+        "prompt": "成功したネイティブの補完には、生成テキストとして JSON オブジェクトが入っています。利用側はそのフィールドをどう取り出しますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "外側の JSON は API の外枠です。生成されたオブジェクトは、content 文字列から別にパースします。",
+        "options": [
+          "業務上のフィールドを API のルートで読む",
+          "content 文字列を JSON としてパースする",
+          "stop_type の値をパースする",
+          "渡したスキーマから値を読む"
+        ],
+        "revision": 2
+      }
     ]
   },
   "creative": {
-    "options": ["Sample from several candidates","Keep just the leader first","Use greedy with different seeds","Allow only one phrase in the grammar"],
+    "options": [
+      "複数の候補からサンプリングする",
+      "まず首位だけを残す",
+      "シードを変えて貪欲法を使う",
+      "文法で1つのフレーズだけを許す"
+    ],
     "questions": [
-      {"prompt":"A chat or story task permits different good answers. Which sampling choice makes such variation possible?","answers":[0],"explanation":"Variation requires multiple continuations with positive sampling probability.","revision":2},
-      {"prompt":"How should you check whether your looser creative configuration actually helps?","answers":[1],"explanation":"Several outputs reveal variation across stories and coherence within each one.","options":["Compare first-response lengths","Assess variety and coherence across samples","Compare throughput across the samples","Select the longest reply per version"],"revision":2}
+      {
+        "prompt": "チャットや物語のタスクでは、よい答えが複数ありえます。そうしたばらつきを可能にするサンプリングの選び方はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ばらつきが生まれるには、サンプリングされる確率が正の続きが複数必要です。",
+        "revision": 2
+      },
+      {
+        "prompt": "緩めの創作向け設定が本当に役立っているかを、どう確かめるべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "出力を複数見れば、物語ごとのばらつきと、それぞれの中での一貫性がわかります。",
+        "options": [
+          "最初の応答の長さを比べる",
+          "複数のサンプルで多様性と一貫性を評価する",
+          "サンプル間でスループットを比べる",
+          "バージョンごとに最も長い応答を選ぶ"
+        ],
+        "revision": 2
+      }
     ]
   },
   "codegen": {
-    "options": ["Run the example and check the result","Compare function signatures","Check implementation syntax","Compare comments with documentation"],
+    "options": [
+      "例を実行して結果を確かめる",
+      "関数のシグネチャを比べる",
+      "実装の構文を確かめる",
+      "コメントをドキュメントと比べる"
+    ],
     "questions": [
-      {"prompt":"Which check directly tests a generated function on its documented input?","answers":[0],"explanation":"Running the function lets you compare actual and expected values on the same input.","revision":2},
-      {"prompt":"Which evidence makes comparing two code-generation settings meaningful?","answers":[0,1],"explanation":"Normal cases exercise the main path and boundary cases expose interface violations.","options":["Run code on shared inputs","Check contract boundaries","Compare local variable names","Compare implementation lengths"],"revision":2}
+      {
+        "prompt": "生成された関数を、ドキュメントにある入力で直接テストするのはどの確認ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "関数を実行すれば、同じ入力で実際の値と期待する値を比べられます。",
+        "revision": 2
+      },
+      {
+        "prompt": "2つのコード生成の設定を比べることに意味を持たせる根拠はどれですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "通常のケースは主な経路を通し、境界のケースはインターフェースの違反をあぶり出します。",
+        "options": [
+          "共通の入力でコードを実行する",
+          "契約の境界を確かめる",
+          "ローカル変数の名前を比べる",
+          "実装の長さを比べる"
+        ],
+        "revision": 2
+      }
     ]
   },
   "baseline": {
-    "options": ["Record original settings and inputs","Use the best new run as the baseline","Change test inputs with the settings","Average accuracy across configurations"],
+    "options": [
+      "元の設定と入力を記録する",
+      "新しい実行で最もよいものを基準にする",
+      "設定と一緒にテスト入力も変える",
+      "設定をまたいで正解率を平均する"
+    ],
     "questions": [
-      {"prompt":"After a change to generation settings the model outputs incorrect labels more often. How would you establish a baseline run for comparison?","answers":[0],"explanation":"A recorded baseline lets you rerun the control on the same inputs.","revision":2},
-      {"prompt":"Which choices help attribute an observed change to a sampler setting?","answers":[0,1],"explanation":"Freeze the baseline. Varying one setting makes the observed difference easier to attribute.","options":["Record the baseline configuration","Vary one setting at a time","Upgrade the runtime before the second run","Change test sets between runs"],"revision":2}
+      {
+        "prompt": "生成設定を変えたあと、モデルが誤ったラベルを出すことが増えました。比較のための基準の実行は、どう用意しますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "基準を記録しておけば、同じ入力で対照を再実行できます。",
+        "revision": 2
+      },
+      {
+        "prompt": "観察された変化をサンプラーの設定のせいだと特定しやすくするのはどれですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "基準を固定します。設定を1つずつ変えれば、観察された違いの原因を特定しやすくなります。",
+        "options": [
+          "基準の設定を記録する",
+          "設定を1つずつ変える",
+          "2回目の実行の前にランタイムを更新する",
+          "実行ごとにテストセットを変える"
+        ],
+        "revision": 2
+      }
     ]
   },
   "dynamic": {
-    "options": ["Candidate entropy","Generation step number","Maximum context length","Repetition rate in the prompt"],
+    "options": [
+      "候補のエントロピー",
+      "生成ステップの番号",
+      "最大コンテキスト長",
+      "プロンプト中の繰り返し率"
+    ],
     "questions": [
-      {"prompt":"Which property of the token distribution does llama.cpp use to adjust dynamic temperature?","answers":[0],"explanation":"Normalized entropy describes how mass is spread across candidates on this step.","revision":2},
-      {"prompt":"Which llama.cpp dynamic temperature settings control the width of the range and how temperature varies within it?","answers":[1,2],"explanation":"Range sets the span around the base temperature and exponent shapes the response to entropy.","options":["top_n_sigma","dynatemp_range","dynatemp_exponent","mirostat_eta"],"revision":2}
+      {
+        "prompt": "llama.cpp は、トークン分布のどの性質を使って動的温度を調整しますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "正規化エントロピーは、このステップで確率質量が候補にどう広がっているかを表します。",
+        "revision": 2
+      },
+      {
+        "prompt": "llama.cpp の動的温度で、範囲の幅と、その中で温度がどう変わるかを決める設定はどれですか？",
+        "answers": [
+          1,
+          2
+        ],
+        "explanation": "range は基準の温度の周りの幅を決め、exponent はエントロピーへの反応の形を決めます。",
+        "options": [
+          "top_n_sigma",
+          "dynatemp_range",
+          "dynatemp_exponent",
+          "mirostat_eta"
+        ],
+        "revision": 2
+      }
     ]
   },
   "sigma": {
-    "options": ["Top-N-Sigma","Top-K","Top-P","Min-P","Typical sampling"],
+    "options": [
+      "Top-N-Sigma",
+      "Top-K",
+      "Top-P",
+      "Min-P",
+      "Typical サンプリング"
+    ],
     "questions": [
-      {"prompt":"Which filter sets its cutoff using the maximum logit and the standard deviation of logits?","answers":[0],"explanation":"In max_logit − n × σ, n sets the number of standard deviations."},
-      {"prompt":"Which filter would preserve exactly two leading positions regardless of logit spread, given four distinct candidates and k=2?","answers":[1],"explanation":"K = 2 limits ranks. Gaps between distinct scores do not change the count."}
+      {
+        "prompt": "最大のロジットとロジットの標準偏差を使ってカットオフを決めるフィルターはどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "max_logit − n × σ では、n が標準偏差の何倍かを決めます。"
+      },
+      {
+        "prompt": "異なる4つの候補があり k=2 のとき、ロジットの散らばりに関係なく、上位のちょうど2つを残すフィルターはどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "K = 2 は順位で制限します。異なるスコアの間の差は、残る数を変えません。"
+      }
     ]
   },
   "typical": {
-    "options": ["Distance from surprise to entropy","Descending probability rank","Mass of more probable tokens","Logit gap from the maximum"],
+    "options": [
+      "驚きとエントロピーの距離",
+      "確率の降順での順位",
+      "より確率の高いトークンの確率質量",
+      "最大値からのロジットの差"
+    ],
     "questions": [
-      {"prompt":"What criterion does locally typical sampling use to rank candidates?","answers":[0],"explanation":"Typicality depends on the distance between token surprise −log₂ p and mean surprise.","revision":2},
-      {"prompt":"Why might the most probable token fail to lead the typicality ranking?","answers":[2],"explanation":"The leader’s surprise can fall far below the mean. A token closer to that mean ranks as more typical.","options":["The leader has the greatest surprise","The leader always has mean surprise","The leader’s surprise can be too low","All tokens have equal surprise"],"revision":2}
+      {
+        "prompt": "局所的な Typical サンプリングは、どんな基準で候補を順位付けしますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "典型性は、トークンの驚き −log₂ p と平均の驚きとの距離で決まります。",
+        "revision": 2
+      },
+      {
+        "prompt": "最も確率の高いトークンが、典型性の順位で首位にならないことがあるのはなぜですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "首位の驚きは平均よりずっと低いことがあります。平均に近いトークンのほうが典型的だと順位付けされます。",
+        "options": [
+          "首位の驚きが最も大きい",
+          "首位の驚きは常に平均と等しい",
+          "首位の驚きが低すぎることがある",
+          "すべてのトークンの驚きが等しい"
+        ],
+        "revision": 2
+      }
     ]
   },
   "historical": {
-    "options": ["Check this build for TFS","Pin a version implementing TFS","Use the tfs_z value as top_p","Substitute min-P for TFS"],
+    "options": [
+      "このビルドに TFS があるか確かめる",
+      "TFS を実装したバージョンに固定する",
+      "tfs_z の値を top_p として使う",
+      "TFS の代わりに min-P を使う"
+    ],
     "questions": [
-      {"prompt":"An old recipe specifies tfs_z. What is the first compatibility check?","answers":[0],"explanation":"An old option may be absent from this build. Check the supported samplers.","revision":2},
-      {"prompt":"The current binary lacks TFS. What reproduces the old algorithm rather than silently dropping it?","answers":[1],"explanation":"Reproducing TFS requires the actual algorithm. A similar threshold on another filter gives a different procedure.","revision":2}
+      {
+        "prompt": "古いレシピに tfs_z が指定されています。最初に確かめるべき互換性はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "古いオプションはこのビルドにないかもしれません。対応しているサンプラーを確かめます。",
+        "revision": 2
+      },
+      {
+        "prompt": "今のバイナリには TFS がありません。黙って外すのではなく、古いアルゴリズムを再現するのはどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "TFS を再現するには、そのアルゴリズムそのものが必要です。別のフィルターに似たしきい値を設定しても、手順は別物になります。",
+        "revision": 2
+      }
     ]
   },
   "xtc": {
-    "options": ["Increase xtc_probability","Decrease xtc_probability","Increase xtc_threshold","Decrease xtc_threshold"],
+    "options": [
+      "xtc_probability を上げる",
+      "xtc_probability を下げる",
+      "xtc_threshold を上げる",
+      "xtc_threshold を下げる"
+    ],
     "questions": [
-      {"prompt":"The XTC cutoff is right for your task. How can you increase the frequency of exclusion attempts while keeping that cutoff?","answers":[0],"explanation":"xtc_probability controls how often filtering is attempted. A suitable candidate group is still required.","revision":2},
-      {"prompt":"Too few candidates qualify when XTC runs. How could you let more qualify at the same attempt rate?","answers":[1],"explanation":"A lower xtc_threshold lets less probable tokens qualify. The attempt rate is set by xtc_probability.","options":["Raise xtc_threshold","Lower xtc_threshold","Raise xtc_probability","Lower xtc_probability"],"revision":2}
+      {
+        "prompt": "XTC のカットオフはタスクに合っています。そのカットオフのまま、除外を試みる頻度を上げるにはどうしますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "xtc_probability は、絞り込みを試みる頻度を決めます。それでも、条件に合う候補のグループは必要です。",
+        "revision": 2
+      },
+      {
+        "prompt": "XTC が動いたとき、条件を満たす候補が少なすぎます。試みる頻度は同じまま、より多くの候補を対象にするにはどうしますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "xtc_threshold を下げると、確率の低いトークンも対象になります。試みる頻度は xtc_probability で決まります。",
+        "options": [
+          "xtc_threshold を上げる",
+          "xtc_threshold を下げる",
+          "xtc_probability を上げる",
+          "xtc_probability を下げる"
+        ],
+        "revision": 2
+      }
     ]
   },
   "filter-kind": {
-    "options": ["The scale of all logits","The candidate count in top-K","The penalty for repeated phrase length","The score of token ID 42"],
+    "options": [
+      "すべてのロジットのスケール",
+      "top-K の候補数",
+      "繰り返されたフレーズの長さに対するペナルティ",
+      "トークン ID 42 のスコア"
+    ],
     "questions": [
-      {"prompt":"Only logit_bias for ID 42 changed in the configuration. What changes directly, before probabilities are computed?","answers":[3],"explanation":"A bias is added to the specified ID’s logit before selection.","revision":2},
-      {"prompt":"You enable DRY during generation. Which observation in the output history matters for this penalty?","answers":[2],"explanation":"DRY looks for matching sequences. When a phrase repeats, the length of the match matters even if its individual words are rare.","options":["Number of occurrences of one ID","Whether an ID has appeared at all","Length of a matching token sequence","Distance from the start of the response"],"revision":2}
+      {
+        "prompt": "設定で変えたのは ID 42 の logit_bias だけです。確率を計算する前に、直接変わるのは何ですか？",
+        "answers": [
+          3
+        ],
+        "explanation": "バイアスは、選択の前に、指定した ID のロジットに足されます。",
+        "revision": 2
+      },
+      {
+        "prompt": "生成中に DRY を有効にします。このペナルティにとって重要なのは、出力履歴のどんな観察ですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "DRY は一致する系列を探します。フレーズが繰り返されたときは、個々の単語がまれでも一致の長さが重要です。",
+        "options": [
+          "1つの ID が出た回数",
+          "ある ID が一度でも出たかどうか",
+          "一致するトークン列の長さ",
+          "応答の先頭からの距離"
+        ],
+        "revision": 2
+      }
     ]
   },
   "compare-decoding": {
-    "options": ["Compare errors on a shared labeled set","Count frequencies of complete labels","Compare only first-token scores","Measure mean answer length"],
+    "options": [
+      "共通のラベル付きセットで誤りを比べる",
+      "ラベル全体の頻度を数える",
+      "最初のトークンのスコアだけを比べる",
+      "回答の平均の長さを測る"
+    ],
     "questions": [
-      {"prompt":"A classifier labels support tickets by topic. How would you check whether lowering the temperature increased the fraction of correct labels?","answers":[0],"explanation":"Compare against references on the same records. Stability alone cannot establish accuracy.","revision":2},
-      {"prompt":"The same input is sampled with several seeds. Which observation estimates variation on that input?","answers":[1],"explanation":"For one input, count each complete label across seeds.","revision":2}
+      {
+        "prompt": "分類器がサポートチケットを話題ごとにラベル付けします。温度を下げて正しいラベルの割合が増えたかどうかは、どう確かめますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "同じレコードで参照と比べます。安定しているだけでは、正確さは示せません。",
+        "revision": 2
+      },
+      {
+        "prompt": "同じ入力を、シードを変えて何回かサンプリングします。その入力でのばらつきを見積もるのはどの観察ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "1つの入力について、シードごとのラベル全体をそれぞれ数えます。",
+        "revision": 2
+      }
     ]
   },
   "greedy-risk": {
-    "options": ["The same wrong label","The correct label every other run","Alternation across all allowed labels","Abstention when the reference differs"],
+    "options": [
+      "毎回同じ誤ったラベル",
+      "2回に1回は正しいラベル",
+      "許可されたラベルすべてを順に出す",
+      "参照と違うときは回答を控える"
+    ],
     "questions": [
-      {"prompt":"The highest valid token encodes a wrong decision. What can repeated greedy runs produce?","answers":[0],"explanation":"If the wrong label leads on every run, greedy repeats that mistake.","revision":2},
-      {"prompt":"Why is greedy decoding useful for a baseline when diagnosing inconsistent labels?","answers":[1],"explanation":"Consistent greedy choices remove sampling variation. A reference is still needed to check the label.","options":["More varied examples","Less sampling noise","More correct references","Broader label coverage"],"revision":2}
+      {
+        "prompt": "有効なトークンで最もスコアが高いものが、誤った判定を表しています。貪欲法で繰り返し実行すると、何が出ますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "誤ったラベルが毎回首位なら、貪欲法は同じ間違いを繰り返します。",
+        "revision": 2
+      },
+      {
+        "prompt": "ラベルが一貫しない原因を調べるとき、貪欲デコーディングが基準として役立つのはなぜですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "貪欲法の選択が一定なら、サンプリングによるばらつきはなくなります。ラベルを確かめるには、やはり参照が必要です。",
+        "options": [
+          "より多様な例",
+          "サンプリングのノイズが減る",
+          "正しい参照が増える",
+          "ラベルを幅広くカバーできる"
+        ],
+        "revision": 2
+      }
     ]
   },
   "penalty-math": {
-    "options": ["0","0.5","1","1.5","3"],
+    "options": [
+      "0",
+      "0.5",
+      "1",
+      "1.5",
+      "3"
+    ],
     "questions": [
-      {"prompt":"Only a presence penalty of 0.5 is active. How much is subtracted for a token seen three times in the window?","answers":[1],"explanation":"Subtract 0.5 once for presence. Three occurrences incur the same adjustment."}
+      {
+        "prompt": "有効なのは 0.5 の presence ペナルティだけです。範囲内で3回出たトークンからは、いくら引かれますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "presence では 0.5 を1回だけ引きます。3回出ても調整は同じです。"
+      }
     ]
   },
   "generation-end": {
-    "options": ["Reached n_predict","Matched the literal stop string","Produced an EOS/EOG token","Selected a different top-K","Exceeded the number of whitespace-separated words"],
+    "options": [
+      "n_predict に達した",
+      "文字どおりの停止文字列に一致した",
+      "EOS/EOG トークンを出した",
+      "別の top-K を選んだ",
+      "空白区切りの単語数を超えた"
+    ],
     "questions": [
-      {"prompt":"A llama-server request sets n_predict=32. The server returns 32 tokens, unfinished JSON and the stop reason “limit”. Why did the answer end?","answers":[0],"explanation":"Output length reached n_predict. The limit reason confirms budget exhaustion."},
-      {"prompt":"The llama-server stop string is END. Consecutive tokens produced “OK E” and “ND”. What remains in the response? ␠ denotes a space.","answers":[1],"explanation":"The second part completes the match. The whole END marker is removed, including E from the first token.","options":["OK␠E","OK␠","OK␠END","OK"],"revision":2}
+      {
+        "prompt": "llama-server へのリクエストで n_predict=32 を設定しました。サーバーは32トークン、途中で終わった JSON、停止理由「limit」を返しました。回答が終わったのはなぜですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "出力の長さが n_predict に達しました。停止理由 limit は、上限を使い切ったことを裏づけます。"
+      },
+      {
+        "prompt": "llama-server の停止文字列は END です。連続するトークンが「OK E」と「ND」を出しました。応答には何が残りますか？ ␠ は空白を表します。",
+        "answers": [
+          1
+        ],
+        "explanation": "2つ目の部分で一致が完成します。1つ目のトークンの E も含めて、END の目印全体が取り除かれます。",
+        "options": [
+          "OK␠E",
+          "OK␠",
+          "OK␠END",
+          "OK"
+        ],
+        "revision": 2
+      }
     ]
   },
   "troubleshoot": {
-    "options": ["Check the stop reason before increasing length","Use a simple recorded configuration as a baseline","Tune every sampler before reproducing the symptom","Conclude a schema is wrong from a truncated prefix","Use repeated seed changes to fix missing source data"],
+    "options": [
+      "長さを増やす前に停止理由を確かめる",
+      "記録した単純な設定を基準にする",
+      "症状を再現する前にすべてのサンプラーを調整する",
+      "途中で切れた接頭辞から、スキーマが間違っていると結論づける",
+      "欠けた元データを、シードを何度も変えて補う"
+    ],
     "questions": [
-      {"prompt":"JSON ends at the same token count each time. Which observation would distinguish truncation from a grammar error?","answers":[0],"explanation":"A limit stop identifies budget exhaustion. Test the expected object separately against the grammar."},
-      {"prompt":"A teammate sends a long list of settings with no control run. What should you establish before tuning?","answers":[1],"explanation":"A simple reproducible baseline lets you measure each additional setting."}
+      {
+        "prompt": "JSON が毎回同じトークン数で終わります。途中で切れたのか文法の誤りなのかを見分けられるのは、どの観察ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "停止理由が limit なら、上限を使い切ったことがわかります。期待するオブジェクトは、別に文法に照らして試します。"
+      },
+      {
+        "prompt": "同僚が、対照の実行なしで長い設定の一覧を送ってきました。調整の前に何を用意すべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "再現できる単純な基準があれば、追加する設定の1つ1つを測れます。"
+      }
     ]
   },
   "dictate": {
-    "options": ["A permissible next token","The unmasked top token","A completed valid object","The correct real-world answer","A verified source record"],
+    "options": [
+      "次に来てよいトークン",
+      "マスク前の最上位のトークン",
+      "完成した正しいオブジェクト",
+      "現実の正しい答え",
+      "検証済みの元レコード"
+    ],
     "questions": [
-      {"prompt":"A grammar accepts only the strings cat and car. The decoder has emitted ca. Which of these fragments can come next?","answers":[0],"explanation":"After ca, the next character can be t or r. Of the listed fragments, only t yields an allowed string, cat.","options":["t","ca","ar","at"],"revision":2},
-      {"prompt":"Leader A violates the grammar. B and C are allowed and B scores higher. Which candidate loses first place when masked?","answers":[1],"options":["B","A","C","B, C"],"explanation":"A leads before masking. Removing A makes B the highest allowed candidate.","revision":2}
+      {
+        "prompt": "文法は文字列 cat と car だけを受け付けます。デコーダーはすでに ca を出力しています。次に来られるのはどの断片ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ca のあとに来られる文字は t か r です。挙げた断片のうち、許可された文字列 cat になるのは t だけです。",
+        "options": [
+          "t",
+          "ca",
+          "ar",
+          "at"
+        ],
+        "revision": 2
+      },
+      {
+        "prompt": "首位の A は文法に違反しています。B と C は許可されていて、B のほうがスコアが高いです。マスクによって首位から外れるのはどの候補ですか？",
+        "answers": [
+          1
+        ],
+        "options": [
+          "B",
+          "A",
+          "C",
+          "B, C"
+        ],
+        "explanation": "マスク前は A が首位です。A を除くと、許可された候補の中で B が最も高くなります。",
+        "revision": 2
+      }
     ]
   },
   "filter-example": {
-    "options": ["A only","B only","A or B","Any token in the original vocabulary","No tokens"],
+    "options": [
+      "A だけ",
+      "B だけ",
+      "A か B",
+      "元の語彙のどのトークンでも",
+      "どのトークンも引けない"
+    ],
     "questions": [
-      {"prompt":"A filter retained only A and B, both with positive probabilities. With ordinary sampling, which can be drawn?","answers":[2],"explanation":"Both A and B have positive probability. A single draw returns one of them."},
-      {"prompt":"Only A and B survive the filter. A has the higher score. Which token will greedy decoding select?","answers":[0],"explanation":"Both tokens survive, but A has the higher score, so greedy takes A."}
+      {
+        "prompt": "フィルターで残ったのは A と B だけで、どちらも確率は正です。通常のサンプリングでは、どれが引かれる可能性がありますか？",
+        "answers": [
+          2
+        ],
+        "explanation": "A と B はどちらも正の確率を持ちます。1回の抽選でそのどちらかが返ります。"
+      },
+      {
+        "prompt": "フィルターを通ったのは A と B だけで、A のほうがスコアが高いです。貪欲デコーディングはどのトークンを選びますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "どちらのトークンも残っていますが、A のスコアのほうが高いので、貪欲法は A を選びます。"
+      }
     ]
   },
   "config-fit": {
-    "options": ["Measure greedy accuracy under fixed conditions","Tune a seed per request","Try temperatures on different inputs","Use label parsing success as accuracy"],
+    "options": [
+      "固定した条件で貪欲法の正解率を測る",
+      "リクエストごとにシードを調整する",
+      "別々の入力でいろいろな温度を試す",
+      "ラベルのパース成功を正解率として使う"
+    ],
     "questions": [
-      {"prompt":"Which starting point makes sense for measuring a small fixed-label classifier before tuning?","answers":[0],"explanation":"Greedy provides a baseline without random draws. Measure its accuracy for later comparisons.","revision":2},
-      {"prompt":"The consuming application requires specific JSON keys and types. Which addition most directly helps enforce the format?","answers":[1],"explanation":"A schema specifies keys and types. A grammar constrains continuations during generation.","options":["One seed for all requests","An object schema or grammar","A cap on candidate count","A larger repetition penalty"],"revision":2}
+      {
+        "prompt": "ラベルが決まった小さな分類器を、調整の前に測るときの出発点として妥当なのはどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "貪欲法なら、ランダムな抽選のない基準が得られます。後の比較のために、その正解率を測っておきます。",
+        "revision": 2
+      },
+      {
+        "prompt": "利用側のアプリケーションは、決まった JSON のキーと型を必要としています。形式を守らせるのに最も直接役立つ追加はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "スキーマはキーと型を指定します。文法は生成中の続きを制約します。",
+        "options": [
+          "すべてのリクエストで同じシード",
+          "オブジェクトのスキーマか文法",
+          "候補数の上限",
+          "より大きな繰り返しペナルティ"
+        ],
+        "revision": 2
+      }
     ]
   },
   "argmax-seed": {
-    "options": ["The choice stays fixed","Logit order changes","The runner-up is drawn at random","All options become equally likely"],
+    "options": [
+      "選択は変わらない",
+      "ロジットの順序が変わる",
+      "2位がランダムに引かれる",
+      "すべての選択肢が等しく出やすくなる"
+    ],
     "questions": [
-      {"prompt":"Under fixed scores and a unique maximum, what happens to a greedy decision if only the seed changes?","answers":[0],"explanation":"Greedy selection of a unique maximum needs no random draw.","revision":2},
-      {"prompt":"Two purportedly greedy runs differ. What possibility is worth checking before attributing the result to randomness?","answers":[2],"explanation":"Near ties, exact ties or runtime differences can change the winner. Compare settings and logits first.","options":["Number of saved replies alone","Word frequencies in completed answers","Tied scores and runtime versions","Average speed of the two runs"],"revision":2}
+      {
+        "prompt": "スコアが固定で最大値が1つだけのとき、シードだけを変えると貪欲法の判定はどうなりますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "最大値が1つなら、貪欲法の選択にランダムな抽選は要りません。",
+        "revision": 2
+      },
+      {
+        "prompt": "貪欲法のはずの2回の実行で結果が違いました。結果を乱数のせいにする前に確かめる価値があるのは、どんな可能性ですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "ほぼ同点、完全な同点、ランタイムの違いによって、勝者が変わることがあります。まず設定とロジットを比べます。",
+        "options": [
+          "保存した応答の数だけ",
+          "完成した回答の単語の頻度",
+          "同点のスコアとランタイムのバージョン",
+          "2回の実行の平均速度"
+        ],
+        "revision": 2
+      }
     ]
   },
   "lookback": {
-    "options": ["64","80","79","128"],
+    "options": [
+      "64",
+      "80",
+      "79",
+      "128"
+    ],
     "questions": [
-      {"prompt":"The most recent occurrence was 80 tokens back. Which is the smallest listed repeat_last_n that includes it?","answers":[1],"explanation":"A 79-token window misses the occurrence. At 80 it falls exactly on the included boundary.","revision":2},
-      {"prompt":"The repeat penalty looks at the last 64 tokens (repeat_last_n=64). A candidate occurred 12 tokens ago. Is that occurrence inside the penalty window?","answers":[0],"explanation":"A distance of 12 is within the last 64 tokens.","options":["Yes, it lies within the last 64 tokens","No, only positions before the window count","No, it must be exactly 64 tokens back","Yes, but only if it is the last token"],"revision":2}
+      {
+        "prompt": "直近の出現は80トークン前でした。それを含む repeat_last_n のうち、挙げた中で最小のものはどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "79トークンの範囲では、その出現は外れます。80ならちょうど範囲の境界に入ります。",
+        "revision": 2
+      },
+      {
+        "prompt": "繰り返しペナルティは直近の64トークンを見ます（repeat_last_n=64）。ある候補は12トークン前に出ていました。その出現はペナルティの範囲内ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "12トークン前は、直近64トークンの範囲内です。",
+        "options": [
+          "はい、直近の64トークン内にある",
+          "いいえ、範囲より前の位置だけが数えられる",
+          "いいえ、ちょうど64トークン前である必要がある",
+          "はい、ただし直前のトークンである場合だけ"
+        ],
+        "revision": 2
+      }
     ]
   },
   "history-score": {
-    "options": ["Selecting the token again","Removal from the vocabulary","Resetting the history count","Deleting the earlier occurrence"],
+    "options": [
+      "そのトークンがもう一度選ばれる",
+      "語彙から取り除かれる",
+      "履歴の回数がリセットされる",
+      "前の出現が削除される"
+    ],
     "questions": [
-      {"prompt":"What remains possible when a positive repetition penalty merely lowers a token's relative score?","answers":[0],"explanation":"A reduced score can still lead. The penalty itself leaves the token eligible.","revision":2},
-      {"prompt":"What does repeat_penalty=1 mean for the multiplicative penalty?","answers":[2],"explanation":"Multiplication or division by one leaves both positive and negative logits unchanged.","options":["Subtract one","Zero the logit","Keep the logit unchanged","Allow one repetition"],"revision":2}
+      {
+        "prompt": "正の繰り返しペナルティがトークンの相対的なスコアを下げるだけのとき、まだ起こりうることは何ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "下がったスコアでも首位になることはあります。ペナルティ自体は、トークンを選択対象から外しません。",
+        "revision": 2
+      },
+      {
+        "prompt": "乗算のペナルティで repeat_penalty=1 とは、どういう意味ですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "1を掛けても1で割っても、正のロジットも負のロジットも変わりません。",
+        "options": [
+          "1を引く",
+          "ロジットを0にする",
+          "ロジットを変えない",
+          "1回の繰り返しを許す"
+        ],
+        "revision": 2
+      }
     ]
   },
   "mirostat-branch": {
-    "options": ["temperature = 0.7","top_k = 40","top_p = 0.9","min_p = 0.05"],
+    "options": [
+      "temperature = 0.7",
+      "top_k = 40",
+      "top_p = 0.9",
+      "min_p = 0.05"
+    ],
     "questions": [
-      {"prompt":"With mirostat = 2 in the llama.cpp setup described here, which setting still affects token scores before Mirostat?","answers":[0],"explanation":"Temperature scaling runs before Mirostat in this branch. The usual top-K, top-P and min-P chain is skipped.","revision":2},
-      {"prompt":"Mirostat is enabled in llama.cpp. What can leave it with only one legal next token, for example immediately after a JSON object is opened?","answers":[2],"explanation":"A grammar can reduce the allowed set to one token, leaving Mirostat no choice.","options":["A small eta","Target surprise tau","Grammar validity mask","A long request history"],"revision":2}
+      {
+        "prompt": "ここで説明している llama.cpp の構成で mirostat = 2 のとき、Mirostat より前にトークンのスコアに影響する設定はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "この分岐では、温度によるスケーリングが Mirostat より先に行われます。通常の top-K、top-P、min-P の連鎖は飛ばされます。",
+        "revision": 2
+      },
+      {
+        "prompt": "llama.cpp で Mirostat が有効です。たとえば JSON オブジェクトを開いた直後などに、次に来てよいトークンが1つしか残らないのは何のせいですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "文法は許可される集合を1トークンにまで減らすことがあり、そうなると Mirostat に選択の余地はありません。",
+        "options": [
+          "小さな eta",
+          "目標の驚き tau",
+          "文法の妥当性マスク",
+          "長いリクエスト履歴"
+        ],
+        "revision": 2
+      }
     ]
   },
   "grammar-boundary": {
-    "options": ["Valid prefix truncated by the cap","Complete object accepted by the parser","Grammar rejection of the first token","Termination by the end-of-sequence marker"],
+    "options": [
+      "上限で切れた正しい接頭辞",
+      "パーサーが受け付ける完全なオブジェクト",
+      "最初のトークンを文法が拒否した",
+      "系列終了の目印による終了"
+    ],
     "questions": [
-      {"prompt":"In the recorded run, n_predict = 1. The server returned two characters, an opening brace and a quote. How does that fit the limit?","answers":[0],"explanation":"The limit counts new tokens. A token can contain several characters, and this one contained two.","revision":3,"options":["Both characters belong to one generated token","The limit counts only characters in the code value","The grammar inserts quotes outside the limit","The server starts counting tokens after the field name"]},
-      {"prompt":"An app expects a JSON object. What must it still check if each generated token passed grammar validation?","answers":[1],"explanation":"A valid prefix can hit the limit. The consumer must parse a complete object.","options":["An opening brace","A complete parseable object","One permitted key","The prefix before the first value"],"revision":2}
+      {
+        "prompt": "記録された実行では n_predict = 1 です。サーバーは開き波かっこと引用符の2文字を返しました。これは上限とどう合うのですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "上限は新しいトークンの数を数えます。1つのトークンが複数の文字を含むことがあり、このトークンは2文字でした。",
+        "revision": 3,
+        "options": [
+          "2文字とも1つの生成トークンに属している",
+          "上限は code の値の文字数だけを数える",
+          "文法は上限の外で引用符を挿入する",
+          "サーバーはフィールド名のあとからトークンを数え始める"
+        ]
+      },
+      {
+        "prompt": "アプリは JSON オブジェクトを期待しています。生成された各トークンが文法の検証を通ったとしても、まだ確かめる必要があるのは何ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "正しい接頭辞でも上限に達することがあります。利用側は完全なオブジェクトをパースする必要があります。",
+        "options": [
+          "開き波かっこ",
+          "パースできる完全なオブジェクト",
+          "許可されたキーが1つ",
+          "最初の値の前の接頭辞"
+        ],
+        "revision": 2
+      }
     ]
   },
   "json-type": {
-    "options": ["boolean","string","number","null"],
+    "options": [
+      "boolean",
+      "string",
+      "number",
+      "null"
+    ],
     "questions": [
-      {"prompt":"The schema requires a Boolean but the output contains \"false\" in quotation marks. What type was actually returned?","answers":[1],"explanation":"Quotes delimit a string. JSON boolean false has no quotes.","revision":2},
-      {"revision":4,"prompt":"In the example schema, label allows positive, negative and neutral. The required confidence field has type number. Which response passes the full schema?","options":["{\"label\":\"positive\"}","{\"label\":\"mixed\",\"confidence\":0.8}","{\"label\":\"positive\",\"confidence\":\"0.8\"}","{\"label\":\"neutral\",\"confidence\":0.8}"],"answers":[3],"explanation":"The label neutral is allowed and 0.8 is a number. Both required fields are present. The others omit a field, use an invalid label or supply a string where a number is required."}
+      {
+        "prompt": "スキーマは真偽値を要求していますが、出力には引用符付きの \"false\" が入っています。実際に返されたのはどの型ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "引用符は文字列を区切ります。JSON の真偽値 false には引用符が付きません。",
+        "revision": 2
+      },
+      {
+        "revision": 4,
+        "prompt": "例のスキーマでは、label は positive、negative、neutral を受け付けます。必須の confidence フィールドの型は number です。スキーマ全体を通る応答はどれですか？",
+        "options": [
+          "{\"label\":\"positive\"}",
+          "{\"label\":\"mixed\",\"confidence\":0.8}",
+          "{\"label\":\"positive\",\"confidence\":\"0.8\"}",
+          "{\"label\":\"neutral\",\"confidence\":0.8}"
+        ],
+        "answers": [
+          3
+        ],
+        "explanation": "ラベル neutral は許可されており、0.8 は数値です。必須フィールドが両方そろっています。ほかはフィールドが欠けているか、無効なラベルを使っているか、数値が必要な所に文字列を入れています。"
+      }
     ]
   },
   "contexts-example": {
-    "options": ["200 tokens","400 tokens","600 tokens","800 tokens","1,000 tokens"],
+    "options": [
+      "200トークン",
+      "400トークン",
+      "600トークン",
+      "800トークン",
+      "1,000トークン"
+    ],
     "questions": [
-      {"prompt":"A 1,000-token window already holds a fully formatted 600-token prompt. How much capacity is left for generation, ignoring other limits?","answers":[1],"explanation":"Subtract the formatted input from the full window. That leaves 1,000 − 600 = 400 tokens."},
-      {"prompt":"The model has a 1,000-token context window. The formatted prompt uses 600 tokens and a tool result adds another 200. How many tokens remain for the answer?","answers":[0],"explanation":"The tool result also occupies context. The remaining space is 1,000 − 600 − 200 = 200 tokens."}
+      {
+        "prompt": "1,000トークンのウィンドウに、整形済みの600トークンのプロンプトがすでに入っています。ほかの制限を無視すると、生成に使える容量はどれだけ残っていますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "ウィンドウ全体から整形済みの入力を引きます。残りは 1,000 − 600 = 400 トークンです。"
+      },
+      {
+        "prompt": "モデルのコンテキストウィンドウは1,000トークンです。整形したプロンプトが600トークン、ツールの結果がさらに200トークンを使います。回答に使えるのは何トークンですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ツールの結果もコンテキストを占めます。残りは 1,000 − 600 − 200 = 200 トークンです。"
+      }
     ]
   },
   "topk-after": {
-    "options": ["Only B","A or C","Any of A, B and C at high temperature","A if you change the seed","C if it had a nonzero probability before filtering"],
+    "options": [
+      "B だけ",
+      "A か C",
+      "温度が高ければ A、B、C のどれでも",
+      "シードを変えれば A",
+      "フィルター前に確率が0でなければ C"
+    ],
     "questions": [
-      {"revision":2,"prompt":"The candidates were A, B and C. A filter kept only B. Which token can the final sampler draw from the remaining set?","answers":[0],"explanation":"The sampler draws from the set the filter passes to it. That set contains exactly one token."},
-      {"prompt":"Why compare intermediate candidate sets before blaming the last sampler for a missing token?","answers":[1],"explanation":"An early exclusion removes a token from the input to every later filter.","options":["Every filter starts from the full vocabulary","The next filter sees only survivors","Renormalization restores below-threshold tokens","The last filter undoes rank truncation"],"revision":2}
+      {
+        "revision": 2,
+        "prompt": "候補は A、B、C でした。フィルターは B だけを残しました。最後のサンプラーが残りの集合から引けるのはどのトークンですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "サンプラーは、フィルターから渡された集合から引きます。その集合にはトークンがちょうど1つしかありません。"
+      },
+      {
+        "prompt": "トークンが出ない原因を最後のサンプラーのせいにする前に、途中の候補集合を比べるのはなぜですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "早い段階で除外されたトークンは、それ以降のすべてのフィルターの入力から消えます。",
+        "options": [
+          "どのフィルターも語彙全体から始める",
+          "次のフィルターには生き残りしか見えない",
+          "再正規化でしきい値未満のトークンが戻る",
+          "最後のフィルターが順位による切り捨てを元に戻す"
+        ],
+        "revision": 2
+      }
     ]
   },
   "fixed-output": {
-    "options": ["Output may end at a prefix","The cap stays at one token","The object occupies exactly one ID","The server appends the missing characters"],
+    "options": [
+      "出力が接頭辞で終わることがある",
+      "上限は1トークンのまま",
+      "オブジェクトはちょうど1つの ID を占める",
+      "サーバーが足りない文字を付け足す"
+    ],
     "questions": [
-      {"prompt":"The grammar spells out one allowed object, and the budget is one token. What can still happen on this run?","answers":[0,1],"explanation":"The sole permitted object may span multiple tokens. Grammar constraints do not extend the output budget.","revision":2},
-      {"revision":2,"prompt":"The server returns only the opening characters of a JSON object and reports stop_type=limit. Every generated token was allowed by the grammar. What explains this?","options":["The grammar treats the end of any valid prefix as the end of the object","The output budget ran out before the object was complete","Greedy added a closing brace outside the budget that does not count as part of the response","The server reports limit only for a grammar violation","Each allowed token must itself contain a complete object"],"answers":[1],"explanation":"The grammar checks which token can come next. The output budget can run out before the closing brace is generated."}
+      {
+        "prompt": "文法は許可されるオブジェクトを1つだけ定めており、上限は1トークンです。この実行で、それでも起こりうることは何ですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "唯一許可されたオブジェクトが、複数のトークンにまたがることがあります。文法の制約で出力の上限が延びることはありません。",
+        "revision": 2
+      },
+      {
+        "revision": 2,
+        "prompt": "サーバーは JSON オブジェクトの最初の数文字だけを返し、stop_type=limit を報告しました。生成されたトークンはすべて文法で許可されていました。これはなぜですか？",
+        "options": [
+          "文法は、正しい接頭辞の終わりをオブジェクトの終わりとして扱う",
+          "オブジェクトが完成する前に出力の上限を使い切った",
+          "貪欲法が、応答の一部として数えられない閉じ波かっこを上限の外で追加した",
+          "サーバーが limit を報告するのは文法違反のときだけ",
+          "許可されたトークンは、それ自体が完全なオブジェクトを含んでいなければならない"
+        ],
+        "answers": [
+          1
+        ],
+        "explanation": "文法は、次にどのトークンが来てよいかを確かめます。閉じ波かっこが生成される前に、出力の上限を使い切ることがあります。"
+      }
     ]
   },
   "xtc-candidates": {
-    "options": ["A, B, C and D","B, C and D","B only","C and D","A and B"],
+    "options": [
+      "A、B、C、D",
+      "B、C、D",
+      "B だけ",
+      "C と D",
+      "A と B"
+    ],
     "questions": [
-      {"prompt":"A, B, C and D have probabilities 0.60, 0.25, 0.10 and 0.05. XTC fires at a threshold of 0.20 and drops the highest-probability qualifying tokens, keeping one member of that group. Which tokens remain available?","answers":[1],"explanation":"A and B meet the threshold. XTC drops A (0.60) and keeps B (0.25). C and D are below the exclusion threshold, so they also stay."},
-      {"prompt":"Tokens A, B, C and D have probabilities 0.60, 0.25, 0.10 and 0.05. Only A meets the XTC threshold of 0.50. Which tokens remain after this filter?","answers":[0],"explanation":"Only A is above threshold. XTC retains one member, while B, C and D are outside the exclusion group."}
+      {
+        "prompt": "A、B、C、D の確率は 0.60、0.25、0.10、0.05 です。XTC はしきい値 0.20 で発動し、条件を満たすトークンのうち確率の高いものを落として、そのグループの1つだけを残します。選べるトークンとして残るのはどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "しきい値を満たすのは A と B です。XTC は A（0.60）を落とし、B（0.25）を残します。C と D は除外のしきい値より下なので、これらも残ります。"
+      },
+      {
+        "prompt": "トークン A、B、C、D の確率は 0.60、0.25、0.10、0.05 です。XTC のしきい値 0.50 を満たすのは A だけです。このフィルターのあとに残るトークンはどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "しきい値を超えるのは A だけです。XTC は1つを残します。B、C、D は除外のグループに入っていません。"
+      }
     ]
   },
   "decoding-stop-check": {
-    "options": ["Fill the missing value from the template","Pass the prefix as a complete object","Handle incomplete JSON as a failure","Accept a prefix if a retry repeats it"],
+    "options": [
+      "足りない値をテンプレートから埋める",
+      "接頭辞を完全なオブジェクトとして渡す",
+      "不完全な JSON を失敗として扱う",
+      "再試行で同じ接頭辞が出たら受け入れる"
+    ],
     "questions": [
-      {"prompt":"Generation hits its token limit. You can see the field name and the start of its value, but the object has no closing brace. What should you do before passing the response to the application?","answers":[2],"explanation":"A grammar can allow every token so far and the limit can still cut the object short. The application needs a complete, parseable result.","revision":2}
+      {
+        "prompt": "生成がトークン上限に達しました。フィールド名と値の始まりは見えますが、オブジェクトに閉じ波かっこがありません。応答をアプリケーションに渡す前に何をすべきですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "文法がここまでのトークンをすべて許可していても、上限でオブジェクトが途中で切れることはあります。アプリケーションには、完全でパースできる結果が必要です。",
+        "revision": 2
+      }
     ]
   },
   "decoding-seed-comparison": {
-    "options": ["Split the 40 inputs by length between modes","Run all 40 with matched seeds and other settings","Compare the best outputs from both series","Change model with the second temperature"],
+    "options": [
+      "40個の入力を長さでモードに振り分ける",
+      "40個すべてを、シードとほかの設定をそろえて実行する",
+      "両方の系列で最もよい出力を比べる",
+      "2つ目の温度のときにモデルも変える"
+    ],
     "questions": [
-      {"prompt":"A team has 40 labelled prompts and wants to compare two temperatures under random sampling. Which run design makes the accuracy difference interpretable?","answers":[1],"explanation":"Paired runs compare each record under matched conditions. Multiple seeds show how the result varies across attempts.","revision":2}
+      {
+        "prompt": "チームは40個のラベル付きプロンプトを持っていて、ランダムサンプリングのもとで2つの温度を比べたいと考えています。正解率の差を解釈できるようにする実行の設計はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "対になった実行なら、各レコードをそろえた条件で比べられます。シードを複数使えば、試行ごとに結果がどうばらつくかがわかります。",
+        "revision": 2
+      }
     ]
   },
   "greedy-stable-routing": {
-    "options": ["A label syntax error","Variation on identical input","A repeatable classification error","Exclusion of Payments by grammar"],
+    "options": [
+      "ラベルの構文エラー",
+      "同じ入力でのばらつき",
+      "再現する分類の誤り",
+      "文法による Payments の除外"
+    ],
     "questions": [
-      {"prompt":"The correct label for “My card was charged twice” is “Payments”. A grammar allows “Payments” and “Delivery”. With the same input and settings, greedy decoding returns “Delivery” five times. What do these runs show?","answers":[2],"explanation":"The grammar restricts the labels, and greedy decoding picks the leader among them. Check the meaning of the chosen label against the original request.","revision":2}
+      {
+        "prompt": "「My card was charged twice」の正しいラベルは「Payments」です。文法は「Payments」と「Delivery」を許可しています。同じ入力と設定で、貪欲デコーディングは5回とも「Delivery」を返しました。この実行から何がわかりますか？",
+        "answers": [
+          2
+        ],
+        "explanation": "文法はラベルを制限し、貪欲デコーディングはその中の首位を選びます。選ばれたラベルの意味を、元のリクエストと照らし合わせて確かめます。",
+        "revision": 2
+      }
     ]
   },
   "pipeline-retry": {
-    "options": ["Restore the step’s scores, apply the grammar mask and choose again","Append the token and check the grammar only at the end","Remove the final token of the user’s request","Start a new request with the invalid token already in the prefix"],
+    "options": [
+      "そのステップのスコアを元に戻し、文法のマスクをかけて選び直す",
+      "トークンを追加し、最後にだけ文法を確かめる",
+      "ユーザーのリクエストの最後のトークンを消す",
+      "無効なトークンを接頭辞に含めたまま新しいリクエストを始める"
+    ],
     "questions": [
-      {"prompt":"The decoder first proposes a token without checking the grammar. The token is invalid after the emitted prefix. How does the retry scheme described here obtain a valid continuation?","answers":[0],"explanation":"The rejected token has not advanced the prefix. The retry changes which candidates can be selected."}
+      {
+        "prompt": "デコーダーは、まず文法を確かめずにトークンを提案します。そのトークンは、出力済みの接頭辞のあとでは無効です。ここで説明した再試行の方式は、どうやって正しい続きを得ますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "却下されたトークンで接頭辞は進んでいません。再試行では、選べる候補が変わります。"
+      }
     ]
   },
   "masked-logits": {
-    "options": ["C","A","B","Either B or C with equal probability"],
+    "options": [
+      "C",
+      "A",
+      "B",
+      "B か C を同じ確率で"
+    ],
     "questions": [
-      {"prompt":"At one step the final logits of A, B and C are 8, 3 and 5. Only B and C are allowed by the grammar. Which token will greedy decoding select?","answers":[0],"explanation":"Once A is excluded, the highest allowed logit is 5."}
+      {
+        "prompt": "あるステップで、A、B、C の最終的なロジットは 8、3、5 です。文法で許可されているのは B と C だけです。貪欲デコーディングはどのトークンを選びますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "A を除くと、許可された中で最も高いロジットは 5 です。"
+      }
     ]
   },
   "temperature-gap": {
-    "options": ["It grows from 2 to 4","It shrinks from 2 to 1","It stays at 2","It changes sign"],
+    "options": [
+      "2から4に広がる",
+      "2から1に縮む",
+      "2のまま",
+      "符号が変わる"
+    ],
     "questions": [
-      {"prompt":"Two logits are 3 and 1. Both are divided by T = 0.5 before softmax. What happens to the gap?","answers":[0],"explanation":"The scaled logits are 6 and 2. The leader stays ahead by a wider margin."}
+      {
+        "prompt": "2つのロジットは 3 と 1 です。ソフトマックスの前に、どちらも T = 0.5 で割ります。差はどうなりますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "スケーリング後のロジットは 6 と 2 です。首位はより大きな差でリードを保ちます。"
+      }
     ]
   },
   "nucleus-boundary": {
-    "options": ["Three","Two","One","Four"],
+    "options": [
+      "3つ",
+      "2つ",
+      "1つ",
+      "4つ"
+    ],
     "questions": [
-      {"prompt":"Four candidates have descending probabilities 0.40, 0.30, 0.20 and 0.10. How many survive top_p = 0.75 with no other constraints?","answers":[0],"explanation":"The first two total 0.70. Adding the third reaches 0.90, which is sufficient."}
+      {
+        "prompt": "4つの候補の確率は、大きい順に 0.40、0.30、0.20、0.10 です。ほかの制約がないとき、top_p = 0.75 で残るのはいくつですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "上位2つの合計は 0.70 です。3つ目を足すと 0.90 になり、これで足ります。"
+      }
     ]
   },
   "filter-purpose": {
-    "options": ["top_k = 3","top_p = 0.3","min_p = 0.3","temperature = 3"],
+    "options": [
+      "top_k = 3",
+      "top_p = 0.3",
+      "min_p = 0.3",
+      "temperature = 3"
+    ],
     "questions": [
-      {"prompt":"You need a random draw from exactly the three highest-ranked tokens out of ten. Scores are distinct and no other filter is active. Which setting does this?","answers":[0],"explanation":"Top-K limits candidates by rank. With ten distinct scores, K = 3 keeps the top three."}
+      {
+        "prompt": "10個のトークンのうち、順位が上位のちょうど3つからランダムに引きたいとします。スコアはすべて異なり、ほかのフィルターは無効です。これを実現する設定はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "top-K は順位で候補を制限します。スコアが10個とも異なれば、K = 3 で上位3つが残ります。"
+      }
     ]
   },
   "greedy-local": {
-    "options": ["A leads on step one","The best full path starts with A","Every A path outranks every B path","A B path has zero probability"],
+    "options": [
+      "1ステップ目では A が首位",
+      "最もよい経路全体は A から始まる",
+      "A で始まる経路はどれも、B で始まるどの経路より上",
+      "B で始まる経路の確率は0"
+    ],
     "questions": [
-      {"prompt":"The model assigns A probability 0.6 and B probability 0.4 at the first step. Greedy decoding selects A. What can we conclude before computing the next steps?","answers":[0],"explanation":"Path probability also depends on later factors. The 0.6 versus 0.4 advantage applies to step one.","revision":3}
+      {
+        "prompt": "モデルは最初のステップで A に 0.6、B に 0.4 の確率を割り当てています。貪欲デコーディングは A を選びます。次のステップを計算する前に言えることは何ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "経路の確率は、その後の要素にも左右されます。0.6 対 0.4 の優位が当てはまるのは1ステップ目だけです。",
+        "revision": 3
+      }
     ]
   },
   "greedy-versus-draw": {
-    "options": ["Only run two","Only run one","Both runs","Neither run"],
+    "options": [
+      "2回目だけ",
+      "1回目だけ",
+      "両方",
+      "どちらでもない"
+    ],
     "questions": [
-      {"prompt":"Two allowed labels have final probabilities of 0.55 and 0.45. Run one uses greedy selection and run two samples randomly. Which run can return the second label?","answers":[0],"explanation":"Greedy takes the 0.55 leader. Sampling still gives the second label a 0.45 chance."}
+      {
+        "prompt": "許可された2つのラベルの最終的な確率は 0.55 と 0.45 です。1回目は貪欲法で選び、2回目はランダムにサンプリングします。2つ目のラベルを返しうるのはどちらの実行ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "貪欲法は首位の 0.55 を選びます。サンプリングなら、2つ目のラベルにも 0.45 の確率があります。"
+      }
     ]
   },
   "grammar-value": {
-    "options": ["yes, an allowed but incorrect label for this record","no, because the grammar will check the record and correct the prediction","An empty answer because the reference conflicts","Both labels for later comparison"],
+    "options": [
+      "yes。許可されているが、このレコードには誤ったラベル",
+      "no。文法がレコードを確かめて予測を直すから",
+      "参照と矛盾するので空の回答",
+      "後で比べるために両方のラベル"
+    ],
     "questions": [
-      {"prompt":"A grammar allows both yes and no, each a single token. The reference label is no, but the model scores yes higher. What will greedy decoding return?","answers":[0],"explanation":"Both values passed the grammar. The model scores decided between them."}
+      {
+        "prompt": "文法は yes と no の両方を許可し、どちらも1トークンです。参照ラベルは no ですが、モデルは yes のスコアを高くしています。貪欲デコーディングは何を返しますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "どちらの値も文法は通りました。そのどちらになるかは、モデルのスコアが決めました。"
+      }
     ]
   },
   "penalty-count-case": {
-    "options": ["A positive frequency_penalty","A positive presence_penalty","An ordinary repeat_penalty based only on membership","Dividing all logits by the same temperature"],
+    "options": [
+      "正の frequency_penalty",
+      "正の presence_penalty",
+      "出たかどうかだけに基づく通常の repeat_penalty",
+      "すべてのロジットを同じ温度で割る"
+    ],
     "questions": [
-      {"prompt":"Two tokens start with equal scores. One occurred once in the window and the other four times. Which penalty lowers the second score more specifically because of its count?","answers":[0],"explanation":"Frequency penalty scales with the count. Both tokens already qualify for a presence penalty."}
+      {
+        "prompt": "2つのトークンは同じスコアから始まります。一方は範囲内で1回、もう一方は4回出ています。回数を理由に、2つ目のスコアをより大きく下げるペナルティはどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "frequency ペナルティは回数に比例します。presence ペナルティなら、どちらのトークンもすでに対象です。"
+      }
     ]
   },
   "bias-case": {
-    "options": ["logit_bias of −2 for 42","logit_bias of +2 for 42","frequency_penalty of 2","presence_penalty of 2"],
+    "options": [
+      "42 に −2 の logit_bias",
+      "42 に +2 の logit_bias",
+      "2 の frequency_penalty",
+      "2 の presence_penalty"
+    ],
     "questions": [
-      {"prompt":"Token 42 has not yet appeared in the answer. How can you reduce its logit by 2 while leaving all other logits unchanged?","answers":[0],"explanation":"The bias adds −2 to the logit for ID 42 alone. Presence and frequency penalties depend on occurrences in the history window.","revision":2}
+      {
+        "prompt": "トークン 42 は、まだ回答に出ていません。ほかのロジットをすべてそのままにして、そのロジットだけを2下げるにはどうしますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "バイアスは ID 42 のロジットにだけ −2 を足します。presence と frequency のペナルティは、履歴の範囲内での出現に左右されます。",
+        "revision": 2
+      }
     ]
   },
   "context-room": {
-    "options": ["196","3,900","4,096","4,292"],
+    "options": [
+      "196",
+      "3,900",
+      "4,096",
+      "4,292"
+    ],
     "questions": [
-      {"prompt":"A request gets an effective window of 4,096 tokens. Its formatted input already uses 3,900. How many positions remain for output if the window does not shift and the full input is kept?","answers":[0],"explanation":"Subtract the entire formatted input from the available window: 4,096 − 3,900 = 196."}
+      {
+        "prompt": "あるリクエストで実際に使えるウィンドウは4,096トークンです。整形済みの入力がすでに3,900トークンを使っています。ウィンドウがずれず、入力を全部残すとき、出力に使える位置はいくつ残っていますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "使えるウィンドウから整形済みの入力全体を引きます。4,096 − 3,900 = 196 です。"
+      }
     ]
   },
   "penalty-before-topk": {
-    "options": ["Only B","Only A","Both with equal chances","Neither, because the leader changed"],
+    "options": [
+      "B だけ",
+      "A だけ",
+      "両方とも同じ確率で",
+      "どちらでもない。首位が変わったから"
+    ],
     "questions": [
-      {"prompt":"A and B have logits 4 and 3. Before top_k = 1, a penalty lowers A to 2 and leaves B unchanged. What reaches the draw?","answers":[0],"explanation":"Top-K sees the scores after the penalty: 3 for B versus 2 for A."}
+      {
+        "prompt": "A と B のロジットは 4 と 3 です。top_k = 1 の前に、ペナルティが A を 2 に下げ、B はそのままです。抽選に進むのは何ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "top-K が見るのはペナルティ後のスコアです。B が 3、A が 2 です。"
+      }
     ]
   },
   "json-output-case": {
-    "options": ["Valid format, wrong requested value","Invalid format because red is outside the grammar","Both checks pass because the JSON parses","The response is truncated because the grammar offered two values"],
+    "options": [
+      "形式は正しいが、求めた値と違う",
+      "red は文法の外なので形式が無効",
+      "JSON がパースできるので両方のチェックに通る",
+      "文法が2つの値を示したので応答が途中で切れた"
+    ],
     "questions": [
-      {"prompt":"A grammar allows a code field containing red or blue. Asked for blue, the server returns the complete object {\"code\":\"red\"}. How should a check grade it?","answers":[0],"explanation":"The parser and grammar accept red. A separate check against the request requires blue."}
+      {
+        "prompt": "文法は、red か blue を含む code フィールドを許可しています。blue を求めたところ、サーバーは完全なオブジェクト {\"code\":\"red\"} を返しました。チェックではどう判定すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "パーサーも文法も red を受け付けます。リクエストと照らす別のチェックでは blue が必要です。"
+      }
     ]
   },
   "mirostat-target-case": {
-    "options": ["Mean surprise in bits","Candidates per step","Mean response length in tokens","Fraction of correct replies"],
+    "options": [
+      "ビット単位の平均の驚き",
+      "ステップごとの候補数",
+      "トークン単位の平均応答長",
+      "正しい応答の割合"
+    ],
     "questions": [
-      {"prompt":"Mirostat is configured with tau = 5. What quantity makes sense to compare with that target over a long generation?","answers":[0],"explanation":"Tau targets average surprise. Individual tokens may fall above or below the target.","revision":2}
+      {
+        "prompt": "Mirostat を tau = 5 で設定しました。長い生成全体で、この目標と比べるのが妥当な量はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "tau が目標とするのは平均の驚きです。個々のトークンは目標を上回ることも下回ることもあります。",
+        "revision": 2
+      }
     ]
   },
   "decoding-ab-case": {
-    "options": ["Compare with baseline on fresh inputs","Rerun the same 80 with a new seed","Use only past baseline failures","Measure on the best 40 tuning inputs"],
+    "options": [
+      "新しい入力で基準と比べる",
+      "同じ80件を新しいシードで再実行する",
+      "過去に基準が失敗したものだけを使う",
+      "調整用の入力のうち成績のよい40件で測る"
+    ],
     "questions": [
-      {"prompt":"A team tuned top_p using 80 labeled requests. How should it now estimate performance on new requests?","answers":[0],"explanation":"The 80 requests already influenced the setting. The held-out set tests generalization.","revision":2}
+      {
+        "prompt": "チームは80件のラベル付きリクエストを使って top_p を調整しました。新しいリクエストでの性能は、これからどう見積もるべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "80件のリクエストは、すでに設定に影響を与えています。取り分けておいたセットで、汎化を確かめます。",
+        "revision": 2
+      }
     ]
   },
   "decoding-troubleshoot": {
-    "options": ["Looping and retention of required repeats","Mean answer length and vocabulary size","Distinct words and output line count","Overall repetition rate and throughput"],
+    "options": [
+      "ループと、必要な繰り返しが残るかどうか",
+      "平均の回答長と語彙のサイズ",
+      "異なる単語の数と出力の行数",
+      "全体の繰り返し率とスループット"
+    ],
     "questions": [
-      {"prompt":"Raising a penalty stopped looping but removed a required part-number repetition. Which pair of metrics should you compare on matched inputs at both settings?","answers":[0],"explanation":"A useful setting must reduce unwanted loops while retaining necessary repetitions.","revision":2}
+      {
+        "prompt": "ペナルティを上げたらループは止まりましたが、必要な部品番号の繰り返しまで消えてしまいました。両方の設定で、同じ入力に対してどの指標の組を比べるべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "役に立つ設定とは、不要なループを減らしつつ、必要な繰り返しを残すものです。",
+        "revision": 2
+      }
     ]
   },
   "sampling-reference-case": {
-    "options": ["In the server’s effective model settings","In the reference table of defaults","In another instance’s settings","In the user message template"],
+    "options": [
+      "サーバーで実際に有効なモデル設定",
+      "デフォルト値のリファレンス表",
+      "別のインスタンスの設定",
+      "ユーザーメッセージのテンプレート"
+    ],
     "questions": [
-      {"prompt":"The reference lists a default top_k. Your server overrides it for the model, and the request supplies no value. Where do you get the value needed to reproduce this run?","answers":[0],"explanation":"Reproduction needs the setting actually in effect, including the override.","revision":2}
+      {
+        "prompt": "リファレンスには top_k のデフォルト値が載っています。サーバーはそのモデル用にこれを上書きしており、リクエストには値がありません。この実行を再現するのに必要な値はどこで得ますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "再現には、上書きも含めて実際に有効だった設定が必要です。",
+        "revision": 2
+      }
     ]
   },
   "rank-first": {
-    "options": ["B","A, B","A","A, C"],
+    "options": [
+      "B",
+      "A, B",
+      "A",
+      "A, C"
+    ],
     "questions": [
-      {"prompt":"A, B and C score 5, 4 and 2. First apply top-K = 1, then subtract 3 from A. What remains available?","answers":[2],"explanation":"Only A survives the first stage. Its score falls to 2 after B and C have been removed."}
+      {
+        "prompt": "A、B、C のスコアは 5、4、2 です。まず top-K = 1 を適用し、次に A から 3 を引きます。選べるものとして残るのは何ですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "最初の段階で残るのは A だけです。B と C が除かれたあとで、A のスコアは 2 に下がります。"
+      }
     ]
   },
   "mask-draw": {
-    "options": ["A, B","A, C","C, D","A, C, D"],
+    "options": [
+      "A, B",
+      "A, C",
+      "C, D",
+      "A, C, D"
+    ],
     "questions": [
-      {"prompt":"A, B, C and D have logits 6, 5, 4 and 3. A mask excludes B before top-K = 2. Which tokens can be sampled?","answers":[1],"explanation":"After masking, the ranking is A, C, D. Rank filtering keeps the first two."}
+      {
+        "prompt": "A、B、C、D のロジットは 6、5、4、3 です。top-K = 2 の前に、マスクが B を除外します。サンプリングされうるトークンはどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "マスク後の順位は A、C、D です。順位によるフィルターは上位2つを残します。"
+      }
     ]
   },
   "temperature-negative": {
-    "options": ["(−4, −12)","(−1, −3)","(0, −4)","(1, 3)"],
+    "options": [
+      "(−4, −12)",
+      "(−1, −3)",
+      "(0, −4)",
+      "(1, 3)"
+    ],
     "questions": [
-      {"prompt":"A and B have logits −2 and −6. Which pair reaches softmax at T = 2?","answers":[1],"explanation":"Divide both scores by 2. The signs stay the same and A remains ahead."}
+      {
+        "prompt": "A と B のロジットは −2 と −6 です。T = 2 のとき、ソフトマックスに渡るのはどの組ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "両方のスコアを 2 で割ります。符号は変わらず、A がリードしたままです。"
+      }
     ]
   },
   "rank-mass": {
-    "options": ["(1, 1)","(1, 2)","(2, 1)","(2, 2)"],
+    "options": [
+      "(1, 1)",
+      "(1, 2)",
+      "(2, 1)",
+      "(2, 2)"
+    ],
     "questions": [
-      {"prompt":"A, B and C have probabilities 0.8, 0.15 and 0.05. Applied separately, how many candidates do top-K = 2 and top-P = 0.7 retain, respectively?","answers":[2],"explanation":"K sets a count. A alone contributes 0.8, enough for P."}
+      {
+        "prompt": "A、B、C の確率は 0.8、0.15、0.05 です。別々に適用すると、top-K = 2 と top-P = 0.7 はそれぞれいくつの候補を残しますか？",
+        "answers": [
+          2
+        ],
+        "explanation": "K は個数を決めます。A だけで 0.8 あり、P には十分です。"
+      }
     ]
   },
   "nucleus-tie": {
-    "options": ["0.25","0.10","0.50","0.75"],
+    "options": [
+      "0.25",
+      "0.10",
+      "0.50",
+      "0.75"
+    ],
     "questions": [
-      {"prompt":"Sorted probabilities are 0.50, 0.25, 0.15 and 0.10. At top-P = 0.75, how much mass is discarded when using the smallest prefix reaching the threshold?","answers":[0],"explanation":"The first two sum to exactly 0.75. The discarded mass is 0.15 + 0.10 = 0.25."}
+      {
+        "prompt": "大きい順に並べた確率は 0.50、0.25、0.15、0.10 です。top-P = 0.75 で、しきい値に届く最小の上位集合を使うと、どれだけの確率質量が捨てられますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "上位2つの合計はちょうど 0.75 です。捨てられるのは 0.15 + 0.10 = 0.25 です。"
+      }
     ]
   },
   "minp-equality": {
-    "options": ["A","C","B","D"],
+    "options": [
+      "A",
+      "C",
+      "B",
+      "D"
+    ],
     "questions": [
-      {"prompt":"A, B, C and D have probabilities 0.40, 0.30, 0.20 and 0.10. Which is the lowest-ranked token to survive min-P = 0.5 with an inclusive cutoff?","answers":[1],"explanation":"The cutoff is 0.40 × 0.5 = 0.20. C meets it exactly. D is the first exclusion at 0.10."}
+      {
+        "prompt": "A、B、C、D の確率は 0.40、0.30、0.20、0.10 です。カットオフちょうども含む場合、min-P = 0.5 で残るトークンのうち、最も順位が低いのはどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "カットオフは 0.40 × 0.5 = 0.20 です。C はちょうどこれを満たします。0.10 の D が最初に除外されます。"
+      }
     ]
   },
   "minp-flat": {
-    "options": ["(1, 1)","(3, 1)","(1, 3)","(3, 3)"],
+    "options": [
+      "(1, 1)",
+      "(3, 1)",
+      "(1, 3)",
+      "(3, 3)"
+    ],
     "questions": [
-      {"prompt":"At min-P = 0.6 compare (0.8, 0.1, 0.1) with (0.4, 0.3, 0.3). How many tokens survive in each set?","answers":[2],"explanation":"The first cutoff of 0.48 removes both 0.1 entries. The second cutoff of 0.24 keeps both 0.3 entries."}
+      {
+        "prompt": "min-P = 0.6 で、(0.8, 0.1, 0.1) と (0.4, 0.3, 0.3) を比べます。それぞれの集合で、いくつのトークンが残りますか？",
+        "answers": [
+          2
+        ],
+        "explanation": "1つ目のカットオフ 0.48 では、0.1 の2つが両方とも除かれます。2つ目のカットオフ 0.24 では、0.3 の2つが両方とも残ります。"
+      }
     ]
   },
   "minp-tune": {
-    "options": ["0.1","0.2","0.5","0.4"],
+    "options": [
+      "0.1",
+      "0.2",
+      "0.5",
+      "0.4"
+    ],
     "questions": [
-      {"prompt":"A, B and C have probabilities 0.60, 0.25 and 0.15. Which min-P setting keeps A and B but excludes C?","answers":[3],"explanation":"The cutoff must exceed 0.15 without exceeding 0.25. Only 0.4 × 0.6 = 0.24 fits."}
+      {
+        "prompt": "A、B、C の確率は 0.60、0.25、0.15 です。A と B を残し、C を除外する min-P の設定はどれですか？",
+        "answers": [
+          3
+        ],
+        "explanation": "カットオフは 0.15 より大きく、0.25 以下でなければなりません。当てはまるのは 0.4 × 0.6 = 0.24 だけです。"
+      }
     ]
   },
   "compare-deductions": {
-    "options": ["3.5 and 2.5","2.5 and 3.5","3.5 and 3.5","2.5 and 2.5"],
+    "options": [
+      "3.5 と 2.5",
+      "2.5 と 3.5",
+      "3.5 と 3.5",
+      "2.5 と 2.5"
+    ],
     "questions": [
-      {"prompt":"A token has a logit of 4 and appears three times in the window. Run one applies only presence_penalty = 0.5. Run two applies only frequency_penalty = 0.5. What are the resulting logits?","answers":[0],"explanation":"The first run subtracts 0.5 once, giving 3.5. The second subtracts 3 × 0.5, giving 2.5.","revision":2}
+      {
+        "prompt": "あるトークンのロジットは 4 で、範囲内に3回出ています。1回目の実行は presence_penalty = 0.5 だけ、2回目は frequency_penalty = 0.5 だけを適用します。結果のロジットはいくつですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "1回目は 0.5 を1回だけ引くので 3.5 です。2回目は 3 × 0.5 を引くので 2.5 です。",
+        "revision": 2
+      }
     ]
   },
   "frequency-expiry": {
-    "options": ["1.2","0.4","0.8","0"],
+    "options": [
+      "1.2",
+      "0.4",
+      "0.8",
+      "0"
+    ],
     "questions": [
-      {"prompt":"At frequency_penalty = 0.4 a token appeared three times. One occurrence left the window and none were added. What is the new deduction from the raw logit?","answers":[2],"explanation":"Two occurrences remain in the window. Recompute the deduction as 2 × 0.4 = 0.8."}
+      {
+        "prompt": "frequency_penalty = 0.4 で、あるトークンが3回出ていました。そのうち1回が範囲の外に出て、新しい出現はありません。生のロジットから引かれる量は、新たにいくつになりますか？",
+        "answers": [
+          2
+        ],
+        "explanation": "範囲内に残る出現は2回です。引く量を 2 × 0.4 = 0.8 として計算し直します。"
+      }
     ]
   },
   "line-breaks": {
-    "options": ["DRY hid the newline in output","A breaker does not require a newline","DRY replaced the newline with a space","A newline terminated generation"],
+    "options": [
+      "DRY が出力の改行を隠した",
+      "ブレーカーは改行を必須にしない",
+      "DRY が改行を空白に置き換えた",
+      "改行で生成が終わった"
+    ],
     "questions": [
-      {"prompt":"A newline is configured only as a DRY breaker. The model outputs a single line. Why is that possible?","answers":[1],"explanation":"A breaker acts when the boundary occurs. Require a newline through format rules."}
+      {
+        "prompt": "改行は DRY のブレーカーとしてだけ設定されています。モデルの出力は1行です。なぜそうなりうるのですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "ブレーカーは、その境界が現れたときに働くだけです。改行を必須にするには、形式のルールを使います。"
+      }
     ]
   },
   "rope-control": {
-    "options": ["Ask for a known code near the start","Compare input count with the limit","Time the first thousand tokens","Check server buffer size"],
+    "options": [
+      "先頭付近にある既知のコードを尋ねる",
+      "入力の数を上限と比べる",
+      "最初の1,000トークンの時間を測る",
+      "サーバーのバッファサイズを確かめる"
+    ],
     "questions": [
-      {"prompt":"After RoPE scaling, a server accepts 16,000 tokens. How can you check quality at a distant position?","answers":[0],"explanation":"A code near the start is far from a question at the end. Matching the reference tests actual retrieval."}
+      {
+        "prompt": "RoPE のスケーリング後、サーバーは16,000トークンを受け付けます。離れた位置での品質はどう確かめますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "先頭付近のコードは、末尾の質問から遠く離れています。参照と一致すれば、実際に取り出せていることが確かめられます。"
+      }
     ]
   },
   "position-control": {
-    "options": ["Use a new code and shorten the text","Move the question with the code","Move one record and inspect the submitted inputs","Replace documents with others of the same length"],
+    "options": [
+      "新しいコードを使い、テキストを短くする",
+      "質問をコードと一緒に動かす",
+      "レコードを1つ動かし、送った入力を調べる",
+      "文書を同じ長さの別の文書に差し替える"
+    ],
     "questions": [
-      {"prompt":"At 16,000 tokens a code is found at the end but missed in the middle. Both inputs fit. How do you isolate position from document changes?","answers":[2],"explanation":"Keep the documents, question and settings fixed. Check that moving the record did not cause truncation."}
+      {
+        "prompt": "16,000トークンのとき、コードが末尾にあれば見つかりますが、中ほどにあると見落とされます。どちらの入力もウィンドウに収まっています。文書の変化と位置の影響を切り分けるにはどうしますか？",
+        "answers": [
+          2
+        ],
+        "explanation": "文書、質問、設定は固定します。レコードを動かしたことで切り詰めが起きていないかを確かめます。"
+      }
     ]
   },
   "gbnf-enum": {
-    "options": ["{\"code\":\"red\"}","{\"code\":\"blue\"}","{\"code\":true}","{\"code\": \"blue\"}"],
+    "options": [
+      "{\"code\":\"red\"}",
+      "{\"code\":\"blue\"}",
+      "{\"code\":true}",
+      "{\"code\": \"blue\"}"
+    ],
     "questions": [
-      {"prompt":"In §10.4 the grammar permits only the strings red and blue in code, with no space after the colon. The prompt requests blue. Which two responses does the grammar itself reject?","answers":[2,3],"explanation":"The Boolean true is outside the allowed strings. The space before \"blue\" breaks the literal pattern. Both compact objects with string values pass, although red fails the request.","revision":2}
+      {
+        "prompt": "§10.4 の文法は、code に文字列 red と blue だけを許し、コロンの後の空白を認めません。プロンプトは blue を求めています。文法そのものが拒否する応答はどの2つですか？",
+        "answers": [
+          2,
+          3
+        ],
+        "explanation": "真偽値 true は許可された文字列に含まれません。\"blue\" の前の空白は、文字どおりのパターンに合いません。文字列の値を持つ詰めた書き方のオブジェクトは2つとも通りますが、red はリクエストを満たしません。",
+        "revision": 2
+      }
     ]
   },
   "sigma-cutoff": {
-    "options": ["3","5","6","6.5"],
+    "options": [
+      "3",
+      "5",
+      "6",
+      "6.5"
+    ],
     "questions": [
-      {"prompt":"The maximum logit is 8 and the standard deviation is 2. At top_n_sigma = 1.5, what minimum logit passes?","answers":[1],"explanation":"The cutoff is 8 − 1.5 × 2 = 5. Equality passes."}
+      {
+        "prompt": "最大のロジットは 8、標準偏差は 2 です。top_n_sigma = 1.5 のとき、通過するロジットの最小値はいくつですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "カットオフは 8 − 1.5 × 2 = 5 です。等しい値は通過します。"
+      }
     ]
   },
   "step-entropy": {
-    "options": ["0 bits","1 bit","2 bits","8 bits"],
+    "options": [
+      "0ビット",
+      "1ビット",
+      "2ビット",
+      "8ビット"
+    ],
     "questions": [
-      {"prompt":"A filter leaves four equally likely tokens. Each has 2 bits of surprisal. What is the entropy at this step?","answers":[2],"explanation":"Each of the four tokens contributes ¼ × 2 bits. The mean surprisal is 2 bits.","options":["0 bits","1 bit","2 bits","8 bits"]},
-      {"prompt":"The grammar allows only the token “yes”, but the reference says “no”. What do entropy and the answer check show?","answers":[0],"explanation":"The sole outcome has probability 1 and zero surprisal. Comparing it with the reference reveals the error.","options":["0 bits, incorrect","1 bit, incorrect","0 bits, correct","1 bit, correct"]},
-      {"prompt":"For four candidates the maximum entropy is 2 bits and the measured entropy is 1 bit. What fraction of the maximum does dynamic temperature use?","answers":[3],"explanation":"Normalized entropy is 1 / 2. The denominator is the maximum entropy in bits for four candidates.","options":["0","¼","1","½"]}
+      {
+        "prompt": "フィルターのあと、等しく出やすい4つのトークンが残りました。それぞれの驚き（サプライザル）は2ビットです。このステップのエントロピーはいくつですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "4つのトークンはそれぞれ ¼ × 2 ビットずつ寄与します。驚きの平均は2ビットです。",
+        "options": [
+          "0ビット",
+          "1ビット",
+          "2ビット",
+          "8ビット"
+        ]
+      },
+      {
+        "prompt": "文法が許可するのはトークン「yes」だけですが、参照は「no」です。エントロピーと回答のチェックからわかることは何ですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "唯一の結果の確率は 1 で、驚きは 0 です。参照と比べれば誤りがわかります。",
+        "options": [
+          "0ビット、誤り",
+          "1ビット、誤り",
+          "0ビット、正しい",
+          "1ビット、正しい"
+        ]
+      },
+      {
+        "prompt": "4つの候補での最大エントロピーは2ビットで、測ったエントロピーは1ビットです。動的温度は最大値のどれだけの割合を使いますか？",
+        "answers": [
+          3
+        ],
+        "explanation": "正規化エントロピーは 1 / 2 です。分母は、4つの候補でのビット単位の最大エントロピーです。",
+        "options": [
+          "0",
+          "¼",
+          "1",
+          "½"
+        ]
+      }
     ]
   }
 }

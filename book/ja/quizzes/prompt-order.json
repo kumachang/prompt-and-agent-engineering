@@ -1,273 +1,950 @@
 {
   "classification-contract": {
-    "options": ["Allow use","Send for human review","Prohibit use","Retry as a syntax error"],
+    "options": [
+      "使用を許可する",
+      "人による確認に回す",
+      "使用を禁止する",
+      "構文エラーとして再試行する"
+    ],
     "questions": [
-      {"prompt":"All five required checks allow use. The optional Face visible field is absent. What should the service do?","answers":[0],"explanation":"Face visible is outside the five required conditions. Its absence does not prevent approval.","revision":2},
-      {"prompt":"No known condition blocks the record, and one required field is missing. The classifier returned the agreed value null. What does the application do next?","answers":[1],"explanation":"The contract assigns null to human review so the missing fact can be checked.","revision":2}
+      {
+        "prompt": "必須の5つのチェックはすべて使用を許可しています。任意の Face visible フィールドはありません。サービスはどうすべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "Face visible は必須の5条件に含まれません。これがなくても承認は妨げられません。",
+        "revision": 2
+      },
+      {
+        "prompt": "既知の条件でこのレコードを止めるものはなく、必須フィールドが1つ欠けています。分類器は取り決めどおり null を返しました。アプリケーションは次に何をしますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "契約では null を人による確認に割り当てています。欠けている事実を確かめられるようにするためです。",
+        "revision": 2
+      }
     ]
   },
   "rule-witness": {
-    "options": ["The triggered rule and the corresponding field in the source record","A confidence percentage without a reference to the source field","Only the validator's confirmation that the JSON type is valid","A summary of all rules without identifying the condition that fired","An explanation using a similar record that received the same label"],
+    "options": [
+      "発動したルールと、元のレコードの対応するフィールド",
+      "元のフィールドへの言及がない確信度（％）",
+      "JSON の型が正しいという検証器の確認だけ",
+      "発動した条件を特定しない、全ルールの要約",
+      "同じラベルが付いた似たレコードを使った説明"
+    ],
     "questions": [
-      {"prompt":"An operator disputes the rejection of a particular record. What evidence in the model's answer can the operator verify directly against that record?","answers":[0],"explanation":"A field and a rule link the input record to the reason for rejection."}
+      {
+        "prompt": "オペレーターが、あるレコードの却下に異議を唱えています。モデルの回答のうち、オペレーターがそのレコードと直接突き合わせて確かめられる根拠はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "フィールドとルールが、入力レコードと却下の理由を結びつけます。"
+      }
     ]
   },
   "factorial-inference": {
-    "options": ["Test the hypothesis on new labeled records","Score repeated copies of these records","Transfer the score to an untested set","Choose an order from one successful reply"],
+    "options": [
+      "新しいラベル付きレコードで仮説を試す",
+      "同じレコードを複製して採点する",
+      "テストしていないセットにスコアを当てはめる",
+      "1回うまくいった応答から順番を選ぶ"
+    ],
     "questions": [
-      {"prompt":"Putting the rule first gave the expected labels on two records. What next step does that evidence support?","answers":[0],"explanation":"Two records show a specific outcome. Test further labeled cases to see if it holds.","revision":2},
-      {"prompt":"All four prompts are tested on labeled records. How should errors be reported so that each kind of failure stays visible?","answers":[2],"explanation":"Missed prohibitions, wrongful refusals and parse failures have different costs. One error rate conceals them.","options":["Compare mean reply lengths across variants","Pool all failures into one rate","Separate false allows, false denials and parse failures","Count errors only among parsed labels"],"revision":2}
+      {
+        "prompt": "ルールを先に置いたところ、2件のレコードで期待どおりのラベルが出ました。この根拠から言える次の一手はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "2件のレコードは特定の結果を示しただけです。それが成り立つかどうか、ラベル付きのケースを増やして確かめます。",
+        "revision": 2
+      },
+      {
+        "prompt": "4つのプロンプトをすべてラベル付きレコードでテストします。どの種類の失敗も見えるようにするには、誤りをどう報告すべきですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "禁止の見逃し、不当な拒否、パース失敗はそれぞれコストが違います。誤り率を1つにまとめると、それが隠れます。",
+        "options": [
+          "バリアントごとの平均応答長を比べる",
+          "すべての失敗を1つの率にまとめる",
+          "誤った許可、誤った拒否、パース失敗を分ける",
+          "パースできたラベルの中だけで誤りを数える"
+        ],
+        "revision": 2
+      }
     ]
   },
   "order-test": {
-    "options": ["Swap only the complete rule and input blocks","Keep roles, separators and input values constant","Remove the explanation only from the second prompt","Change both model and prompt order","Compare different records in the two runs"],
+    "options": [
+      "ルールのブロックと入力のブロックを丸ごと入れ替えるだけにする",
+      "ロール、区切り、入力値は変えない",
+      "2つ目のプロンプトからだけ説明を消す",
+      "モデルとプロンプトの順番の両方を変える",
+      "2回の実行で別々のレコードを比べる"
+    ],
     "questions": [
-      {"prompt":"You want to find out whether putting a publication rule before or after a photo description changes the decision. How should you prepare the two prompts for this comparison?","answers":[0,1],"explanation":"Move intact blocks. Otherwise wording or formatting may change along with order."},
-      {"revision":2,"prompt":"You are testing whether putting the rule before or after a photo description affects the publication decision. Which other changes would prevent you from isolating the effect of block order?","options":["Move the whole rule and description without changing their text","Give both versions the same records","Remove a clarification from the rule in the second version only","Run the second version on a different model","Give the two versions different sets of photos"],"answers":[2,3,4],"explanation":"Change only the positions of the blocks. Keep the rule text, model and set of photos the same."}
+      {
+        "prompt": "公開ルールを写真の説明の前に置くか後に置くかで判定が変わるかを調べたいとします。この比較のために、2つのプロンプトをどう用意すべきですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "ブロックは中身を変えずに動かします。そうしないと、順番と一緒に言い回しや書式も変わってしまうかもしれません。"
+      },
+      {
+        "revision": 2,
+        "prompt": "ルールを写真の説明の前に置くか後に置くかが公開の判定に影響するかをテストしています。ほかにどんな変更をすると、ブロックの順番の効果を切り分けられなくなりますか？",
+        "options": [
+          "ルールと説明を、文面を変えずに丸ごと動かす",
+          "両方のバージョンに同じレコードを与える",
+          "2つ目のバージョンでだけ、ルールから補足を1つ消す",
+          "2つ目のバージョンを別のモデルで実行する",
+          "2つのバージョンに別々の写真セットを与える"
+        ],
+        "answers": [
+          2,
+          3,
+          4
+        ],
+        "explanation": "ブロックの位置だけを変えます。ルールの文面、モデル、写真のセットは同じままにします。"
+      }
     ]
   },
   "rule-code": {
-    "options": ["Evaluate the field in code","Extract the feature from the description","Aggregate labels by voting","Decide based on description length"],
+    "options": [
+      "フィールドをコードで評価する",
+      "説明から特徴を抽出する",
+      "投票でラベルを集約する",
+      "説明の長さで判定する"
+    ],
     "questions": [
-      {"prompt":"An upstream system already supplied a reliable Boolean and the decision rule is fixed. How should the application apply it?","answers":[0],"explanation":"A deterministic rule over a verified value can be implemented and tested as a function.","revision":2},
-      {"prompt":"A service has a rule against publishing photos of famous people. There is no “famous person” field yet, only a description of the photo. What can a model do before the code applies the rule?","answers":[1],"explanation":"The model can turn prose into a field. The application then applies the specified rule.","revision":2}
+      {
+        "prompt": "上流のシステムが信頼できる真偽値をすでに渡しており、判定ルールも決まっています。アプリケーションはそれをどう適用すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "検証済みの値に対する決定的なルールは、関数として実装してテストできます。",
+        "revision": 2
+      },
+      {
+        "prompt": "あるサービスには、有名人の写真を公開しないというルールがあります。まだ「有名人」フィールドはなく、あるのは写真の説明だけです。コードがルールを適用する前に、モデルは何ができますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "モデルは文章をフィールドに変換できます。そのあとアプリケーションが決められたルールを適用します。",
+        "revision": 2
+      }
     ]
   },
   "factorial": {
-    "options": ["Compare A with D","Compare A with C","Compare D with B","Compare C with B","Compare A with B"],
+    "options": [
+      "A と D を比べる",
+      "A と C を比べる",
+      "D と B を比べる",
+      "C と B を比べる",
+      "A と B を比べる"
+    ],
     "questions": [
-      {"prompt":"Four prompts differ in two ways. A puts data first, with a note. B puts the rule first, without a note. C puts data first, without a note. D puts the rule first, with a note. Which pairs change only the order?","answers":[0,3],"explanation":"A and D include the explanation. C and B omit it. Within each pair only order changes."},
-      {"prompt":"Data comes first in A (with a note) and C (without one). The rule comes first in D (with a note) and B (without one). Which pairs test the effect of the note while keeping block order fixed?","answers":[1,2],"explanation":"Data comes first in A and C, the rule in D and B. Each pair isolates the explanation."}
+      {
+        "prompt": "4つのプロンプトは2つの点で違います。A はデータが先で注記あり、B はルールが先で注記なし、C はデータが先で注記なし、D はルールが先で注記ありです。順番だけが違う組はどれですか？",
+        "answers": [
+          0,
+          3
+        ],
+        "explanation": "A と D は説明を含み、C と B は含みません。それぞれの組の中で変わるのは順番だけです。"
+      },
+      {
+        "prompt": "データが先なのは A（注記あり）と C（注記なし）です。ルールが先なのは D（注記あり）と B（注記なし）です。ブロックの順番を固定したまま、注記の効果をテストできる組はどれですか？",
+        "answers": [
+          1,
+          2
+        ],
+        "explanation": "データが先なのは A と C、ルールが先なのは D と B です。どちらの組も説明の有無だけを切り分けます。"
+      }
     ]
   },
   "reproduce": {
-    "options": ["Save the actual input","Record model, template and decoding settings","Save just the reference labels","Record average response length"],
+    "options": [
+      "実際の入力を保存する",
+      "モデル、テンプレート、デコーディング設定を記録する",
+      "参照ラベルだけを保存する",
+      "平均応答長を記録する"
+    ],
     "questions": [
-      {"prompt":"What must travel with the label table to make the experiment repeatable?","answers":[0,1],"explanation":"The input reproduces the request. Model revision, template and settings define the conditions for the label.","revision":2},
-      {"prompt":"Two engineers get different labels on a record with Famous person: NO. What should they compare to spot a missing blank line or a difference in the instructions sent to the model?","answers":[0],"explanation":"The exact submitted request reveals a blank line that the unfilled template may omit.","options":["Rendered input with original whitespace","Field list before template rendering","Parsed label after generation","Total input token count"],"revision":2}
+      {
+        "prompt": "実験を再現できるようにするには、ラベル表と一緒に何を残す必要がありますか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "入力があればリクエストを再現できます。モデルのリビジョン、テンプレート、設定が、そのラベルが出た条件を決めます。",
+        "revision": 2
+      },
+      {
+        "prompt": "2人のエンジニアが、Famous person: NO のレコードで別々のラベルを得ました。空行の抜けや、モデルに送られた指示の違いを見つけるには、何を比べるべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "実際に送ったリクエストそのものを見れば、値を埋める前のテンプレートには現れないかもしれない空行がわかります。",
+        "options": [
+          "元の空白を保ったレンダリング後の入力",
+          "テンプレートをレンダリングする前のフィールド一覧",
+          "生成後にパースしたラベル",
+          "入力トークンの総数"
+        ],
+        "revision": 2
+      }
     ]
   },
   "seen": {
-    "options": ["Inputs after rendering and truncation","Template sources without data","Character counts alone","Text editor versions"],
+    "options": [
+      "レンダリングと切り詰めのあとの入力",
+      "データを含まないテンプレートのソース",
+      "文字数だけ",
+      "テキストエディターのバージョン"
+    ],
     "questions": [
-      {"prompt":"Two requests look identical in the editor but behave differently. Which representation should you compare?","answers":[0],"explanation":"Templates and length limits can change a request after editing.","revision":2},
-      {"prompt":"Logs show the context was shortened. What is the most direct test of the lost-rule hypothesis?","answers":[1],"explanation":"Look for the rule in the actual submitted tokens. It may have been truncated after editing.","options":["Compare mean output lengths","Find the rule in the final input","Find the rule in the original template","Compare source table row counts"],"revision":2}
+      {
+        "prompt": "エディター上では同じに見える2つのリクエストが、違う振る舞いをします。どの形を比べるべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "テンプレートや長さの上限によって、編集したあとにリクエストが変わることがあります。",
+        "revision": 2
+      },
+      {
+        "prompt": "ログを見ると、コンテキストが短縮されていました。ルールが失われたという仮説を最も直接的に確かめる方法はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "実際に送られたトークンの中でルールを探します。編集のあとに切り詰められた可能性があります。",
+        "options": [
+          "平均出力長を比べる",
+          "最終的な入力の中でルールを探す",
+          "元のテンプレートの中でルールを探す",
+          "元の表の行数を比べる"
+        ],
+        "revision": 2
+      }
     ]
   },
   "fields": {
-    "options": ["UNKNOWN","NO","YES","Omit the field"],
+    "options": [
+      "UNKNOWN",
+      "NO",
+      "YES",
+      "フィールドを省く"
+    ],
     "questions": [
-      {"prompt":"A field accepts YES, NO or UNKNOWN. A report says “possibly present.” How should you explicitly preserve uncertainty?","answers":[0],"explanation":"“Possibly” establishes neither presence nor absence. UNKNOWN preserves that uncertainty.","revision":2}
+      {
+        "prompt": "あるフィールドは YES、NO、UNKNOWN を受け付けます。報告には「possibly present（たぶんある）」と書かれています。不確かさを明示的に残すにはどうすべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "「possibly（たぶん）」は、あるともないとも確定させません。UNKNOWN ならその不確かさを残せます。",
+        "revision": 2
+      }
     ]
   },
   "prefix-diag": {
-    "options": ["Use exactly the same generated prefix through the colon","Identify the first differing continuation token","Compare logits after different output prefixes","Ignore spaces when determining token IDs","Infer raw logits from the final Boolean alone"],
+    "options": [
+      "コロンまで、生成済みの接頭辞をまったく同じにする",
+      "続きで最初に違うトークンを特定する",
+      "出力の接頭辞が違う状態でロジットを比べる",
+      "トークン ID を決めるときに空白を無視する",
+      "最終的な真偽値だけから生のロジットを推定する"
+    ],
     "questions": [
-      {"prompt":"Two runs produce true and false for one JSON field. Which two steps let you compare their logprobs at the same position?","answers":[0,1],"explanation":"Use a shared output prefix. Account for spaces when locating the first different token ID."},
-      {"prompt":"In one run the colon is followed by the token “␠true”. In the other it is followed by a space token, then “true”. Where do the ID sequences first diverge? ␠ denotes a space.","answers":[1],"explanation":"In one run the space is part of the word token. In the other it occupies a position of its own. The text matches, but the first IDs after the colon differ.","options":["At the colon token","At the first token after the colon","At the closing brace","The ID sequences are identical"],"revision":3}
+      {
+        "prompt": "2回の実行で、1つの JSON フィールドに true と false が出ました。同じ位置で logprob を比べられるようにする2つの手順はどれですか？",
+        "answers": [
+          0,
+          1
+        ],
+        "explanation": "共通の出力接頭辞を使います。最初に違うトークン ID を探すときは空白も考慮します。"
+      },
+      {
+        "prompt": "ある実行ではコロンの後にトークン「␠true」が続きます。もう一方では空白のトークンが続き、そのあとに「true」が来ます。ID の並びが最初に分かれるのはどこですか？ ␠ は空白を表します。",
+        "answers": [
+          1
+        ],
+        "explanation": "一方の実行では空白が単語のトークンに含まれています。もう一方では空白が独立した位置を占めます。テキストは同じでも、コロンの直後の ID は違います。",
+        "options": [
+          "コロンのトークン",
+          "コロンの後の最初のトークン",
+          "閉じ波かっこ",
+          "ID の並びは同じ"
+        ],
+        "revision": 3
+      }
     ]
   },
   "unknown-rule": {
-    "options": ["Reject the record","Refer to a human","Approve the record","Retry as a format error"],
+    "options": [
+      "レコードを却下する",
+      "人に回す",
+      "レコードを承認する",
+      "形式エラーとして再試行する"
+    ],
     "questions": [
-      {"prompt":"Publication is prohibited if a photo includes a famous person. A well-known actor is pictured and every other check passes. What should the classifier do?","answers":[0],"explanation":"One confirmed blocking condition is sufficient. Other passing checks do not override it.","revision":2},
-      {"prompt":"No blocker was observed but a required field is UNKNOWN. What preserves the intended three-way decision?","answers":[1],"explanation":"UNKNOWN leaves a required check incomplete. With no known block, the third outcome is human review.","revision":2}
+      {
+        "prompt": "写真に有名人が写っている場合は公開を禁止します。有名な俳優が写っていて、ほかのチェックはすべて通っています。分類器はどうすべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "止める条件が1つ確認されれば十分です。ほかのチェックが通っていても、それを覆すことはありません。",
+        "revision": 2
+      },
+      {
+        "prompt": "止める条件は見つかっていませんが、必須フィールドが UNKNOWN です。想定した3通りの判定を保つのはどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "UNKNOWN では必須チェックが終わっていません。止める条件が知られていなければ、3つ目の結果である人による確認になります。",
+        "revision": 2
+      }
     ]
   },
   "sentiment": {
-    "options": ["Positive sentiment","Negative sentiment","Send for review","Publish immediately","Neutral sentiment"],
+    "options": [
+      "肯定的な感情",
+      "否定的な感情",
+      "確認に回す",
+      "すぐに公開する",
+      "中立的な感情"
+    ],
     "questions": [
-      {"prompt":"The editor reviews posts containing “damn” and publishes the rest immediately. A diner writes, “Damn delicious! I’ll be back tomorrow.” How should the system label the diner’s sentiment and handle publication?","answers":[0,2],"explanation":"The diner praises the food. “Damn” independently triggers manual review."},
-      {"prompt":"The café sends only reviews containing “damn” to a moderator. A new review reads, “Very tasty! I’ll be back tomorrow.” What are its sentiment and publication decision?","answers":[0,3],"explanation":"The review is positive. It lacks the flagged word and goes straight to publication."}
+      {
+        "prompt": "編集者は「damn」を含む投稿を確認し、それ以外はすぐに公開します。ある客が「Damn delicious! I’ll be back tomorrow.」と書きました。システムはこの客の感情にどんなラベルを付け、公開をどう扱うべきですか？",
+        "answers": [
+          0,
+          2
+        ],
+        "explanation": "客は料理をほめています。それとは別に、「Damn」があるので手動の確認が発動します。"
+      },
+      {
+        "prompt": "カフェは「damn」を含むレビューだけをモデレーターに送ります。新しいレビューには「Very tasty! I’ll be back tomorrow.」とあります。感情と公開の判定はどうなりますか？",
+        "answers": [
+          0,
+          3
+        ],
+        "explanation": "レビューは肯定的です。対象の単語を含まないので、そのまま公開されます。"
+      }
     ]
   },
   "product": {
-    "options": ["Hide because certification is missing","Show because of the high rating","Show because the item is stocked","Show with a certification warning"],
+    "options": [
+      "認証がないので表示しない",
+      "評価が高いので表示する",
+      "在庫があるので表示する",
+      "認証がない旨の警告を付けて表示する"
+    ],
     "questions": [
-      {"prompt":"A shop lists tea only if it has a certificate. A tea is in stock and rated 4.8 out of 5, but it has no certificate. Should the shop display it?","answers":[0],"explanation":"Certification is mandatory. A high rating and stock cannot compensate for its absence.","revision":2},
-      {"prompt":"The first prompt says “Hide products without a certificate.” The second says “Show only certified products that are in stock.” Which additional condition must you check when comparing their outputs?","answers":[1],"explanation":"The second instruction adds stock availability. Test it with a certified but out-of-stock item.","options":["Minimum rating","Stock availability","Certificate issue date","Product category"],"revision":2}
+      {
+        "prompt": "ある店は、認証のあるお茶だけを掲載します。あるお茶は在庫があり、5点満点で4.8の評価ですが、認証がありません。店はこれを表示すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "認証は必須です。高い評価や在庫があっても、認証がないことは補えません。",
+        "revision": 2
+      },
+      {
+        "prompt": "1つ目のプロンプトは「Hide products without a certificate.」、2つ目は「Show only certified products that are in stock.」です。出力を比べるとき、追加でどの条件を確かめる必要がありますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "2つ目の指示は在庫の有無を加えています。認証はあるが在庫切れの商品で確かめます。",
+        "options": [
+          "最低評価",
+          "在庫の有無",
+          "認証の発行日",
+          "商品カテゴリー"
+        ],
+        "revision": 2
+      }
     ]
   },
   "parcel": {
-    "options": ["INSPECT","ACCEPT","HOLD","REJECT"],
+    "options": [
+      "INSPECT",
+      "ACCEPT",
+      "HOLD",
+      "REJECT"
+    ],
     "questions": [
-      {"prompt":"The pickup counter accepts boxes with intact seals, holds those with broken seals and inspects those whose seals have not been checked. The seller is rated 4.9 out of 5 and the seal has not been checked. Which label applies?","answers":[0],"explanation":"The seal has not been checked. INSPECT requests that check regardless of the seller rating.","revision":2},
-      {"prompt":"The counter accepts parcels with intact seals, inspects those with unchecked seals, and holds those with damaged seals. An inspection finds the seal is torn. Which label applies?","answers":[2],"explanation":"A tear confirms damage. HOLD applies because the seal’s condition is known.","revision":2}
+      {
+        "prompt": "受け取りカウンターは、封が無傷の箱は受け付け、封が破れた箱は保留し、封を確認していない箱は検査します。出品者の評価は5点満点で4.9、封はまだ確認されていません。どのラベルが当てはまりますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "封は確認されていません。INSPECT は、出品者の評価に関係なくその確認を求めます。",
+        "revision": 2
+      },
+      {
+        "prompt": "カウンターは、封が無傷の小包は受け付け、封を確認していない小包は検査し、封が損傷した小包は保留します。検査で封が裂けているとわかりました。どのラベルが当てはまりますか？",
+        "answers": [
+          2
+        ],
+        "explanation": "裂け目は損傷の確証です。封の状態がわかっているので HOLD になります。",
+        "revision": 2
+      }
     ]
   },
   "hard-rule": {
-    "options": ["Hide if uncertified","Prefer certified items","Lower priority if uncertified","Use certification to break rating ties"],
+    "options": [
+      "認証がなければ表示しない",
+      "認証のある商品を優先する",
+      "認証がなければ優先度を下げる",
+      "評価が同点のときに認証で順位を決める"
+    ],
     "questions": [
-      {"prompt":"A product must be hidden whenever certification is missing. How should the instruction express this?","answers":[0],"explanation":"“Hide if uncertified” defines a single action even for highly rated items.","revision":2},
-      {"prompt":"Which test most directly distinguishes a mandatory veto from a preference?","answers":[1],"explanation":"A strong candidate has one blocking condition. Approval would show that its merits overrode the rule.","options":["A highly rated record with no violations","A highly rated record with one blocking condition","A low-rated record with two blocking conditions","An unrated record with no known violations"],"revision":3}
+      {
+        "prompt": "認証がない商品は必ず表示しないようにする必要があります。指示ではこれをどう表すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "「認証がなければ表示しない」は、評価の高い商品でも動作が1つに決まります。",
+        "revision": 2
+      },
+      {
+        "prompt": "絶対的な拒否権と好みの違いを最も直接的に見分けるテストはどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "有力な候補に、止める条件が1つあります。承認されたなら、長所がルールを覆したことになります。",
+        "options": [
+          "違反がなく評価の高いレコード",
+          "止める条件が1つある評価の高いレコード",
+          "止める条件が2つある評価の低いレコード",
+          "既知の違反がなく評価のないレコード"
+        ],
+        "revision": 3
+      }
     ]
   },
   "decision-table": {
-    "options": ["false","null","true","Omit the field","Return the string \"unknown\""],
+    "options": [
+      "false",
+      "null",
+      "true",
+      "フィールドを省く",
+      "文字列 \"unknown\" を返す"
+    ],
     "questions": [
-      {"prompt":"An image cannot be used if it shows a famous person. The record says Famous person=YES and Violence=UNKNOWN. Which value belongs in can_be_used?","answers":[0],"explanation":"A known block takes priority. Another unknown value cannot override false."},
-      {"prompt":"The contract uses true, false and null. No famous person is present, Violence is unchecked and all other conditions pass. What belongs in can_be_used?","answers":[1],"explanation":"Violence is required. With no known block and this check pending, null defers the decision."}
+      {
+        "prompt": "有名人が写っている画像は使えません。レコードには Famous person=YES と Violence=UNKNOWN とあります。can_be_used に入る値はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "既知の禁止条件が優先されます。ほかに不明な値があっても false は覆りません。"
+      },
+      {
+        "prompt": "契約では true、false、null を使います。有名人は写っておらず、Violence は未確認で、ほかの条件はすべて通っています。can_be_used に入るのはどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "Violence は必須です。既知の禁止条件がなく、このチェックが保留中なので、null で判定を先送りします。"
+      }
     ]
   },
   "classification-error": {
-    "options": ["A false approval","A false rejection","An unparseable response","A correct rejection","A correct approval"],
+    "options": [
+      "誤った承認",
+      "誤った却下",
+      "パースできない応答",
+      "正しい却下",
+      "正しい承認"
+    ],
     "questions": [
-      {"prompt":"The reference is false for a confirmed blocker, but the model returns valid JSON with true. How should the run log classify this?","answers":[0],"explanation":"The true value allows use despite a reference prohibition. The JSON parses correctly."},
-      {"prompt":"The reference is false, but generation ended after the opening brace. Which counter captures that failure separately?","answers":[2],"explanation":"An opening brace contains no extractable Boolean. Record a parse failure first."},
-      {"prompt":"All required fields are known and the rules allow use. The model returns valid JSON with false. Which error counter should include this record?","answers":[1],"explanation":"The reference allows use. The returned false rejects an eligible record."}
+      {
+        "prompt": "止める条件が確認されているので参照値は false ですが、モデルは true を含む正しい JSON を返しました。実行ログではこれをどう分類すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "参照が禁止なのに、true の値は使用を許可しています。JSON 自体は正しくパースできます。"
+      },
+      {
+        "prompt": "参照値は false ですが、生成は開き波かっこの直後で終わりました。この失敗を別に数えるのはどのカウンターですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "開き波かっこだけでは、取り出せる真偽値がありません。まずパース失敗として記録します。"
+      },
+      {
+        "prompt": "必須フィールドはすべてわかっていて、ルールは使用を許可しています。モデルは false を含む正しい JSON を返しました。このレコードはどの誤りのカウンターに入れるべきですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "参照は使用を許可しています。返された false は、条件を満たすレコードを却下しています。"
+      }
     ]
   },
   "counterfactual": {
-    "options": ["Change block order alone","Change the explanation alone","Change the model along with order","Change the structured field values"],
+    "options": [
+      "ブロックの順番だけを変える",
+      "説明だけを変える",
+      "順番と一緒にモデルも変える",
+      "構造化フィールドの値を変える"
+    ],
     "questions": [
-      {"prompt":"Which paired edit investigates whether moving the rule before the data changes this label?","answers":[0],"explanation":"Compare two orders of the same blocks with all other conditions fixed.","revision":2},
-      {"prompt":"The description may prime the answer even with the same structured fields. Which contrast tests that explanation?","answers":[1],"explanation":"Hold fields and block order fixed to study the effect of replacing the explanation.","revision":2}
+      {
+        "prompt": "ルールをデータの前に移すとこのラベルが変わるかを調べるには、どの組の編集を使いますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ほかの条件をすべて固定し、同じブロックの2通りの順番を比べます。",
+        "revision": 2
+      },
+      {
+        "prompt": "構造化フィールドが同じでも、説明が答えを誘導しているかもしれません。その解釈を確かめるのはどの対比ですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "フィールドとブロックの順番を固定し、説明を差し替えたときの効果を調べます。",
+        "revision": 2
+      }
     ]
   },
   "label-scores": {
-    "options": ["One token’s log probability given a prefix","Frequency of a complete label across runs","Decision accuracy on reference data","Sum of log probabilities for the full reply"],
+    "options": [
+      "接頭辞が与えられたときの、1つのトークンの対数確率",
+      "複数回の実行で、あるラベル全体が出る頻度",
+      "参照データでの判定の正解率",
+      "応答全体の対数確率の合計"
+    ],
     "questions": [
-      {"prompt":"The server returned a logprob for the token true at one step. What does that number describe?","answers":[0],"explanation":"A logprob scores a possible next token conditioned on the history so far.","revision":2},
-      {"prompt":"A prompt ran 100 times with different seeds. In 62 runs the parsed value was true. What does 62/100 measure?","answers":[1],"explanation":"Counting parsed labels includes the whole generation and parsing process. It yields an empirical frequency across runs.","revision":2}
+      {
+        "prompt": "サーバーは、あるステップのトークン true について logprob を返しました。この数値は何を表していますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "logprob は、それまでの履歴を条件として、次に来うるトークンを採点した値です。",
+        "revision": 2
+      },
+      {
+        "prompt": "あるプロンプトを、シードを変えて100回実行しました。62回でパースした値が true でした。62/100 は何を測っていますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "パースしたラベルを数えると、生成とパースの過程全体が含まれます。得られるのは、複数回の実行にわたる経験的な頻度です。",
+        "revision": 2
+      }
     ]
   },
   "transfer": {
-    "options": ["Run both orders on the new model with the same inputs","Compare A on the old model with B on the new","Test the new model only on old errors","Reuse old frequencies without rerunning"],
+    "options": [
+      "新しいモデルで、同じ入力を使って両方の順番を実行する",
+      "古いモデルの A と新しいモデルの B を比べる",
+      "古いモデルが間違えたケースだけで新しいモデルをテストする",
+      "再実行せずに古い頻度を使い回す"
+    ],
     "questions": [
-      {"prompt":"The old model did best with the rule first. How do you find out whether that carries over to another model?","answers":[0],"explanation":"The same inputs let you compare both orders on the new model at matched difficulty.","revision":2},
-      {"prompt":"Which details may change the actual token sequence even if the request's visible text is unchanged?","answers":[1],"explanation":"The template adds message boundaries. The tokenizer maps the rendered string to IDs.","options":["Window size and speed","Tokenizer and chat template","Output budget and seed","Temperature and filter order"],"revision":2}
+      {
+        "prompt": "古いモデルではルールを先に置いたときが最もよい結果でした。それが別のモデルにも当てはまるかを確かめるにはどうしますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "同じ入力を使えば、新しいモデルで両方の順番を同じ難しさの条件で比べられます。",
+        "revision": 2
+      },
+      {
+        "prompt": "リクエストの見た目のテキストが変わらなくても、実際のトークン列を変えうるものはどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "テンプレートはメッセージの境界を付け加えます。トークナイザーは、レンダリングした文字列を ID に変換します。",
+        "options": [
+          "ウィンドウサイズと速度",
+          "トークナイザーとチャットテンプレート",
+          "出力の上限とシード",
+          "温度とフィルターの順番"
+        ],
+        "revision": 2
+      }
     ]
   },
   "conflicting-rules": {
-    "options": ["In stock, no certificate","In stock, with a certificate","Out of stock, no certificate","Out of stock, with a certificate","Highly rated and certified, stock unknown"],
+    "options": [
+      "在庫あり、認証なし",
+      "在庫あり、認証あり",
+      "在庫なし、認証なし",
+      "在庫なし、認証あり",
+      "評価が高く認証あり、在庫は不明"
+    ],
     "questions": [
-      {"prompt":"The instructions say both “Show all in-stock products” and “Hide products without a certificate.” Which product should you discuss with the catalog owner to establish which rule takes priority?","answers":[0],"explanation":"An in-stock uncertified item triggers both the display rule and the hide rule."}
+      {
+        "prompt": "指示には「Show all in-stock products」と「Hide products without a certificate」の両方があります。どちらのルールが優先されるかを決めるために、カタログの担当者と相談すべき商品はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "在庫があり認証のない商品では、表示のルールと非表示のルールの両方が発動します。"
+      }
     ]
   },
   "rule-priority": {
-    "options": ["Give stock priority and expect display","Give the veto priority and expect hiding on conflict","Test hiding only when out of stock","Test displaying a certified item in stock"],
+    "options": [
+      "在庫を優先し、表示されることを期待する",
+      "拒否権を優先し、衝突したときは非表示になることを期待する",
+      "在庫がないときだけ非表示をテストする",
+      "在庫があり認証のある商品の表示をテストする"
+    ],
     "questions": [
-      {"prompt":"The catalog owner confirms that an uncertified product must be hidden even when it is in stock. How would you record the decision in the prompt and the test?","answers":[1],"explanation":"State the veto priority and test the case where both rules apply.","revision":2}
+      {
+        "prompt": "カタログの担当者は、認証のない商品は在庫があっても非表示にしなければならないと確認しました。この判断をプロンプトとテストにどう記録しますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "拒否権が優先されることを明記し、両方のルールが当てはまるケースをテストします。",
+        "revision": 2
+      }
     ]
   },
   "order-record-pair": {
-    "options": ["For each photo, obtain one decision with each order","Check the first photo four times with the rule first","Test only the first order on the first photo and only the second order on the second photo, twice each","For each order, test only a photo the model previously misclassified","Run one order four times and compare those runs"],
+    "options": [
+      "写真ごとに、それぞれの順番で判定を1つずつ得る",
+      "ルールを先にして、1枚目の写真を4回確かめる",
+      "1枚目の写真では1つ目の順番だけ、2枚目では2つ目の順番だけを、それぞれ2回ずつテストする",
+      "それぞれの順番について、モデルが以前に誤分類した写真だけをテストする",
+      "1つの順番を4回実行して、その結果同士を比べる"
+    ],
     "questions": [
-      {"prompt":"You have two labelled photos and two prompts with the same rule. One places the rule before the photo description and one places it after. Which four results let you compare the orders on both photos?","answers":[0],"explanation":"Each photo needs a pair of decisions. You can then see whether changing the block order changes the label on the same record."}
+      {
+        "prompt": "ラベル付きの写真が2枚と、同じルールを持つプロンプトが2つあります。1つはルールを写真の説明の前に、もう1つは後に置いています。両方の写真で順番を比べられる4つの結果はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "写真ごとに判定の組が必要です。そうすれば、ブロックの順番を変えると同じレコードのラベルが変わるかどうかがわかります。"
+      }
     ]
   },
   "order-prefix-case": {
-    "options": ["The model scored the labels differently in this run","The responsible attention head has been identified","Truncation removed one of the two blocks","The swap improved accuracy on unseen data"],
+    "options": [
+      "この実行では、モデルがラベルを違うように採点した",
+      "原因となるアテンションヘッドが特定された",
+      "切り詰めによって2つのブロックの一方が消えた",
+      "入れ替えによって未知のデータでの正解率が上がった"
+    ],
     "questions": [
-      {"prompt":"Swapping two blocks changed the label log probabilities at the same output position. Both prompts fit in the window. Which conclusion does this observation support?","answers":[0],"explanation":"The measurements describe the scores for this input. Identifying a mechanism or estimating accuracy on other examples requires separate evidence.","revision":3}
+      {
+        "prompt": "2つのブロックを入れ替えると、同じ出力位置でのラベルの対数確率が変わりました。どちらのプロンプトもウィンドウに収まっています。この観察から言える結論はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "この測定値は、この入力に対するスコアを表しています。仕組みを特定したり、ほかの例での正解率を見積もったりするには、別の根拠が必要です。",
+        "revision": 3
+      }
     ]
   },
   "release-checklist-case": {
-    "options": ["A missing-field case and expected decision","A duplicate card with a confirmed field","The same field in two prompt positions","A new seed on the same complete inputs"],
+    "options": [
+      "フィールドが欠けたケースと、期待する判定",
+      "フィールドが確認済みの、重複したカード",
+      "プロンプトの2つの位置に置いた同じフィールド",
+      "同じ完全な入力での新しいシード"
+    ],
     "questions": [
-      {"prompt":"Before release, a classifier was tested only with a known certificate value. Real product cards sometimes omit the field. What else should you prepare?","answers":[0],"explanation":"Missing input exercises a separate rule branch. Define its expected decision before scoring the answer.","revision":2}
+      {
+        "prompt": "リリース前、分類器は認証の値がわかっている場合だけでテストされていました。実際の商品カードでは、このフィールドがないことがあります。ほかに何を用意すべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "入力が欠けると、ルールの別の分岐を通ります。回答を採点する前に、その場合の期待する判定を決めておきます。",
+        "revision": 2
+      }
     ]
   },
   "classification-fields-case": {
-    "options": ["Positive sentiment, send for review","Negative sentiment, send for review","Positive sentiment, publish now","Neutral sentiment, publish now"],
+    "options": [
+      "肯定的な感情、確認に回す",
+      "否定的な感情、確認に回す",
+      "肯定的な感情、すぐに公開する",
+      "中立的な感情、すぐに公開する"
+    ],
     "questions": [
-      {"prompt":"A customer praises the coffee but uses a word on the manual review list. Sentiment and publication policy are scored separately. Which pair of labels is expected?","answers":[0],"explanation":"Praise determines sentiment. The flagged word determines the publication route."}
+      {
+        "prompt": "ある客はコーヒーをほめていますが、手動確認リストにある単語を使っています。感情と公開方針は別々に採点します。期待されるラベルの組はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "ほめ言葉が感情を決めます。対象の単語が公開の経路を決めます。"
+      }
     ]
   },
   "truncated-rule-case": {
-    "options": ["Final input after truncation","Template before substitution","First label without context","Mean model response length"],
+    "options": [
+      "切り詰めのあとの最終的な入力",
+      "値を埋め込む前のテンプレート",
+      "コンテキストなしの最初のラベル",
+      "モデルの平均応答長"
+    ],
     "questions": [
-      {"prompt":"A classifier fails only on long descriptions. The source prompt includes the rule before formatting. What should you inspect to see whether the rule reached the model?","answers":[0],"explanation":"The application can truncate text between the source prompt and the input sent to the model.","revision":2}
+      {
+        "prompt": "分類器は長い説明のときだけ失敗します。元のプロンプトには、整形前の段階でルールが入っています。ルールがモデルに届いたかどうかを見るには、何を調べるべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "アプリケーションは、元のプロンプトからモデルに送る入力までの間でテキストを切り詰めることがあります。",
+        "revision": 2
+      }
     ]
   },
   "wrong-label-leads": {
-    "options": ["YES gains ground","YES loses ground","The labels tie","NO moves ahead"],
+    "options": [
+      "YES の差が広がる",
+      "YES の差が縮まる",
+      "ラベルが同点になる",
+      "NO が上回る"
+    ],
     "questions": [
-      {"prompt":"The reference label is NO, but YES currently leads. The candidate set is fixed. What happens when positive temperature drops from 1 to 0.5?","answers":[0],"explanation":"Scaling amplifies the existing gap. It receives no additional information about the reference.","revision":2}
+      {
+        "prompt": "参照ラベルは NO ですが、今は YES がリードしています。候補の集合は固定です。正の温度を1から0.5に下げると、どうなりますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "スケーリングは既存の差を広げるだけです。参照についての新しい情報は何も加わりません。",
+        "revision": 2
+      }
     ]
   },
   "excluded-label-case": {
-    "options": ["Zero","0.15","One in two","It depends only on the seed"],
+    "options": [
+      "ゼロ",
+      "0.15",
+      "2回に1回",
+      "シードだけで決まる"
+    ],
     "questions": [
-      {"prompt":"Three single-token labels have probabilities 0.50, 0.35 and 0.15. The third is correct. The decoder applies top_k = 2 before sampling. What chance does the correct label have at this step?","answers":[0],"explanation":"The third label was excluded by rank before the draw."}
+      {
+        "prompt": "1トークンからなる3つのラベルの確率は 0.50、0.35、0.15 で、3つ目が正解です。デコーダーはサンプリングの前に top_k = 2 を適用します。このステップで正解のラベルが選ばれる確率はいくらですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "3つ目のラベルは、抽選の前に順位によって除外されました。"
+      }
     ]
   },
   "boolean-schema-case": {
-    "options": ["{\"accepted\":true}","{\"accepted\":false}","{\"accepted\":\"true\"}","{\"accepted\":}"],
+    "options": [
+      "{\"accepted\":true}",
+      "{\"accepted\":false}",
+      "{\"accepted\":\"true\"}",
+      "{\"accepted\":}"
+    ],
     "questions": [
-      {"prompt":"A box with a broken seal should receive false. The grammar requires a Boolean accepted field. Which answer passes the grammar but fails the decision check?","answers":[0],"explanation":"The value true has the right type but accepts a box with a broken seal."}
+      {
+        "prompt": "封が破れた箱には false が付くべきです。文法は真偽値の accepted フィールドを要求します。文法は通るのに判定のチェックで失敗する回答はどれですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "値 true は型は正しいものの、封が破れた箱を受け付けてしまいます。"
+      }
     ]
   },
   "paired-seed-case": {
-    "options": ["Repeat 7, 11 and 19 on the same inputs","Choose three different numbers","Use only the best-performing seed","Disable sampling only for the second version"],
+    "options": [
+      "同じ入力で 7、11、19 を繰り返す",
+      "別の数を3つ選ぶ",
+      "いちばん成績のよいシードだけを使う",
+      "2つ目のバージョンでだけサンプリングを無効にする"
+    ],
     "questions": [
-      {"prompt":"You compare two block orders with sampling. For the first you used seeds 7, 11 and 19. Which seeds should you use for the second to make a paired comparison?","answers":[0],"explanation":"Each first-version result then has a partner with the same input and seed."}
+      {
+        "prompt": "サンプリングを使って2通りのブロックの順番を比べます。1つ目ではシード 7、11、19 を使いました。対応のある比較にするには、2つ目でどのシードを使うべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "そうすれば、1つ目のバージョンの各結果に、入力とシードが同じ相手ができます。"
+      }
     ]
   },
   "order-filter-confound": {
-    "options": ["Use the same top_k in X and Y","Keep different top_k values with a shared seed","Raise top_k in Y alone","Repeat X and Y with their original top_k values"],
+    "options": [
+      "X と Y で同じ top_k を使う",
+      "シードは共通にして、top_k の値は別のままにする",
+      "Y でだけ top_k を上げる",
+      "X と Y を元の top_k の値で繰り返す"
+    ],
     "questions": [
-      {"prompt":"In run X the rules come first and top_k = 1. In run Y they come last and top_k = 10. Everything else is identical. How can you isolate the effect of order?","answers":[0],"explanation":"Changing both the filter and block order leaves two possible explanations for different answers.","revision":3}
+      {
+        "prompt": "実行 X ではルールが先で top_k = 1、実行 Y ではルールが後で top_k = 10 です。ほかはすべて同じです。順番の効果を切り分けるにはどうすればよいですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "フィルターとブロックの順番の両方を変えると、答えが違う理由として2つの説明が残ってしまいます。",
+        "revision": 3
+      }
     ]
   },
   "conflicting-rules-case": {
-    "options": ["Rule priority in a conflict","Order of items in the catalog","Mean product rating for the group","Display rate in the previous version"],
+    "options": [
+      "衝突したときのルールの優先順位",
+      "カタログ内の商品の並び順",
+      "グループの平均商品評価",
+      "前のバージョンでの表示率"
+    ],
     "questions": [
-      {"prompt":"Rules say “show everything in stock” and “hide uncertified products.” An item is in stock and uncertified. What must be settled before experimenting with block order?","answers":[0],"explanation":"Without a decision for the conflict, you have no reference against which to score the resulting labels.","revision":2}
+      {
+        "prompt": "ルールは「在庫があるものはすべて表示する」と「認証のない商品は表示しない」です。ある商品は在庫があり、認証がありません。ブロックの順番を試す前に、何を決めておく必要がありますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "衝突時の判断が決まっていないと、得られたラベルを採点するための参照がありません。",
+        "revision": 2
+      }
     ]
   },
   "order-stage": {
-    "options": ["Source field value","Extracted feature","Application of the rule","Returned value type"],
+    "options": [
+      "元のフィールドの値",
+      "抽出した特徴",
+      "ルールの適用",
+      "返された値の型"
+    ],
     "questions": [
-      {"prompt":"A rule forbids publication for YES. Given the same verified YES field, data first returned true and rule first returned false. Where did the outcomes differ?","answers":[2],"explanation":"Both inputs have YES and both outputs are Booleans. Only false applies the rule correctly."}
+      {
+        "prompt": "ルールは YES の場合に公開を禁止しています。同じ検証済みの YES フィールドに対して、データが先だと true、ルールが先だと false が返りました。結果が分かれたのはどこですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "どちらの入力も YES で、どちらの出力も真偽値です。ルールを正しく適用しているのは false だけです。"
+      }
     ]
   },
   "factor-pair": {
-    "options": ["Data first without explanation","Rule first with the same explanation","Data first with a revised explanation","Rule first with different fields"],
+    "options": [
+      "データが先で説明なし",
+      "ルールが先で同じ説明あり",
+      "データが先で書き直した説明あり",
+      "ルールが先で別のフィールド"
+    ],
     "questions": [
-      {"prompt":"A puts data first with an explanation. B puts the rule first without one. What extra variant isolates order while keeping the explanation?","answers":[1],"explanation":"Compare the new version with A. Both contain the same explanation and differ in block placement."}
+      {
+        "prompt": "A はデータが先で説明あり、B はルールが先で説明なしです。説明を残したまま順番を切り分けるには、どのバリアントを追加しますか？",
+        "answers": [
+          1
+        ],
+        "explanation": "新しいバージョンを A と比べます。どちらも同じ説明を含み、違うのはブロックの配置だけです。"
+      }
     ]
   },
   "parse-before-score": {
-    "options": ["Parsing JSON syntax","Checking key presence","Checking the field type","Checking key spelling"],
+    "options": [
+      "JSON の構文をパースする",
+      "キーがあるか確かめる",
+      "フィールドの型を確かめる",
+      "キーの綴りを確かめる"
+    ],
     "questions": [
-      {"prompt":"Boolean false is expected. The model emits {\"can_be_used\":\"false\"}. JSON parsing succeeds. Which step first detects a failure?","answers":[2],"explanation":"The key exists, but quotes turn false into a string. Validate the type before scoring the decision."}
+      {
+        "prompt": "期待されるのは真偽値の false です。モデルは {\"can_be_used\":\"false\"} を出力しました。JSON のパースは成功します。最初に失敗を検出するのはどのステップですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "キーはありますが、引用符のせいで false が文字列になっています。判定を採点する前に型を検証します。"
+      }
     ]
   },
   "extra-field": {
-    "options": ["Add only the rating line","Add the rating and change the certificate","Add the rating and remove the rule","Reorder blocks without adding the rating"],
+    "options": [
+      "評価の行だけを追加する",
+      "評価を追加し、認証も変える",
+      "評価を追加し、ルールを消す",
+      "評価は追加せず、ブロックを並べ替える"
+    ],
     "questions": [
-      {"prompt":"You suspect that “Rating 5” affects a certificate decision. What should you pair with the original card that lacks this line?","answers":[0],"explanation":"Adding one line isolates the change. All other fields and the instruction stay fixed."}
+      {
+        "prompt": "「Rating 5」が認証の判定に影響しているのではないかと疑っています。この行のない元のカードと、何を対にすべきですか？",
+        "answers": [
+          0
+        ],
+        "explanation": "1行だけ追加すれば、その変更を切り分けられます。ほかのフィールドと指示は固定したままです。"
+      }
     ]
   },
   "divergence-score": {
-    "options": ["false, false","false, true","true, true","true, false"],
+    "options": [
+      "false, false",
+      "false, true",
+      "true, true",
+      "true, false"
+    ],
     "questions": [
-      {"prompt":"After a shared prefix, true and false have logprobs −1.470 and −1.953 in A, and −2.246 and −0.421 in D. Which label leads in A and D respectively?","answers":[3],"explanation":"The value closer to zero wins. A favors true at −1.470 and D favors false at −0.421."}
+      {
+        "prompt": "共通の接頭辞のあと、true と false の logprob は、A では −1.470 と −1.953、D では −2.246 と −0.421 でした。A と D でリードしているラベルはそれぞれどれですか？",
+        "answers": [
+          3
+        ],
+        "explanation": "0 に近いほうが勝ちます。A は −1.470 で true、D は −0.421 で false が優勢です。"
+      }
     ]
   },
   "unknown-type": {
-    "options": ["{\"can_be_used\":null}","{\"can_be_used\":\"null\"}","{\"can_be_used\":false}","{}"],
+    "options": [
+      "{\"can_be_used\":null}",
+      "{\"can_be_used\":\"null\"}",
+      "{\"can_be_used\":false}",
+      "{}"
+    ],
     "questions": [
-      {"prompt":"The service expects null for an incomplete record. Which response includes the key but incorrectly writes the value as a string?","answers":[1],"explanation":"Quotes turn \"null\" into a string. Unquoted null is a distinct JSON value. An empty object omits the field."}
+      {
+        "prompt": "このサービスは、不完全なレコードには null を期待します。キーは含んでいるのに、値を誤って文字列として書いている応答はどれですか？",
+        "answers": [
+          1
+        ],
+        "explanation": "引用符を付けると \"null\" は文字列になります。引用符のない null は別の JSON 値です。空のオブジェクトはフィールドを省いています。"
+      }
     ]
   },
   "seal-change": {
-    "options": ["INSPECT → ACCEPT","INSPECT → HOLD","HOLD → ACCEPT","ACCEPT → INSPECT"],
+    "options": [
+      "INSPECT → ACCEPT",
+      "INSPECT → HOLD",
+      "HOLD → ACCEPT",
+      "ACCEPT → INSPECT"
+    ],
     "questions": [
-      {"prompt":"An unchecked seal requires INSPECT, an intact one ACCEPT and a damaged one HOLD. Inspection confirms the seal is intact. How does the label change?","answers":[0],"explanation":"The seal was unknown before inspection. Confirming it is intact permits acceptance."}
+      {
+        "prompt": "封が未確認なら INSPECT、無傷なら ACCEPT、損傷していれば HOLD です。検査で封が無傷だと確認されました。ラベルはどう変わりますか？",
+        "answers": [
+          0
+        ],
+        "explanation": "検査前は封の状態が不明でした。無傷だと確認できたので、受け付けられます。"
+      }
     ]
   },
   "diagnose-rule": {
-    "options": ["Seed selection","Output type schema","Input assembly and truncation","Number of generation retries"],
+    "options": [
+      "シードの選び方",
+      "出力の型のスキーマ",
+      "入力の組み立てと切り詰め",
+      "生成の再試行回数"
+    ],
     "questions": [
-      {"prompt":"Short cards pass. Long ones fail, and their submitted prompts lack the last two lines with the prohibition. What should you fix first?","answers":[2],"explanation":"The rule disappeared before generation. After the fix, verify those lines on the same input."}
+      {
+        "prompt": "短いカードは通ります。長いカードは失敗し、送られたプロンプトには禁止を含む最後の2行がありません。最初に何を直すべきですか？",
+        "answers": [
+          2
+        ],
+        "explanation": "ルールは生成の前に消えていました。直したあと、同じ入力でその行があることを確かめます。"
+      }
     ]
   },
   "paired-draw-count": {
-    "options": ["15","20","30","60"],
+    "options": [
+      "15",
+      "20",
+      "30",
+      "60"
+    ],
     "questions": [
-      {"prompt":"For 10 records, compare two block orders using three shared seeds. With one call per combination, how many calls are needed?","answers":[3],"explanation":"Each record needs 2 × 3 = 6 runs. Ten records require 60 calls."}
+      {
+        "prompt": "10件のレコードについて、共通のシード3つを使って2通りのブロックの順番を比べます。組み合わせごとに1回呼び出すと、呼び出しは何回必要ですか？",
+        "answers": [
+          3
+        ],
+        "explanation": "各レコードに 2 × 3 = 6 回の実行が必要です。10件なら60回の呼び出しになります。"
+      }
     ]
   }
 }
